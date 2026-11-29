@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { HomeIcon, ClockHistoryIcon, UserIcon, ArrowRightIcon } from '../icons/Icons';
 import { Button } from '../common/Button';
+<<<<<<< HEAD
+=======
 import { ThemeToggleButton } from '../common/ThemeToggleButton';
+>>>>>>> origin/main
 import { api } from '../../api';
 
 export function Drawer({
@@ -16,6 +19,23 @@ export function Drawer({
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
+<<<<<<< HEAD
+  const handleSaveProfile = () => {
+    if (newUsername.trim()) {
+      onUpdateUsername?.(newUsername.trim().replace(/^@/, ''));
+    }
+    setShowEditModal(false);
+  };
+
+  const handleLogout = async () => {
+    const confirmLogout = window.confirm('Apakah Anda yakin ingin keluar dari akun?');
+    if (confirmLogout) {
+      try {
+        await api.logout();
+      } catch (err) {
+        console.error('Logout error:', err);
+      }
+=======
   const handleConfirmLogout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
@@ -23,6 +43,7 @@ export function Drawer({
       await api.logout();
     } finally {
       setLoggingOut(false);
+>>>>>>> origin/main
     }
   };
 

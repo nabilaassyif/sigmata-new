@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import './styles/components.css';
 
 import { Drawer } from './components/navigation/Drawer';
+<<<<<<< HEAD
+=======
 import { DesktopLeftRail, DesktopRightRail } from './components/navigation/DesktopSidebars';
+>>>>>>> origin/main
 import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 import { BerandaPage } from './pages/BerandaPage';
 import { RiwayatPage } from './pages/RiwayatPage';
@@ -225,8 +228,12 @@ function AppShell() {
             onOpenMenu={() => setIsDrawerOpen(true)}
             onOpenSearch={() => handleJumpToSearch('')}
             myReports={myReports}
+<<<<<<< HEAD
+            onShowToast={showToast}
+=======
             loading={myLoading}
             onRefresh={() => void refreshMyReports()}
+>>>>>>> origin/main
           />
         );
       case 'input':
@@ -269,6 +276,9 @@ function AppShell() {
   };
 
   return (
+<<<<<<< HEAD
+    <div className="sig-app-viewport">
+=======
     <div className={`sig-app-viewport ${showDesktopShell ? 'sig-app-viewport--shell' : ''}`}>
       {showDesktopShell && (
         <DesktopLeftRail
@@ -282,6 +292,7 @@ function AppShell() {
         />
       )}
 
+>>>>>>> origin/main
       <div className="sig-mobile-container">
         {!needsOnboarding && (
           <Drawer

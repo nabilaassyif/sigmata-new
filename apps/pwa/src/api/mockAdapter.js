@@ -245,14 +245,22 @@ function toPhotoDataUrl(file) {
   });
 }
 
+const LOGGED_OUT_KEY = 'sigmata.mock.loggedOut';
+
 export const mockAdapter = {
   async getSession() {
     await delay(100);
+    if (sessionStorage.getItem(LOGGED_OUT_KEY) === 'true') {
+      return null;
+    }
     return { subject: 'mock-citizen', roles: ['citizen'] };
   },
-  loginUrl: () => '#',
-  registerUrl: () => '#',
-  async logout() {},
+  loginUrl: () => 'javascript:sessionStorage.removeItem("sigmata.mock.loggedOut");window.location.reload();',
+  registerUrl: () => 'javascript:sessionStorage.removeItem("sigmata.mock.loggedOut");window.location.reload();',
+  async logout() {
+    sessionStorage.setItem(LOGGED_OUT_KEY, 'true');
+    window.location.reload();
+  },
 
   async createComplaint({
     description,

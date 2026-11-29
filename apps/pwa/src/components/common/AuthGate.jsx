@@ -132,6 +132,24 @@ export function AuthGate({ children }) {
   if (state === 'signedIn') return children;
 
   return (
+<<<<<<< HEAD
+    <div className="sig-page" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 12, justifyContent: 'center', minHeight: '100vh' }}>
+      <h1 style={{ margin: 0 }}>Sigmata</h1>
+      {state === 'loading' && <p>Memeriksa sesi...</p>}
+      {state === 'error' && (
+        <>
+          <p>Tidak dapat terhubung ke server ({API_MODE}). Pastikan API berjalan.</p>
+          <button type="button" className="sig-button sig-button--primary sig-button--full" onClick={() => window.location.reload()}>
+            Coba lagi
+          </button>
+        </>
+      )}
+      {state === 'signedOut' && (
+        <>
+          <p>Masuk untuk membuat dan melihat laporan.</p>
+          <a className="sig-button sig-button--primary sig-button--full" href={api.loginUrl()}>
+            Masuk
+=======
     <div
       ref={landingRef}
       className="sig-parallax-landing"
@@ -154,6 +172,7 @@ export function AuthGate({ children }) {
               <strong>SIGMATA-LAKSA</strong>
               <span>Civic AI &amp; Statutory SLA</span>
             </div>
+>>>>>>> origin/main
           </a>
 
           <nav className="sig-parallax-links" aria-label="Navigasi landing page">

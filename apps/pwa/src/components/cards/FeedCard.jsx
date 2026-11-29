@@ -9,7 +9,11 @@ import {
   UserIcon,
 } from '../icons/Icons';
 import { ImageViewerModal } from '../common/ImageViewerModal';
+<<<<<<< HEAD
+import { UpvoteBottomSheet } from '../common/UpvoteBottomSheet';
+=======
 import { api, formatSlaCountdown, getPriorityMeta, statusLabel } from '../../api';
+>>>>>>> origin/main
 
 export function FeedCard({
   id,
@@ -44,6 +48,7 @@ export function FeedCard({
   const [showMenu, setShowMenu] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [isUpvoteSheetOpen, setIsUpvoteSheetOpen] = useState(false);
 
   const [showCorrobModal, setShowCorrobModal] = useState(false);
   const [corrobNote, setCorrobNote] = useState('');
@@ -63,6 +68,15 @@ export function FeedCard({
 
   const handleUpvote = async (e) => {
     e.stopPropagation();
+<<<<<<< HEAD
+    setIsUpvoteSheetOpen(true);
+  };
+
+  const handleUpvoteConfirm = () => {
+    if (!upvoted) {
+      setUpvoteCount((prev) => prev + 1);
+      setUpvoted(true);
+=======
     if (upvoteBusy) return;
     setUpvoteBusy(true);
     try {
@@ -134,6 +148,7 @@ export function FeedCard({
       setCorrobError(err?.message || 'Gagal mengirim konfirmasi warga sekitar.');
     } finally {
       setCorrobBusy(false);
+>>>>>>> origin/main
     }
   };
 
@@ -349,6 +364,22 @@ export function FeedCard({
         </div>
       </div>
 
+<<<<<<< HEAD
+      {/* Upvote Bottom Sheet (Image 2 - Transisi Muncul dari Bawah) */}
+      <UpvoteBottomSheet
+        isOpen={isUpvoteSheetOpen}
+        onClose={() => setIsUpvoteSheetOpen(false)}
+        report={{
+          id,
+          category,
+          location,
+          description,
+          initialUpvotes: upvoteCount,
+          images: imageList,
+        }}
+        onUpvote={handleUpvoteConfirm}
+      />
+=======
       {showCorrobModal && (
         <div className="sig-modal-backdrop" onClick={() => setShowCorrobModal(false)}>
           <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
@@ -420,6 +451,7 @@ export function FeedCard({
           </div>
         </div>
       )}
+>>>>>>> origin/main
     </article>
   );
 }

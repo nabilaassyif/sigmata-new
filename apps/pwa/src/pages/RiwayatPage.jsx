@@ -3,14 +3,20 @@ import { Navbar } from '../components/common/Navbar';
 import { RiwayatFilterBar } from '../components/common/FilterBar';
 import { IS_MOCK } from '../api';
 import { RiwayatCard } from '../components/cards/RiwayatCard';
+import { DetailLaporanPage } from './DetailLaporanPage';
 
 export function RiwayatPage({
   onOpenMenu,
   onOpenSearch,
   myReports = [],
+<<<<<<< HEAD
+  onShowToast,
+=======
   onRefresh,
   loading = false,
+>>>>>>> origin/main
 }) {
+  const [selectedReport, setSelectedReport] = useState(null);
   const [sort, setSort] = useState('terbaru');
   const [status, setStatus] = useState('semua');
   const [showFilterModal, setShowFilterModal] = useState(false);
@@ -102,6 +108,16 @@ export function RiwayatPage({
     return list;
   }, [myReports, defaultRiwayatList, status, sort]);
 
+  if (selectedReport) {
+    return (
+      <DetailLaporanPage
+        report={selectedReport}
+        onBack={() => setSelectedReport(null)}
+        onShowToast={onShowToast}
+      />
+    );
+  }
+
   return (
     <div className="sig-page sig-page--riwayat">
       <Navbar
@@ -135,6 +151,23 @@ export function RiwayatPage({
         </div>
 
         <div className="sig-cards-list">
+<<<<<<< HEAD
+          {filteredList.map((item) => (
+            <RiwayatCard
+              key={item.id}
+              category={item.category}
+              date={item.date}
+              description={item.description}
+              status={item.status}
+              timestamp={item.timestamp}
+              district={item.district}
+              city={item.city}
+              upvotes={item.upvotes}
+              image={item.image}
+              onClick={() => setSelectedReport(item)}
+            />
+          ))}
+=======
           {filteredList.length === 0 ? (
             <div className="sig-empty-state" style={{ textAlign: 'center', padding: '32px 16px', borderRadius: '16px' }}>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
@@ -170,6 +203,7 @@ export function RiwayatPage({
               />
             ))
           )}
+>>>>>>> origin/main
         </div>
       </main>
 
