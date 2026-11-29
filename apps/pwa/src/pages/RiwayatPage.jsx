@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Navbar } from '../components/common/Navbar';
 import { RiwayatFilterBar } from '../components/common/FilterBar';
-import { IS_MOCK } from '../api';
+import { IS_MOCK, api } from '../api';
 import { RiwayatCard } from '../components/cards/RiwayatCard';
 import { DetailLaporanPage } from './DetailLaporanPage';
 
@@ -9,17 +9,38 @@ export function RiwayatPage({
   onOpenMenu,
   onOpenSearch,
   myReports = [],
-<<<<<<< HEAD
+  drafts = [],
+  onResumeDraft,
+  onDeleteDraft,
   onShowToast,
-=======
   onRefresh,
   loading = false,
->>>>>>> origin/main
 }) {
   const [selectedReport, setSelectedReport] = useState(null);
   const [sort, setSort] = useState('terbaru');
   const [status, setStatus] = useState('semua');
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [unreadByComplaint, setUnreadByComplaint] = useState({});
+
+  const refreshConversations = useCallback(async () => {
+    if (!api.listConversations) return;
+    try {
+      const list = await api.listConversations();
+      const map = {};
+      for (const conv of list || []) {
+        if (conv?.complaintId) {
+          map[conv.complaintId] = Number(conv.unreadCount || 0);
+        }
+      }
+      setUnreadByComplaint(map);
+    } catch {
+      // Ignore conversation list errors when offline
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshConversations();
+  }, [refreshConversations, myReports]);
 
   const [mockAnchorMs] = useState(() => Date.now());
   const defaultRiwayatList = useMemo(() => {
@@ -112,7 +133,10 @@ export function RiwayatPage({
     return (
       <DetailLaporanPage
         report={selectedReport}
-        onBack={() => setSelectedReport(null)}
+        onBack={() => {
+          setSelectedReport(null);
+          void refreshConversations();
+        }}
         onShowToast={onShowToast}
       />
     );
@@ -136,7 +160,7 @@ export function RiwayatPage({
       <main className="sig-page__content">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
           <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-            Ketuk kartu untuk melihat pelacakan status & SLA lengkap
+            Ketuk kartu untuk melihat pelacakan status, RFI &amp; SLA lengkap
           </span>
           {onRefresh && (
             <button
@@ -150,24 +174,46 @@ export function RiwayatPage({
           )}
         </div>
 
+        {drafts.length > 0 && (
+          <section style={{ marginBottom: 14, padding: 12, borderRadius: 14, border: '1.5px dashed var(--teal-normal)', background: 'rgba(13,148,136,0.06)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <strong style={{ fontSize: 13 }}>Draf Tersimpan ({drafts.length})</strong>
+              <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Belum dikirim &amp; belum memulai SLA</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {drafts.map((d) => (
+                <div key={d.draftId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, background: 'var(--surface-card, #ffffff)', border: '1px solid var(--border-default)' }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {d.title || 'Draf Tanpa Judul'}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {d.description || 'Belum ada deskripsi...'} • {(d.attachments || []).length} lampiran
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                    <button
+                      type="button"
+                      className="sig-button sig-button--primary sig-button--sm"
+                      onClick={() => onResumeDraft?.(d)}
+                    >
+                      Lanjutkan
+                    </button>
+                    <button
+                      type="button"
+                      className="sig-button sig-button--secondary sig-button--sm"
+                      onClick={() => onDeleteDraft?.(d.draftId)}
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         <div className="sig-cards-list">
-<<<<<<< HEAD
-          {filteredList.map((item) => (
-            <RiwayatCard
-              key={item.id}
-              category={item.category}
-              date={item.date}
-              description={item.description}
-              status={item.status}
-              timestamp={item.timestamp}
-              district={item.district}
-              city={item.city}
-              upvotes={item.upvotes}
-              image={item.image}
-              onClick={() => setSelectedReport(item)}
-            />
-          ))}
-=======
           {filteredList.length === 0 ? (
             <div className="sig-empty-state" style={{ textAlign: 'center', padding: '32px 16px', borderRadius: '16px' }}>
               <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
@@ -175,35 +221,57 @@ export function RiwayatPage({
               </p>
             </div>
           ) : (
-            filteredList.map((item) => (
-              <RiwayatCard
-                key={item.id}
-                id={item.id}
-                category={item.category}
-                date={item.date}
-                description={item.description}
-                status={item.status}
-                rawStatus={item.rawStatus}
-                agency={item.agency}
-                suggestedCategory={item.suggestedCategory}
-                suggestedAgency={item.suggestedAgency}
-                reviewReason={item.reviewReason}
-                timestamp={item.timestamp}
-                district={item.district}
-                city={item.city}
-                upvotes={item.upvotes}
-                numericUpvotes={item.numericUpvotes}
-                corroborationCount={item.corroborationCount}
-                priorityScore={item.priorityScore}
-                slaDueAt={item.slaDueAt}
-                slaSummary={item.slaSummary}
-                events={item.events}
-                corroborations={item.corroborations}
-                image={item.image}
-              />
-            ))
+            filteredList.map((item) => {
+              const unreadCount = unreadByComplaint[item.id] || 0;
+              return (
+                <div key={item.id} style={{ position: 'relative' }}>
+                  {unreadCount > 0 && (
+                    <div
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        marginBottom: 4,
+                        padding: '3px 10px',
+                        borderRadius: 999,
+                        background: 'var(--teal-normal, #0d9488)',
+                        color: '#ffffff',
+                        fontSize: 11,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {unreadCount} pesan belum dibaca
+                    </div>
+                  )}
+                  <RiwayatCard
+                    id={item.id}
+                    category={item.category}
+                    date={item.date}
+                    description={item.description}
+                    status={item.status}
+                    rawStatus={item.rawStatus}
+                    agency={item.agency}
+                    suggestedCategory={item.suggestedCategory}
+                    suggestedAgency={item.suggestedAgency}
+                    reviewReason={item.reviewReason}
+                    timestamp={item.timestamp}
+                    district={item.district}
+                    city={item.city}
+                    upvotes={item.upvotes}
+                    numericUpvotes={item.numericUpvotes}
+                    corroborationCount={item.corroborationCount}
+                    priorityScore={item.priorityScore}
+                    slaDueAt={item.slaDueAt}
+                    slaSummary={item.slaSummary}
+                    events={item.events}
+                    corroborations={item.corroborations}
+                    image={item.image}
+                    onClick={() => setSelectedReport(item)}
+                  />
+                </div>
+              );
+            })
           )}
->>>>>>> origin/main
         </div>
       </main>
 

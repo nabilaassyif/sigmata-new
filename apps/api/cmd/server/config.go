@@ -6,6 +6,8 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -82,13 +84,34 @@ func initWorkflow(ctx context.Context, db *pgxpool.Pool, redisClient *redis.Clie
 	if !strings.HasPrefix(apiURL, "https://") && os.Getenv("ALLOW_INSECURE_FEATHERLESS") != "true" {
 		return nil, errors.New("FEATHERLESS_BASE_URL must use HTTPS")
 	}
-	return &workflow{db: db, redis: redisClient, photos: photos, inference: newInferenceClient(os.Getenv("INFERENCE_URL")), featherless: newFeatherlessClient(apiURL, os.Getenv("FEATHERLESS_API_KEY"), os.Getenv("FEATHERLESS_MODEL")), sla: newSLAEngine(&pgSLAStore{db: db}), municipalityId: municipalityId}, nil
+	wf := &workflow{db: db, redis: redisClient, photos: photos, inference: newInferenceClient(os.Getenv("INFERENCE_URL")), featherless: newFeatherlessClient(apiURL, os.Getenv("FEATHERLESS_API_KEY"), os.Getenv("FEATHERLESS_MODEL")), sla: newSLAEngine(&pgSLAStore{db: db}), municipalityId: municipalityId}
+	wf.wsHub = newWSHub(redisClient, wf)
+	return wf, nil
 }
 
 func migrate(ctx context.Context, db *pgxpool.Pool) error {
-	data, err := os.ReadFile(envOr("MIGRATION_PATH", "migrations/001Workflow.sql"))
+	target := envOr("MIGRATION_PATH", "migrations")
+	info, err := os.Stat(target)
 	if err != nil {
-		return errors.New("migration file unavailable")
+		return errors.New("migration path unavailable")
+	}
+	var files []string
+	if info.IsDir() {
+		entries, err := os.ReadDir(target)
+		if err != nil {
+			return errors.New("migration directory unavailable")
+		}
+		for _, entry := range entries {
+			if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".sql") {
+				files = append(files, filepath.Join(target, entry.Name()))
+			}
+		}
+		sort.Strings(files)
+	} else {
+		files = []string{target}
+	}
+	if len(files) == 0 {
+		return errors.New("no migration files found")
 	}
 	tx, err := db.Begin(ctx)
 	if err != nil {
@@ -98,8 +121,14 @@ func migrate(ctx context.Context, db *pgxpool.Pool) error {
 	if _, err = tx.Exec(ctx, "SELECT pg_advisory_xact_lock(731904012)"); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, string(data)); err != nil {
-		return err
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return errors.New("migration file unavailable")
+		}
+		if _, err = tx.Exec(ctx, string(data)); err != nil {
+			return err
+		}
 	}
 	return tx.Commit(ctx)
 }

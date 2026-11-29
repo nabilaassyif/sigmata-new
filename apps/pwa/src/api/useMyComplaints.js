@@ -3,26 +3,35 @@ import { api, statusLabel } from './index';
 
 const dateFmt = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 const stampFmt = new Intl.DateTimeFormat('id-ID', {
-  day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit',
+  day: '2-digit',
+  month: '2-digit',
+  year: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
 });
 
 function toCard(detail) {
   const created = new Date(detail.createdAt);
+  const displayDistrict = detail.effectiveDistrict || detail.district || detail.agency || 'Lokasi tercatat';
+  const displayCity = detail.effectiveCity || detail.city || '';
   return {
     id: detail.complaintId,
-    category: (detail.category || detail.suggestedCategory || 'MENUNGGU KATEGORI').toUpperCase(),
+    officialNumber: detail.officialNumber || '',
+    title: detail.title || '',
+    category: (detail.category || 'MENUNGGU VERIFIKASI').toUpperCase(),
     date: dateFmt.format(created),
     description: detail.description,
-    status: statusLabel(detail.status),
+    effectiveDescription: detail.effectiveDescription || detail.description,
+    status: statusLabel(detail.status, detail.workflowStage),
     rawStatus: detail.status,
+    workflowStage: detail.workflowStage || 'pending_verification',
+    effectiveContextVersion: detail.effectiveContextVersion ?? 1,
+    activeRfiCount: detail.activeRfiCount ?? 0,
     agency: detail.agency || null,
-    suggestedCategory: detail.suggestedCategory || null,
-    suggestedAgency: detail.suggestedAgency || null,
-    reviewReason: detail.reviewReason || null,
     timestamp: stampFmt.format(created).replace(/[/.]/g, ' ').replace(',', ''),
     numericTimestamp: created.getTime(),
-    district: detail.district || detail.agency || 'Belum diteruskan',
-    city: detail.city || '',
+    district: displayDistrict,
+    city: displayCity,
     upvotes: String(detail.upvoteCount ?? 1),
     numericUpvotes: detail.upvoteCount ?? 1,
     corroborationCount: detail.corroborationCount ?? 0,

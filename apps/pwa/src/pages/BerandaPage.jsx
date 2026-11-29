@@ -164,6 +164,7 @@ export function BerandaPage({
                 initialCorroborationNotes={item.corroborations ?? []}
                 status={item.status}
                 images={item.images}
+                relatedReports={displayList}
                 onMetricsUpdated={() => onRefreshFeed?.()}
               />
             ))

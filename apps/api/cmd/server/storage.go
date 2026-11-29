@@ -35,12 +35,40 @@ func newPhotoStore(endpoint, region, accessKey, secretKey, bucket string) (*phot
 }
 
 func (s *photoStore) put(ctx context.Context, key string, data []byte, mime string) error {
+	if strings.HasPrefix(key, "complaints/") {
+		// Protect immutable original complaint evidence against silent overwrites.
+		if _, err := s.client.StatObject(ctx, s.bucket, key, minio.StatObjectOptions{}); err == nil {
+			return errors.New("immutable complaint evidence object already exists")
+		}
+	}
 	_, err := s.client.PutObject(ctx, s.bucket, key, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{ContentType: mime})
 	return err
 }
 
+func (s *photoStore) copyObject(ctx context.Context, srcKey, dstKey string) error {
+	if strings.HasPrefix(dstKey, "complaints/") {
+		if _, err := s.client.StatObject(ctx, s.bucket, dstKey, minio.StatObjectOptions{}); err == nil {
+			return errors.New("immutable complaint evidence object already exists")
+		}
+	}
+	_, err := s.client.CopyObject(ctx,
+		minio.CopyDestOptions{Bucket: s.bucket, Object: dstKey},
+		minio.CopySrcOptions{Bucket: s.bucket, Object: srcKey},
+	)
+	return err
+}
+
+func isAllowedStoragePrefix(key string) bool {
+	for _, prefix := range []string{"complaints/", "avatars/", "drafts/", "rfi/", "resolution/", "messages/"} {
+		if strings.HasPrefix(key, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *photoStore) get(ctx context.Context, key string) ([]byte, error) {
-	if !strings.HasPrefix(key, "complaints/") && !strings.HasPrefix(key, "avatars/") {
+	if !isAllowedStoragePrefix(key) {
 		return nil, errors.New("invalid object key")
 	}
 	object, err := s.client.GetObject(ctx, s.bucket, key, minio.GetObjectOptions{})
@@ -59,5 +87,8 @@ func (s *photoStore) get(ctx context.Context, key string) ([]byte, error) {
 }
 
 func (s *photoStore) remove(ctx context.Context, key string) error {
+	if strings.HasPrefix(key, "complaints/") || strings.HasPrefix(key, "rfi/") || strings.HasPrefix(key, "resolution/") || strings.HasPrefix(key, "messages/") {
+		return errors.New("submitted evidence objects cannot be deleted")
+	}
 	return s.client.RemoveObject(ctx, s.bucket, key, minio.RemoveObjectOptions{})
 }

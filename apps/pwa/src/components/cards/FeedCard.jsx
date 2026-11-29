@@ -9,11 +9,8 @@ import {
   UserIcon,
 } from '../icons/Icons';
 import { ImageViewerModal } from '../common/ImageViewerModal';
-<<<<<<< HEAD
 import { UpvoteBottomSheet } from '../common/UpvoteBottomSheet';
-=======
 import { api, formatSlaCountdown, getPriorityMeta, statusLabel } from '../../api';
->>>>>>> origin/main
 
 export function FeedCard({
   id,
@@ -33,6 +30,7 @@ export function FeedCard({
   initialCorroborationNotes = [],
   status = 'Dalam Proses',
   solidPin = true,
+  relatedReports = [],
   onShare,
   onMore,
   onMetricsUpdated,
@@ -66,17 +64,7 @@ export function FeedCard({
   const slaInfo = formatSlaCountdown(slaDueAt, statusLabel(status), nowMs, slaSummary);
   const priorityInfo = getPriorityMeta(priorityScore, upvoteCount, corroborationCount);
 
-  const handleUpvote = async (e) => {
-    e.stopPropagation();
-<<<<<<< HEAD
-    setIsUpvoteSheetOpen(true);
-  };
-
-  const handleUpvoteConfirm = () => {
-    if (!upvoted) {
-      setUpvoteCount((prev) => prev + 1);
-      setUpvoted(true);
-=======
+  const performToggleUpvote = async () => {
     if (upvoteBusy) return;
     setUpvoteBusy(true);
     try {
@@ -94,6 +82,21 @@ export function FeedCard({
       setUpvoteCount((prev) => Math.max(0, prev + (next ? 1 : -1)));
     } finally {
       setUpvoteBusy(false);
+    }
+  };
+
+  const handleUpvote = (e) => {
+    e.stopPropagation();
+    if (!upvoted) {
+      setIsUpvoteSheetOpen(true);
+      return;
+    }
+    void performToggleUpvote();
+  };
+
+  const handleUpvoteConfirm = () => {
+    if (!upvoted) {
+      void performToggleUpvote();
     }
   };
 
@@ -148,7 +151,6 @@ export function FeedCard({
       setCorrobError(err?.message || 'Gagal mengirim konfirmasi warga sekitar.');
     } finally {
       setCorrobBusy(false);
->>>>>>> origin/main
     }
   };
 
@@ -364,7 +366,6 @@ export function FeedCard({
         </div>
       </div>
 
-<<<<<<< HEAD
       {/* Upvote Bottom Sheet (Image 2 - Transisi Muncul dari Bawah) */}
       <UpvoteBottomSheet
         isOpen={isUpvoteSheetOpen}
@@ -373,13 +374,17 @@ export function FeedCard({
           id,
           category,
           location,
+          status,
+          slaDueAt,
+          slaSummary,
           description,
           initialUpvotes: upvoteCount,
           images: imageList,
         }}
+        reports={relatedReports}
         onUpvote={handleUpvoteConfirm}
       />
-=======
+
       {showCorrobModal && (
         <div className="sig-modal-backdrop" onClick={() => setShowCorrobModal(false)}>
           <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
@@ -451,7 +456,6 @@ export function FeedCard({
           </div>
         </div>
       )}
->>>>>>> origin/main
     </article>
   );
 }

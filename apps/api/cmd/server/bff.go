@@ -208,7 +208,13 @@ func (b *bff) authenticateSession(next http.Handler) http.Handler {
 
 func (b *bff) authenticateAnySession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		for _, candidate := range []string{"internal", "citizen"} {
+		candidates := []string{"internal", "citizen"}
+		origin := r.Header.Get("Origin")
+		referer := r.Header.Get("Referer")
+		if app, ok := b.apps["citizen"]; ok && app.origin != "" && (origin == app.origin || strings.HasPrefix(referer, app.origin)) {
+			candidates = []string{"citizen", "internal"}
+		}
+		for _, candidate := range candidates {
 			if _, err := r.Cookie("sigmata_session_" + candidate); err == nil {
 				if app, ok := b.apps[candidate]; ok {
 					b.authenticateAppSession(w, r, candidate, app, next)

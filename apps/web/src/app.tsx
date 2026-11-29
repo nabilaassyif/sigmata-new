@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { ComplaintQueue } from './components/complaints/ComplaintQueue'
+import { ComplaintWorkbench } from './components/complaints/ComplaintWorkbench'
+import type { StaffActorScope } from './api/lifecycle'
 
 type Session = {
   subject: string
@@ -80,6 +83,8 @@ function App() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [activeTab, setActiveTab] = useState<'queue' | 'profile'>('queue')
+  const [selectedComplaintId, setSelectedComplaintId] = useState<string | null>(null)
 
   const loadOperatorContext = useCallback(async (signal?: AbortSignal) => {
     const [profResp, orgResp] = await Promise.all([
@@ -146,6 +151,20 @@ function App() {
     session?.roles?.some((r) => r === 'operator' || r === 'opdStaff')
   )
 
+  const actorScope: StaffActorScope = useMemo(() => {
+    const roles = session?.roles || []
+    const primaryRole = roles.includes('admin') ? 'admin' : roles.includes('operator') ? 'operator' : 'opdStaff'
+    const matchedMun = municipalities.find((m) => m.code === (profileRes?.profile?.municipalityCode || municipalityCode))
+    return {
+      primaryRole,
+      roles,
+      agencyId: profileRes?.profile?.agencyId || agencyId,
+      agencyLabel: profileRes?.profile?.agencyLabel || '',
+      municipalityCode: profileRes?.profile?.municipalityCode || municipalityCode,
+      municipalityId: matchedMun?.municipalityId || '00000000-0000-0000-0000-000000000001',
+    }
+  }, [session?.roles, profileRes?.profile, municipalities, municipalityCode, agencyId])
+
   const handleAvatarUpload = async (file: File | undefined) => {
     if (!file) return
     setUploadingAvatar(true)
@@ -210,18 +229,47 @@ function App() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10 text-neutral-900">
+    <main className="mx-auto max-w-6xl px-6 py-8 text-neutral-900">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">SIGMATA-LAKSA • Portal Petugas Pemerintah</p>
           <h1 className="text-2xl font-bold">
             {status === 'signedIn' && profileRes && !profileRes.onboarded
               ? 'Onboarding Profil Petugas Pemerintah'
-              : 'Profil & Afiliasi Instansi Pemerintah'}
+              : activeTab === 'queue'
+                ? 'Dasbor Operator & OPD'
+                : 'Profil & Afiliasi Instansi Pemerintah'}
           </h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {status === 'signedIn' && profileRes?.onboarded && (
+            <nav aria-label="Navigasi Portal Petugas" className="flex items-center gap-1.5 rounded-lg bg-neutral-100 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('queue')
+                }}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  activeTab === 'queue' ? 'bg-white text-teal-800 shadow-sm' : 'text-neutral-700 hover:text-neutral-900'
+                }`}
+              >
+                Antrean Pengaduan
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedComplaintId(null)
+                  setActiveTab('profile')
+                }}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  activeTab === 'profile' ? 'bg-white text-teal-800 shadow-sm' : 'text-neutral-700 hover:text-neutral-900'
+                }`}
+              >
+                Profil &amp; Instansi
+              </button>
+            </nav>
+          )}
           {status !== 'signedIn' ? (
             <a href={`${authPath}/login`} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">
               Masuk dengan Keycloak
@@ -251,7 +299,19 @@ function App() {
         </section>
       )}
 
-      {status === 'signedIn' && session && (
+      {status === 'signedIn' && session && profileRes?.onboarded && activeTab === 'queue' && (
+        selectedComplaintId ? (
+          <ComplaintWorkbench
+            complaintId={selectedComplaintId}
+            actorScope={actorScope}
+            onBack={() => setSelectedComplaintId(null)}
+          />
+        ) : (
+          <ComplaintQueue onSelectComplaint={(cid) => setSelectedComplaintId(cid)} />
+        )
+      )}
+
+      {status === 'signedIn' && session && (!profileRes?.onboarded || activeTab === 'profile') && (
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           <div className="space-y-4 md:col-span-2">
             {profileRes && !profileRes.onboarded && (

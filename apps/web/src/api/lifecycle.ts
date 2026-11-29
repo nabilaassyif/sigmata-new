@@ -1,0 +1,349 @@
+import type {
+  AssignmentRecord,
+  ClassificationDecisionRecord,
+  EffectiveContextResponse,
+  InferenceJobRecord,
+  InternalQueueComplaint,
+  PredictionRecord,
+  RFIFieldKey,
+  RFIRecord,
+  StaffActorScope,
+} from '../../../../packages/api-contract/lifecycle';
+
+export type {
+  AssignmentRecord,
+  ClassificationDecisionRecord,
+  EffectiveContextResponse,
+  InferenceJobRecord,
+  InternalQueueComplaint,
+  PredictionRecord,
+  RFIFieldKey,
+  RFIRecord,
+  StaffActorScope,
+};
+
+export interface RoutingCatalog {
+  categories: string[];
+  agencies: string[];
+}
+
+export interface TimelineAuditEvent {
+  id: number;
+  entityType: string;
+  entityId?: string | null;
+  eventType: string;
+  actorSubject?: string;
+  actorRole: string;
+  previousState?: Record<string, unknown> | null;
+  newState?: Record<string, unknown> | null;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface SLASummary {
+  complaintId: string;
+  municipalityName: string;
+  policyCode: string;
+  policyVersion: number;
+  timezone: string;
+  currentStage: string;
+  resolutionState: string;
+  responsibleActor: string;
+  responsibleAgency?: string | null;
+  citizenActionRequired: boolean;
+  overallComplianceStatus: string;
+  approachingDeadlineWarning: boolean;
+  overdue: boolean;
+  responseDeadline?: SLAClockView | null;
+  resolutionDeadline?: SLAClockView | null;
+  citizenActionDeadline?: SLAClockView | null;
+  activeClocks: SLAClockView[];
+  clocks: SLAClockView[];
+  gracePrediction?: {
+    predictedResolutionRisk: string;
+    statutoryComplianceIndependent: boolean;
+    note: string;
+  };
+}
+
+export interface SLAClockView {
+  instanceId: string;
+  ruleCode: string;
+  ruleName: string;
+  workflowStage: string;
+  deadlineKind: string;
+  responsibleActor: string;
+  assignedAgency?: string | null;
+  dueAt: string;
+  originalDueAt: string;
+  remainingDisplay: string;
+  status: string;
+  complianceStatus: string;
+  approachingWarning: boolean;
+  overdue: boolean;
+  legalBasis: string;
+  articleReference: string;
+}
+
+export class ApiRequestError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message || `Request failed (${status})`);
+    this.status = status;
+  }
+}
+
+async function apiJson<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const resp = await fetch(url, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    ...options,
+  });
+  if (!resp.ok) {
+    const text = (await resp.text().catch(() => '')).trim();
+    throw new ApiRequestError(resp.status, text || resp.statusText);
+  }
+  return resp.status === 204 ? (null as T) : ((await resp.json()) as T);
+}
+
+export const lifecycleApi = {
+  getInternalQueue: (stage = 'all', activeRfi = false) => {
+    const params = new URLSearchParams();
+    if (stage && stage !== 'all') params.set('stage', stage);
+    if (activeRfi) params.set('activeRfi', 'true');
+    const qs = params.toString();
+    return apiJson<{ complaints: InternalQueueComplaint[]; actorScope: StaffActorScope }>(
+      `/api/v1/internal/complaints${qs ? `?${qs}` : ''}`
+    );
+  },
+
+  getRoutingCatalog: () => apiJson<RoutingCatalog>('/api/internal/routing/catalog'),
+
+  getEffectiveContext: (complaintId: string) =>
+    apiJson<EffectiveContextResponse>(`/api/v1/complaints/${encodeURIComponent(complaintId)}/effective`),
+
+  getComplaintSLA: (complaintId: string) =>
+    apiJson<SLASummary>(`/api/v1/complaints/${encodeURIComponent(complaintId)}/sla`),
+
+  getTimeline: async (complaintId: string) => {
+    const data = await apiJson<{ timeline: TimelineAuditEvent[] }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/timeline`
+    );
+    return data.timeline || [];
+  },
+
+  getRfis: async (complaintId: string) => {
+    const data = await apiJson<{ rfis: RFIRecord[] }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/rfis`
+    );
+    return data.rfis || [];
+  },
+
+  createRfi: (
+    complaintId: string,
+    payload: {
+      reason: string;
+      citizenInstructions: string;
+      items: Array<{ fieldKey: RFIFieldKey; label?: string; instructions?: string; required?: boolean }>;
+    }
+  ) =>
+    apiJson<RFIRecord>(`/api/v1/complaints/${encodeURIComponent(complaintId)}/rfis`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  reviewRfi: (
+    rfiId: string,
+    payload: {
+      decision: 'accepted' | 'rejected' | 'follow_up_required';
+      reviewNote: string;
+      triggerReclassification?: boolean;
+      itemDecisions?: Array<{ responseItemId: string; decision: 'accepted' | 'rejected'; reason?: string }>;
+    }
+  ) =>
+    apiJson<{ rfi: RFIRecord; effectiveContextVersion: number; reclassificationJobId: string }>(
+      `/api/v1/rfis/${encodeURIComponent(rfiId)}/review`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  cancelRfi: (rfiId: string, reason: string) =>
+    apiJson<{ rfiId: string; status: string }>(`/api/v1/rfis/${encodeURIComponent(rfiId)}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason }),
+    }),
+
+  getPredictions: (complaintId: string) =>
+    apiJson<{
+      complaintId: string;
+      effectiveContextVersion: number;
+      predictions: PredictionRecord[];
+      jobs: InferenceJobRecord[];
+    }>(`/api/v1/complaints/${encodeURIComponent(complaintId)}/predictions`),
+
+  triggerReclassification: (
+    complaintId: string,
+    triggerType: 'manual_operator' | 'manual_opd' | 'jurisdiction_review' = 'manual_operator',
+    reason = ''
+  ) =>
+    apiJson<{ jobId: string; contextVersion: number; status: string }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/reclassifications`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ triggerType, reason }),
+      }
+    ),
+
+  getClassificationHistory: async (complaintId: string) => {
+    const data = await apiJson<{ history: ClassificationDecisionRecord[] }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/classification-history`
+    );
+    return data.history || [];
+  },
+
+  submitClassificationDecision: (
+    complaintId: string,
+    payload: {
+      decisionType: 'confirm_ai' | 'override_ai' | 'manual_classification';
+      category: string;
+      agency?: string;
+      predictionId?: string | null;
+      overrideReason?: string;
+    }
+  ) =>
+    apiJson<{ decisionId: string; officialCategory: string; workflowStage: string }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/classification-decisions`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  verifyComplaint: (complaintId: string, decision: 'approve' | 'reject', reason = '') =>
+    apiJson<{ complaintId: string; workflowStage: string }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/verify`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, reason }),
+      }
+    ),
+
+  getAssignments: async (complaintId: string) => {
+    const data = await apiJson<{ assignments: AssignmentRecord[] }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/assignments`
+    );
+    return data.assignments || [];
+  },
+
+  assignOpd: (complaintId: string, agency: string, note = '') =>
+    apiJson<{ assignmentId: string; agencyLabel: string; workflowStage: string }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/assignments`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agency, note }),
+      }
+    ),
+
+  acceptAssignment: (complaintId: string, assignmentId: string) =>
+    apiJson<{ assignmentStatus: string; workflowStage: string }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/assignments/${encodeURIComponent(assignmentId)}/accept`,
+      { method: 'POST' }
+    ),
+
+  returnAssignment: (complaintId: string, assignmentId: string, reason: string) =>
+    apiJson<{ assignmentStatus: string; workflowStage: string; complaintRejected: boolean }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/assignments/${encodeURIComponent(assignmentId)}/return`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      }
+    ),
+
+  uploadResolutionEvidence: (complaintId: string, file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return apiJson<{ evidenceId: string; fileName: string }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/resolution/evidence`,
+      { method: 'POST', body }
+    );
+  },
+
+  submitResolution: (complaintId: string, resolutionNote: string, evidenceIds: string[]) =>
+    apiJson<{ complaintId: string; workflowStage: string }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/resolution`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resolutionNote, evidenceIds }),
+      }
+    ),
+
+  verifyResolution: (complaintId: string, decision: 'approve' | 'request_revision' | 'close', note = '') =>
+    apiJson<{ complaintId: string; workflowStage: string }>(
+      `/api/v1/complaints/${encodeURIComponent(complaintId)}/resolution/verify`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, note }),
+      }
+    ),
+
+  evidenceUrl: (complaintId: string, evidenceId: string) =>
+    `/api/v1/complaints/${encodeURIComponent(complaintId)}/evidence/${encodeURIComponent(evidenceId)}`,
+};
+
+export const WORKFLOW_STAGE_META: Record<
+  string,
+  { label: string; icon: 'clock' | 'alert' | 'check' | 'x' | 'truck' | 'search'; badgeClass: string }
+> = {
+  pending_verification: {
+    label: 'Menunggu Verifikasi',
+    icon: 'search',
+    badgeClass: 'bg-amber-50 text-amber-900 border-amber-300',
+  },
+  pending_disposition: {
+    label: 'Menunggu Disposisi Operator',
+    icon: 'clock',
+    badgeClass: 'bg-sky-50 text-sky-900 border-sky-300',
+  },
+  pending_opd_acceptance: {
+    label: 'Menunggu Penerimaan OPD',
+    icon: 'truck',
+    badgeClass: 'bg-indigo-50 text-indigo-900 border-indigo-300',
+  },
+  in_progress: {
+    label: 'Sedang Ditangani OPD',
+    icon: 'clock',
+    badgeClass: 'bg-teal-50 text-teal-900 border-teal-300',
+  },
+  pending_resolution_review: {
+    label: 'Verifikasi Penyelesaian',
+    icon: 'alert',
+    badgeClass: 'bg-purple-50 text-purple-900 border-purple-300',
+  },
+  resolved: {
+    label: 'Selesai',
+    icon: 'check',
+    badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+  },
+  closed: {
+    label: 'Ditutup',
+    icon: 'check',
+    badgeClass: 'bg-neutral-100 text-neutral-800 border-neutral-300',
+  },
+  rejected: {
+    label: 'Ditolak',
+    icon: 'x',
+    badgeClass: 'bg-red-50 text-red-900 border-red-300',
+  },
+};
