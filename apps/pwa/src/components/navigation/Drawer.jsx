@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { HomeIcon, ClockHistoryIcon, UserIcon, ArrowRightIcon } from '../icons/Icons';
 import { Button } from '../common/Button';
+import { api } from '../../api';
 
 export function Drawer({
   isOpen,
@@ -20,11 +21,14 @@ export function Drawer({
     setShowEditModal(false);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     const confirmLogout = window.confirm('Apakah Anda yakin ingin keluar dari akun?');
     if (confirmLogout) {
-      alert('Anda telah berhasil logout.');
-      onClose?.();
+      try {
+        await api.logout();
+      } catch (err) {
+        console.error('Logout error:', err);
+      }
     }
   };
 

@@ -9,6 +9,7 @@ import {
   UserIcon,
 } from '../icons/Icons';
 import { ImageViewerModal } from '../common/ImageViewerModal';
+import { UpvoteBottomSheet } from '../common/UpvoteBottomSheet';
 
 export function FeedCard({
   id,
@@ -28,13 +29,15 @@ export function FeedCard({
   const [showMenu, setShowMenu] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [isUpvoteSheetOpen, setIsUpvoteSheetOpen] = useState(false);
 
   const handleUpvote = (e) => {
     e.stopPropagation();
-    if (upvoted) {
-      setUpvoteCount((prev) => prev - 1);
-      setUpvoted(false);
-    } else {
+    setIsUpvoteSheetOpen(true);
+  };
+
+  const handleUpvoteConfirm = () => {
+    if (!upvoted) {
       setUpvoteCount((prev) => prev + 1);
       setUpvoted(true);
     }
@@ -229,6 +232,21 @@ export function FeedCard({
           </button>
         </div>
       </div>
+
+      {/* Upvote Bottom Sheet (Image 2 - Transisi Muncul dari Bawah) */}
+      <UpvoteBottomSheet
+        isOpen={isUpvoteSheetOpen}
+        onClose={() => setIsUpvoteSheetOpen(false)}
+        report={{
+          id,
+          category,
+          location,
+          description,
+          initialUpvotes: upvoteCount,
+          images: imageList,
+        }}
+        onUpvote={handleUpvoteConfirm}
+      />
     </article>
   );
 }

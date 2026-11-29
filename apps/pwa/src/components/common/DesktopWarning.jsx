@@ -8,6 +8,7 @@ export function DesktopWarning() {
     }
     return false;
   });
+  const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
     const handleResize = () => {
@@ -18,7 +19,7 @@ export function DesktopWarning() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  if (isMobileSize) return null;
+  if (isMobileSize || isDismissed) return null;
 
   return (
     <div
@@ -38,15 +39,23 @@ export function DesktopWarning() {
         <div className="sig-desktop-warning__text">
 
           <h1 className="sig-desktop-warning__title">
-            Aplikasi ini hanya
+            Aplikasi ini dioptimalkan
             <br />
-            <span>Dapat Dibuka di Perangkat Mobile</span>
+            <span>Untuk Perangkat Mobile</span>
           </h1>
 
           <p className="sig-desktop-warning__desc">
-            Silakan buka halaman ini menggunakan smartphone
-            untuk mendapatkan pengalaman pelaporan warga yang optimal.
+            Buka halaman ini menggunakan smartphone atau gunakan simulasi perangkat mobile untuk pengalaman optimal.
           </p>
+
+          <button
+            type="button"
+            className="sig-button sig-button--primary"
+            style={{ marginTop: 20, padding: '10px 24px', borderRadius: 999 }}
+            onClick={() => setIsDismissed(true)}
+          >
+            Lanjutkan ke Tampilan Mobile
+          </button>
         </div>
       </div>
     </div>

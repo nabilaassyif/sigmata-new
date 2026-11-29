@@ -3,12 +3,15 @@ import { Navbar } from '../components/common/Navbar';
 import { RiwayatFilterBar } from '../components/common/FilterBar';
 import { IS_MOCK } from '../api';
 import { RiwayatCard } from '../components/cards/RiwayatCard';
+import { DetailLaporanPage } from './DetailLaporanPage';
 
 export function RiwayatPage({
   onOpenMenu,
   onOpenSearch,
   myReports = [],
+  onShowToast,
 }) {
+  const [selectedReport, setSelectedReport] = useState(null);
   const [sort, setSort] = useState('terbaru');
   const [status, setStatus] = useState('semua');
   const [showFilterModal, setShowFilterModal] = useState(false);
@@ -120,6 +123,16 @@ export function RiwayatPage({
     return list;
   }, [myReports, defaultRiwayatList, status, sort]);
 
+  if (selectedReport) {
+    return (
+      <DetailLaporanPage
+        report={selectedReport}
+        onBack={() => setSelectedReport(null)}
+        onShowToast={onShowToast}
+      />
+    );
+  }
+
   return (
     <div className="sig-page sig-page--riwayat">
       {/* Sticky Top Navbar */}
@@ -152,6 +165,7 @@ export function RiwayatPage({
               city={item.city}
               upvotes={item.upvotes}
               image={item.image}
+              onClick={() => setSelectedReport(item)}
             />
           ))}
         </div>

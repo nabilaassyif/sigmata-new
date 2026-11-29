@@ -2,7 +2,6 @@ import { useState } from 'react';
 import './styles/components.css';
 
 import { Drawer } from './components/navigation/Drawer';
-import { DesktopWarning } from './components/common/DesktopWarning';
 import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 import { BerandaPage } from './pages/BerandaPage';
 import { RiwayatPage } from './pages/RiwayatPage';
@@ -67,6 +66,7 @@ function AppShell() {
             onOpenMenu={() => setIsDrawerOpen(true)}
             onOpenSearch={() => navigateTo('search')}
             myReports={myReports}
+            onShowToast={showToast}
           />
         );
       case 'input':
@@ -102,9 +102,6 @@ function AppShell() {
 
   return (
     <div className="sig-app-viewport">
-      {/* Strict Blocker: Hanya terbuka jika ukuran layar sudah mobile (<= 640px) */}
-      <DesktopWarning />
-
       <div className="sig-mobile-container">
         {/* Navigation Drawer */}
         <Drawer

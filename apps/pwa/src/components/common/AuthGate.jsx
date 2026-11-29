@@ -30,7 +30,7 @@ export function AuthGate({ children }) {
           </button>
         </>
       )}
-      {state === 'signedOut' && !IS_MOCK && (
+      {state === 'signedOut' && (
         <>
           <p>Masuk untuk membuat dan melihat laporan.</p>
           <a className="sig-button sig-button--primary sig-button--full" href={api.loginUrl()}>
