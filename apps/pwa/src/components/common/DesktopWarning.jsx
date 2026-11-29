@@ -1,7 +1,5 @@
-
-import { useEffect, useState } from 'react';
-
 export function DesktopWarning() {
+<<<<<<< HEAD
   const [isMobileSize, setIsMobileSize] = useState(() => {
     if (typeof window !== 'undefined') {
       return window.innerWidth <= 640;
@@ -60,4 +58,7 @@ export function DesktopWarning() {
       </div>
     </div>
   );
+=======
+  return null;
+>>>>>>> origin/main
 }
