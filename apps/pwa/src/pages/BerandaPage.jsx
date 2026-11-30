@@ -153,6 +153,8 @@ export function BerandaPage({
                 category={item.category}
                 description={item.description}
                 username={item.username}
+                authorAvatarUrl={item.authorAvatarUrl || null}
+                isOwner={Boolean(item.isOwner)}
                 date={item.date}
                 initialUpvotes={item.initialUpvotes}
                 initialCorroborations={item.corroborationCount ?? 0}

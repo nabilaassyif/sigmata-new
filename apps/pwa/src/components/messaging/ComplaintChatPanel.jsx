@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import { UploadTrayIcon, CloseIcon } from '../icons/Icons';
+import { ImageViewerModal } from '../common/ImageViewerModal';
 
 const TYPE_LABEL = {
   rfiRequest: 'Permintaan Informasi (RFI)',
@@ -45,11 +46,17 @@ export function ComplaintChatPanel({
   const [replyTarget, setReplyTarget] = useState(null);
   const [highlightedId, setHighlightedId] = useState(null);
   const [queuedOffline, setQueuedOffline] = useState([]);
+  const [previewAttachment, setPreviewAttachment] = useState(null);
 
   const latestSeqRef = useRef(0);
   const msgRefs = useRef(new Map());
   const touchStartX = useRef(null);
   const bottomRef = useRef(null);
+  const onLifecycleSignalRef = useRef(onLifecycleSignal);
+
+  useEffect(() => {
+    onLifecycleSignalRef.current = onLifecycleSignal;
+  }, [onLifecycleSignal]);
 
   const mergeMessages = useCallback((incoming, prepend = false) => {
     setMessages((prev) => {
@@ -130,7 +137,7 @@ export function ComplaintChatPanel({
               }).catch(() => {});
             }
             if (parsed.payload.isSystem) {
-              onLifecycleSignal?.();
+              onLifecycleSignalRef.current?.();
             }
           } else if (parsed.eventType === 'receipt.updated' && parsed.payload) {
             setReceipts((prev) => {
@@ -169,7 +176,7 @@ export function ComplaintChatPanel({
       clearTimeout(reconnectTimer);
       socket?.close();
     };
-  }, [complaintId, mergeMessages, onLifecycleSignal]);
+  }, [complaintId, mergeMessages]);
 
   const handleLoadOlder = async () => {
     if (!messages.length || loadingOlder || !api.listMessages) return;
@@ -297,8 +304,6 @@ export function ComplaintChatPanel({
     .filter((r) => r.participantRole !== 'citizen')
     .reduce((acc, r) => Math.max(acc, r.lastReadSeq || 0), 0);
 
-  let lastDateHeading = '';
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {/* Conversation Header */}
@@ -307,7 +312,8 @@ export function ComplaintChatPanel({
           padding: '10px 12px',
           borderRadius: 12,
           border: '1px solid var(--border-default)',
-          background: 'var(--surface-card, #ffffff)',
+          background: 'var(--bg-card)',
+          color: 'var(--text-primary)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -330,11 +336,18 @@ export function ComplaintChatPanel({
             borderRadius: 999,
             background:
               wsStatus === 'connected'
-                ? 'rgba(16,185,129,0.14)'
+                ? 'var(--teal-light)'
                 : wsStatus === 'offline'
-                  ? 'rgba(239,68,68,0.14)'
+                  ? 'rgba(239,68,68,0.16)'
                   : 'rgba(245,158,11,0.16)',
-            color: wsStatus === 'connected' ? '#047857' : wsStatus === 'offline' ? '#b91c1c' : '#b45309',
+            color: wsStatus === 'connected' ? 'var(--teal-dark)' : wsStatus === 'offline' ? '#ef4444' : '#f59e0b',
+            border:
+              wsStatus === 'connected'
+                ? '1px solid var(--border-default)'
+                : wsStatus === 'offline'
+                  ? '1px solid rgba(239,68,68,0.4)'
+                  : '1px solid rgba(245,158,11,0.4)',
+            whiteSpace: 'nowrap',
           }}
         >
           {wsStatus === 'connected' ? '● Live' : wsStatus === 'offline' ? 'Offline' : 'Menyinkronkan...'}
@@ -353,7 +366,7 @@ export function ComplaintChatPanel({
           display: 'flex',
           flexDirection: 'column',
           gap: 8,
-          background: 'var(--bg-muted, rgba(13,148,136,0.03))',
+          background: 'var(--bg-subtle)',
         }}
       >
         {hasMoreOlder && (
@@ -373,10 +386,9 @@ export function ComplaintChatPanel({
             Memuat percakapan laporan...
           </p>
         ) : (
-          messages.map((m) => {
+          messages.map((m, idx) => {
             const dLabel = groupDateLabel(m.createdAt);
-            const showDate = dLabel !== lastDateHeading;
-            lastDateHeading = dLabel;
+            const showDate = idx === 0 || groupDateLabel(messages[idx - 1].createdAt) !== dLabel;
             const isOwnCitizen = m.senderRole === 'citizen' && !m.isSystem;
             const isRfiCard = m.messageType === 'rfiRequest';
             const linkedRfi = isRfiCard ? rfis.find((r) => r.rfiId === m.rfiId) : null;
@@ -393,7 +405,7 @@ export function ComplaintChatPanel({
                         fontWeight: 600,
                         padding: '2px 10px',
                         borderRadius: 999,
-                        background: 'var(--surface-card, #ffffff)',
+                        background: 'var(--bg-card)',
                         border: '1px solid var(--border-default)',
                         color: 'var(--text-secondary)',
                       }}
@@ -437,17 +449,18 @@ export function ComplaintChatPanel({
                           ? '1.5px solid #d97706'
                           : '1px solid var(--border-default)',
                       background: isRfiCard
-                        ? 'rgba(245,158,11,0.12)'
+                        ? 'rgba(245,158,11,0.16)'
                         : isOwnCitizen
-                          ? 'rgba(13,148,136,0.14)'
-                          : 'var(--surface-card, #ffffff)',
-                      boxShadow: isHighlighted ? '0 0 0 4px rgba(13,148,136,0.22)' : 'none',
+                          ? 'var(--teal-light)'
+                          : 'var(--bg-card)',
+                      color: 'var(--text-primary)',
+                      boxShadow: isHighlighted ? '0 0 0 4px rgba(13,148,136,0.22)' : 'var(--shadow-sm)',
                       fontSize: 12.5,
                     }}
                   >
                     {/* Header: Sender + Type badge */}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: isRfiCard ? '#b45309' : 'var(--teal-dark)' }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: isRfiCard ? '#f59e0b' : 'var(--teal-dark)' }}>
                         {m.isSystem ? TYPE_LABEL[m.messageType] || 'Sistem' : m.senderDisplayName}
                         {m.senderAgencyLabel ? ` (${m.senderAgencyLabel})` : ''}
                       </span>
@@ -482,11 +495,10 @@ export function ComplaintChatPanel({
                           marginBottom: 6,
                           padding: '5px 8px',
                           borderRadius: 8,
+                          border: '1px solid var(--border-light)',
                           borderLeft: '3px solid var(--teal-normal)',
-                          background: 'rgba(15, 23, 42, 0.05)',
-                          borderTop: 'none',
-                          borderRight: 'none',
-                          borderBottom: 'none',
+                          background: 'var(--bg-subtle)',
+                          color: 'var(--text-primary)',
                           cursor: 'pointer',
                           fontSize: 11.5,
                         }}
@@ -507,19 +519,70 @@ export function ComplaintChatPanel({
                     </p>
 
                     {/* Attachments */}
-                    {m.attachments?.length > 0 && (
+                    {!m.isRedacted && m.attachments?.length > 0 && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
-                        {m.attachments.map((att) => (
-                          <a
-                            key={att.attachmentId}
-                            href={api.messageAttachmentUrl(complaintId, att.attachmentId)}
-                            target="_blank"
-                            rel="noreferrer"
-                            style={{ fontSize: 11.5, color: 'var(--teal-normal)', fontWeight: 600, textDecoration: 'underline' }}
-                          >
-                            📎 {att.fileName} ({Math.max(1, Math.round(att.sizeBytes / 1024))} KB)
-                          </a>
-                        ))}
+                        {m.attachments.map((att) => {
+                          const attUrl = api.messageAttachmentUrl(complaintId, att.attachmentId);
+                          const isImg =
+                            att.mimeType?.startsWith('image/') ||
+                            /\.(png|jpe?g|webp|gif)$/i.test(att.fileName || '');
+                          if (isImg && attUrl) {
+                            return (
+                              <button
+                                key={att.attachmentId}
+                                type="button"
+                                onClick={() =>
+                                  setPreviewAttachment({
+                                    url: attUrl,
+                                    title: att.fileName || 'Lampiran Pesan',
+                                  })
+                                }
+                                style={{
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'flex-start',
+                                  gap: 4,
+                                  padding: 0,
+                                  border: 'none',
+                                  background: 'transparent',
+                                  cursor: 'pointer',
+                                  textAlign: 'left',
+                                }}
+                                aria-label={`Lihat gambar ${att.fileName}`}
+                              >
+                                <img
+                                  src={attUrl}
+                                  alt={att.fileName || 'Lampiran gambar'}
+                                  loading="lazy"
+                                  style={{
+                                    width: '100%',
+                                    maxWidth: 240,
+                                    maxHeight: 220,
+                                    objectFit: 'cover',
+                                    borderRadius: 10,
+                                    border: '1px solid var(--border-default)',
+                                    display: 'block',
+                                    background: 'var(--bg-subtle)',
+                                  }}
+                                />
+                                <span style={{ fontSize: 10.5, color: 'var(--text-secondary)' }}>
+                                  {att.fileName} ({Math.max(1, Math.round((att.sizeBytes || 0) / 1024))} KB)
+                                </span>
+                              </button>
+                            );
+                          }
+                          return (
+                            <a
+                              key={att.attachmentId}
+                              href={attUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{ fontSize: 11.5, color: 'var(--teal-normal)', fontWeight: 600, textDecoration: 'underline' }}
+                            >
+                              📎 {att.fileName} ({Math.max(1, Math.round((att.sizeBytes || 0) / 1024))} KB)
+                            </a>
+                          );
+                        })}
                       </div>
                     )}
 
@@ -531,7 +594,7 @@ export function ComplaintChatPanel({
                             Instruksi: {String(m.structuredPayload.citizenInstructions)}
                           </div>
                         )}
-                        <div style={{ fontSize: 11, color: '#92400e', fontWeight: 600 }}>
+                        <div style={{ fontSize: 11, color: '#d97706', fontWeight: 600 }}>
                           Status RFI: {linkedRfi?.status || String(m.structuredPayload?.status || 'open')} • Catatan: membalas pesan biasa tidak menyelesaikan RFI.
                         </div>
                         {(!linkedRfi || linkedRfi.status === 'open' || linkedRfi.status === 'follow_up_required') && (
@@ -578,7 +641,19 @@ export function ComplaintChatPanel({
 
       {/* Offline retry banner */}
       {queuedOffline.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', borderRadius: 10, background: '#fef3c7', fontSize: 11.5 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '6px 10px',
+            borderRadius: 10,
+            background: 'rgba(245,158,11,0.16)',
+            border: '1px solid rgba(245,158,11,0.45)',
+            color: 'var(--text-primary)',
+            fontSize: 11.5,
+          }}
+        >
           <span>{queuedOffline.length} pesan menunggu dikirim ulang</span>
           <button type="button" className="sig-button sig-button--primary sig-button--sm" onClick={retryQueuedOffline}>
             Kirim Ulang
@@ -596,9 +671,10 @@ export function ComplaintChatPanel({
             gap: 8,
             padding: '6px 10px',
             borderRadius: 10,
-            borderLeft: '3px solid var(--teal-normal)',
-            background: 'var(--surface-card, #ffffff)',
             border: '1px solid var(--border-default)',
+            borderLeft: '3px solid var(--teal-normal)',
+            background: 'var(--bg-card)',
+            color: 'var(--text-primary)',
             fontSize: 11.5,
           }}
         >
@@ -629,7 +705,9 @@ export function ComplaintChatPanel({
                 fontSize: 11,
                 padding: '3px 8px',
                 borderRadius: 8,
-                background: 'rgba(13,148,136,0.12)',
+                background: 'var(--teal-light)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-default)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 4,
@@ -639,7 +717,7 @@ export function ComplaintChatPanel({
               <button
                 type="button"
                 onClick={() => setPendingAttachments((prev) => prev.filter((a) => a.attachmentId !== att.attachmentId))}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700, color: 'var(--text-secondary)' }}
               >
                 ×
               </button>
@@ -659,6 +737,7 @@ export function ComplaintChatPanel({
             height: 38,
             borderRadius: 999,
             border: '1px solid var(--border-default)',
+            background: 'var(--bg-card)',
             cursor: 'pointer',
             flexShrink: 0,
           }}
@@ -688,6 +767,8 @@ export function ComplaintChatPanel({
             height: 38,
             borderRadius: 999,
             border: '1px solid var(--border-default)',
+            background: 'var(--bg-card)',
+            color: 'var(--text-primary)',
             padding: '0 14px',
             fontSize: 13,
           }}
@@ -702,6 +783,14 @@ export function ComplaintChatPanel({
           {sending ? '...' : 'Kirim'}
         </button>
       </form>
+
+      <ImageViewerModal
+        isOpen={Boolean(previewAttachment)}
+        onClose={() => setPreviewAttachment(null)}
+        images={previewAttachment ? [previewAttachment.url] : []}
+        title={previewAttachment?.title || 'Lampiran Pesan'}
+        subtitle={officialNumber}
+      />
     </div>
   );
 }

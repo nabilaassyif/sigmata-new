@@ -18,6 +18,29 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+type sessionMetaKey struct{}
+type sessionMeta struct {
+	RememberMe bool
+	ExpiresAt  time.Time
+}
+
+const (
+	standardSessionTTL   = 2 * time.Hour
+	rememberMeSessionTTL = 90 * 24 * time.Hour // ~3 months (7,776,000 seconds)
+)
+
+func sessionTTL(rememberMe bool) time.Duration {
+	if rememberMe {
+		return rememberMeSessionTTL
+	}
+	return standardSessionTTL
+}
+
+func isTruthyQueryParam(v string) bool {
+	s := strings.ToLower(strings.TrimSpace(v))
+	return s == "true" || s == "1"
+}
+
 type bffApp struct{ clientID, origin string }
 type bff struct {
 	verifier         verifier
@@ -30,15 +53,17 @@ type bff struct {
 	workflow         *workflow
 }
 type loginState struct {
-	Verifier string `json:"verifier"`
-	Nonce    string `json:"nonce"`
-	App      string `json:"app"`
+	Verifier   string `json:"verifier"`
+	Nonce      string `json:"nonce"`
+	App        string `json:"app"`
+	RememberMe bool   `json:"rememberMe"`
 }
 type session struct {
 	AccessToken  string    `json:"accessToken"`
 	RefreshToken string    `json:"refreshToken"`
 	IDToken      string    `json:"idToken,omitempty"`
 	App          string    `json:"app"`
+	RememberMe   bool      `json:"rememberMe"`
 	ExpiresAt    time.Time `json:"expiresAt"`
 }
 type tokenResponse struct {
@@ -96,7 +121,8 @@ func (b *bff) start(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unavailable", 503)
 		return
 	}
-	data, _ := json.Marshal(loginState{Verifier: verifier, Nonce: nonce, App: r.PathValue("app")})
+	rememberMe := isTruthyQueryParam(r.URL.Query().Get("rememberMe"))
+	data, _ := json.Marshal(loginState{Verifier: verifier, Nonce: nonce, App: r.PathValue("app"), RememberMe: rememberMe})
 	if err = b.redis.set(r.Context(), "oidc:state:"+digest(state), data, 5*time.Minute); err != nil {
 		http.Error(w, "unavailable", 503)
 		return
@@ -106,7 +132,11 @@ func (b *bff) start(w http.ResponseWriter, r *http.Request) {
 	if registration {
 		endpoint = b.issuer + "/protocol/openid-connect/registrations"
 	}
-	q := url.Values{"client_id": {app.clientID}, "redirect_uri": {app.origin + "/api/auth/" + r.PathValue("app") + "/callback"}, "response_type": {"code"}, "scope": {"openid"}, "state": {state}, "nonce": {nonce}, "code_challenge": {digest(verifier)}, "code_challenge_method": {"S256"}}
+	scope := "openid"
+	if rememberMe {
+		scope = "openid offline_access"
+	}
+	q := url.Values{"client_id": {app.clientID}, "redirect_uri": {app.origin + "/api/auth/" + r.PathValue("app") + "/callback"}, "response_type": {"code"}, "scope": {scope}, "state": {state}, "nonce": {nonce}, "code_challenge": {digest(verifier)}, "code_challenge_method": {"S256"}}
 	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, endpoint+"?"+q.Encode(), http.StatusFound)
 }
@@ -186,12 +216,21 @@ func (b *bff) callback(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unavailable", 503)
 		return
 	}
-	data, _ = json.Marshal(session{AccessToken: tokens.AccessToken, RefreshToken: tokens.RefreshToken, IDToken: tokens.IDToken, App: name, ExpiresAt: time.Now().Add(8 * time.Hour)})
-	if b.redis.set(r.Context(), "oidc:session:"+digest(sid), data, 8*time.Hour) != nil {
+	ttl := sessionTTL(pending.RememberMe)
+	expiresAt := time.Now().UTC().Add(ttl)
+	data, _ = json.Marshal(session{
+		AccessToken:  tokens.AccessToken,
+		RefreshToken: tokens.RefreshToken,
+		IDToken:      tokens.IDToken,
+		App:          name,
+		RememberMe:   pending.RememberMe,
+		ExpiresAt:    expiresAt,
+	})
+	if b.redis.set(r.Context(), "oidc:session:"+digest(sid), data, ttl) != nil {
 		http.Error(w, "unavailable", 503)
 		return
 	}
-	b.cookie(w, "sigmata_session_"+name, sid, "/", 28800)
+	b.cookie(w, "sigmata_session_"+name, sid, "/", int(ttl.Seconds()))
 	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, app.origin+"/", http.StatusSeeOther)
 }
@@ -255,20 +294,28 @@ func (b *bff) authenticateAppSession(w http.ResponseWriter, r *http.Request, nam
 				return
 			}
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), identityKey{}, id)))
+		ctx := context.WithValue(r.Context(), identityKey{}, id)
+		ctx = context.WithValue(ctx, sessionMetaKey{}, sessionMeta{RememberMe: s.RememberMe, ExpiresAt: s.ExpiresAt})
+		next.ServeHTTP(w, r.WithContext(ctx))
 }
 func (b *bff) current(w http.ResponseWriter, r *http.Request) {
 	id := r.Context().Value(identityKey{}).(*identity)
+	meta, _ := r.Context().Value(sessionMetaKey{}).(sessionMeta)
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(w).Encode(map[string]any{
+	payload := map[string]any{
 		"subject":           id.Subject,
 		"roles":             id.RealmAccess.Roles,
 		"email":             id.Email,
 		"emailVerified":     id.EmailVerified,
 		"name":              id.Name,
 		"preferredUsername": id.PreferredUsername,
-	})
+		"rememberMe":        meta.RememberMe,
+	}
+	if !meta.ExpiresAt.IsZero() {
+		payload["expiresAt"] = meta.ExpiresAt.UTC().Format(time.RFC3339)
+	}
+	_ = json.NewEncoder(w).Encode(payload)
 }
 
 func (b *bff) refresh(ctx context.Context, key string, old []byte, s *session, app bffApp) (*identity, error) {

@@ -37,6 +37,8 @@ function toFeedItem(detail) {
     category: (detail.category || detail.suggestedCategory || 'LAPORAN WARGA').toUpperCase(),
     description: detail.description,
     username: detail.username || 'Warga',
+    authorAvatarUrl: detail.authorAvatarUrl || null,
+    isOwner: Boolean(detail.isOwner),
     date: feedDateFmt.format(new Date(createdMs)),
     timestamp: createdMs,
     initialUpvotes: detail.upvoteCount ?? 1,
@@ -268,7 +270,16 @@ function AppShell() {
           <InputLaporanPage
             key={activeDraft?.draftId || 'new-draft'}
             initialDraft={activeDraft}
-            onClose={() => navigateTo(prevPage || 'beranda')}
+            authorName={displayName}
+            authorAvatarUrl={avatarUrl}
+            onClose={() => {
+              void refreshDrafts();
+              navigateTo(prevPage || 'beranda');
+            }}
+            onSaveDraftSuccess={() => {
+              void refreshDrafts();
+              navigateTo('riwayat');
+            }}
             onSubmitSuccess={handleReportSubmitted}
             onDraftChanged={() => void refreshDrafts()}
             currentLocation={userLocation}
@@ -287,6 +298,7 @@ function AppShell() {
             onLogoClick={() => navigateTo('beranda')}
             reports={feedReports}
             userLocation={userLocation}
+            onMetricsUpdated={() => void refreshFeed()}
           />
         );
       case 'beranda':

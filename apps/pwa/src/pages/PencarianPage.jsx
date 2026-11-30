@@ -27,6 +27,7 @@ export function PencarianPage({
   userLocation = 'Kota Tangerang',
   initialKeyword = '',
   onClearExternalKeyword,
+  onMetricsUpdated,
 }) {
   const [query, setQuery] = useState(initialKeyword);
   const [activeKeyword, setActiveKeyword] = useState(initialKeyword);
@@ -325,6 +326,8 @@ export function PencarianPage({
                     category={item.category}
                     description={item.description}
                     username={item.username}
+                    authorAvatarUrl={item.authorAvatarUrl || null}
+                    isOwner={Boolean(item.isOwner)}
                     date={item.date}
                     initialUpvotes={item.initialUpvotes}
                     initialCorroborations={item.corroborationCount ?? 0}
@@ -336,6 +339,8 @@ export function PencarianPage({
                     initialCorroborationNotes={item.corroborations ?? []}
                     status={item.status}
                     images={item.images}
+                    relatedReports={searchResults}
+                    onMetricsUpdated={onMetricsUpdated}
                   />
                 ))
               )}

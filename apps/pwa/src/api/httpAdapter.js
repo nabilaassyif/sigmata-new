@@ -35,8 +35,9 @@ export const httpAdapter = {
     }
   },
 
-  loginUrl: () => `${AUTH}/login`,
-  registerUrl: () => `${AUTH}/login?action=register`,
+  loginUrl: (rememberMe = false) => `${AUTH}/login${rememberMe ? '?rememberMe=true' : ''}`,
+  registerUrl: (rememberMe = false) =>
+    `${AUTH}/login?action=register${rememberMe ? '&rememberMe=true' : ''}`,
 
   // Sends a same-origin fetch POST with Origin header and follows Keycloak's seamless logout URL.
   async logout() {

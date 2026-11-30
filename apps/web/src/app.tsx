@@ -85,6 +85,7 @@ function App() {
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const [activeTab, setActiveTab] = useState<'queue' | 'profile'>('queue')
   const [selectedComplaintId, setSelectedComplaintId] = useState<string | null>(null)
+  const [rememberMe, setRememberMe] = useState(false)
 
   const loadOperatorContext = useCallback(async (signal?: AbortSignal) => {
     const [profResp, orgResp] = await Promise.all([
@@ -271,9 +272,23 @@ function App() {
             </nav>
           )}
           {status !== 'signedIn' ? (
-            <a href={`${authPath}/login`} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">
-              Masuk dengan Keycloak
-            </a>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-neutral-700 select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-neutral-300 text-teal-700 focus:ring-teal-600"
+                />
+                <span>Ingat saya (3 bulan)</span>
+              </label>
+              <a
+                href={`${authPath}/login${rememberMe ? '?rememberMe=true' : ''}`}
+                className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+              >
+                Masuk dengan Keycloak
+              </a>
+            </div>
           ) : (
             <form action={`${authPath}/logout`} method="post">
               <button type="submit" className="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold hover:bg-neutral-100">

@@ -71,6 +71,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
   const [upvotesCount, setUpvotesCount] = useState(
     () => report?.numericUpvotes ?? (parseInt((report?.upvotes || '1').replace(/\D/g, ''), 10) || 1)
   );
+  const [viewerUpvoted, setViewerUpvoted] = useState(() => Boolean(report?.viewerUpvoted));
   const [priorityScore, setPriorityScore] = useState(() => report?.priorityScore ?? 1);
   const rfiDirtyRef = useRef(false);
 
@@ -251,12 +252,15 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
     try {
       const res = await api.toggleUpvote(targetId || report?.id);
       if (targetId === report?.id || !targetId) {
+        if (typeof res?.upvoted === 'boolean') setViewerUpvoted(res.upvoted);
         if (typeof res?.upvoteCount === 'number') setUpvotesCount(res.upvoteCount);
         if (typeof res?.priorityScore === 'number') setPriorityScore(res.priorityScore);
       }
-      onShowToast?.('Upvote berhasil diberikan!');
+      onShowToast?.(res?.upvoted === false ? 'Upvote dibatalkan.' : 'Upvote berhasil diberikan!');
     } catch {
-      setUpvotesCount((prev) => prev + 1);
+      const next = !viewerUpvoted;
+      setViewerUpvoted(next);
+      setUpvotesCount((prev) => Math.max(0, prev + (next ? 1 : -1)));
       onShowToast?.('Upvote berhasil diberikan!');
     }
   };
@@ -415,11 +419,32 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: 6,
+            padding: 4,
+            borderRadius: 12,
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border-default)',
+            marginBottom: 12,
+          }}
+        >
           <button
             type="button"
             className={`sig-mode-btn ${activeTab === 'chat' ? 'is-active' : ''}`}
-            style={{ flex: 1, justifyContent: 'center' }}
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              padding: '8px 12px',
+              borderRadius: 9,
+              border: 'none',
+              cursor: 'pointer',
+              background: activeTab === 'chat' ? 'var(--teal-normal)' : 'transparent',
+              color: activeTab === 'chat' ? '#ffffff' : 'var(--text-secondary)',
+              fontWeight: activeTab === 'chat' ? 700 : 600,
+              fontSize: 13,
+            }}
             onClick={() => setActiveTab('chat')}
           >
             Pesan &amp; RFI {openActionableRfi ? '• Aktif' : ''}
@@ -427,7 +452,18 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
           <button
             type="button"
             className={`sig-mode-btn ${activeTab === 'detail' ? 'is-active' : ''}`}
-            style={{ flex: 1, justifyContent: 'center' }}
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              padding: '8px 12px',
+              borderRadius: 9,
+              border: 'none',
+              cursor: 'pointer',
+              background: activeTab === 'detail' ? 'var(--teal-normal)' : 'transparent',
+              color: activeTab === 'detail' ? '#ffffff' : 'var(--text-secondary)',
+              fontWeight: activeTab === 'detail' ? 700 : 600,
+              fontSize: 13,
+            }}
             onClick={() => setActiveTab('detail')}
           >
             Detail &amp; SLA
@@ -452,9 +488,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
               )
             }
             selectedReferenceIds={rfiReferencedMessageIds}
-            onLifecycleSignal={() => {
-              void loadLifecycleDetails();
-            }}
+            onLifecycleSignal={loadLifecycleDetails}
             onShowToast={onShowToast}
           />
         ) : (
@@ -502,7 +536,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
           )}
 
           {viewMode === 'effective' && acceptedAmendments.length > 0 && (
-            <div style={{ marginTop: 10, padding: 10, borderRadius: 10, background: 'var(--bg-muted, rgba(13,148,136,0.06))', border: '1px solid var(--border-default)' }}>
+            <div style={{ marginTop: 10, padding: 10, borderRadius: 10, background: 'var(--bg-subtle)', border: '1px solid var(--border-default)', color: 'var(--text-primary)' }}>
               <strong style={{ fontSize: 12 }}>Informasi Tambahan Terverifikasi ({acceptedAmendments.length}):</strong>
               <ul style={{ margin: '6px 0 0 16px', padding: 0, fontSize: 12, color: 'var(--text-secondary)' }}>
                 {acceptedAmendments.map((am) => (
@@ -723,14 +757,14 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
                           placeholder="Kecamatan usulan"
                           value={val.proposedDistrict || ''}
                           onChange={(e) => updateRfiField(reqItem.fieldKey, { proposedDistrict: e.target.value })}
-                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', fontSize: 12.5 }}
+                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5 }}
                         />
                         <input
                           type="text"
                           placeholder="Kota usulan"
                           value={val.proposedCity || ''}
                           onChange={(e) => updateRfiField(reqItem.fieldKey, { proposedCity: e.target.value })}
-                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', fontSize: 12.5 }}
+                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5 }}
                         />
                         <input
                           type="number"
@@ -738,7 +772,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
                           placeholder="Latitude (opsional)"
                           value={val.proposedLatitude ?? ''}
                           onChange={(e) => updateRfiField(reqItem.fieldKey, { proposedLatitude: e.target.value ? Number(e.target.value) : null })}
-                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', fontSize: 12.5 }}
+                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5 }}
                         />
                         <input
                           type="number"
@@ -746,7 +780,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
                           placeholder="Longitude (opsional)"
                           value={val.proposedLongitude ?? ''}
                           onChange={(e) => updateRfiField(reqItem.fieldKey, { proposedLongitude: e.target.value ? Number(e.target.value) : null })}
-                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', fontSize: 12.5 }}
+                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5 }}
                         />
                       </div>
                     ) : (
@@ -755,7 +789,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
                         placeholder={`Isi ${reqItem.label.toLowerCase()}...`}
                         value={val.textValue || ''}
                         onChange={(e) => updateRfiField(reqItem.fieldKey, { textValue: e.target.value })}
-                        style={{ width: '100%', padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', fontSize: 12.5 }}
+                        style={{ width: '100%', padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5 }}
                       />
                     )}
 
@@ -793,7 +827,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
                     setRfiSummaryNote(e.target.value);
                   }}
                   placeholder="Ringkasan tambahan untuk petugas..."
-                  style={{ width: '100%', padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', fontSize: 12.5, marginTop: 4 }}
+                  style={{ width: '100%', padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5, marginTop: 4 }}
                 />
               </div>
 
@@ -856,6 +890,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
           slaSummary: activeSla,
           description: displayDesc,
           initialUpvotes: upvotesCount,
+          viewerUpvoted,
           images: report?.image ? [report.image] : null,
         }}
         onUpvote={handleSheetUpvote}

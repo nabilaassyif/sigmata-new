@@ -20,8 +20,11 @@ function formatSavedTime(ts) {
 
 export function InputLaporanPage({
   initialDraft = null,
+  authorName = 'Warga',
+  authorAvatarUrl = null,
   onClose,
   onSubmitSuccess,
+  onSaveDraftSuccess,
   onDraftChanged,
   currentLocation = 'Cipondoh, Kota Tangerang',
   onChangeLocation,
@@ -76,6 +79,7 @@ export function InputLaporanPage({
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [showConfirmSubmitModal, setShowConfirmSubmitModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
 
@@ -138,6 +142,93 @@ export function InputLaporanPage({
     [title, description, editDistrict, editCity, coords, effectiveIsPublic, isWhistleblower, onDraftChanged]
   );
 
+  const buildDraftPatchPayload = useCallback(
+    (version) => ({
+      version,
+      title: title.trim(),
+      description: description.trim(),
+      district: editDistrict,
+      city: editCity,
+      latitude: coords?.latitude ?? null,
+      longitude: coords?.longitude ?? null,
+      clearCoords: coords == null,
+      isPublic: effectiveIsPublic,
+      complaintType: isWhistleblower ? 'oversight' : 'non_oversight',
+    }),
+    [title, description, editDistrict, editCity, coords, effectiveIsPublic, isWhistleblower]
+  );
+
+  const syncDraftVersion = useCallback(async (activeId, fallbackDelta = 0) => {
+    if (!activeId) return;
+    if (api.getDraft) {
+      try {
+        const latest = await api.getDraft(activeId);
+        if (latest?.version != null) {
+          versionRef.current = latest.version;
+          setDraftVersion(latest.version);
+          return;
+        }
+      } catch {
+        // Fall through to local increment fallback
+      }
+    }
+    if (fallbackDelta > 0) {
+      const next = versionRef.current + fallbackDelta;
+      versionRef.current = next;
+      setDraftVersion(next);
+    }
+  }, []);
+
+  const persistDraftNow = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSaveState('offline');
+      const err = new Error('Offline — perubahan menunggu koneksi');
+      err.isOffline = true;
+      throw err;
+    }
+
+    setSaveState('saving');
+    try {
+      const hadExistingDraft = Boolean(draftIdRef.current);
+      const activeId = await ensureDraftCreated();
+      if (!hadExistingDraft) {
+        dirtyRef.current = false;
+        return { draftId: activeId, version: versionRef.current };
+      }
+
+      let updated;
+      try {
+        updated = await api.updateDraft(activeId, buildDraftPatchPayload(versionRef.current));
+      } catch (err) {
+        if (err?.status === 409 && api.getDraft) {
+          const latest = await api.getDraft(activeId);
+          versionRef.current = latest.version;
+          setDraftVersion(latest.version);
+          updated = await api.updateDraft(activeId, buildDraftPatchPayload(latest.version));
+        } else {
+          throw err;
+        }
+      }
+
+      versionRef.current = updated.version;
+      setDraftVersion(updated.version);
+      setLastSavedAt(Date.now());
+      setSaveState('saved');
+      dirtyRef.current = false;
+      onDraftChanged?.();
+      return updated;
+    } catch (err) {
+      if (err?.status === 409) {
+        setSaveState('conflict');
+      } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setSaveState('offline');
+      } else {
+        setSaveState('error');
+      }
+      throw err;
+    }
+  }, [ensureDraftCreated, buildDraftPatchPayload, onDraftChanged]);
+
   // Debounced autosave for draft fields (never triggers SLA or inference!)
   useEffect(() => {
     if (!dirtyRef.current) return;
@@ -148,41 +239,14 @@ export function InputLaporanPage({
       return;
     }
 
-    const timer = setTimeout(async () => {
-      setSaveState('saving');
-      try {
-        const activeId = await ensureDraftCreated();
-        const updated = await api.updateDraft(activeId, {
-          version: versionRef.current,
-          title: title.trim(),
-          description: description.trim(),
-          district: editDistrict,
-          city: editCity,
-          latitude: coords?.latitude ?? null,
-          longitude: coords?.longitude ?? null,
-          clearCoords: coords == null,
-          isPublic: effectiveIsPublic,
-          complaintType: isWhistleblower ? 'oversight' : 'non_oversight',
-        });
-        versionRef.current = updated.version;
-        setDraftVersion(updated.version);
-        setLastSavedAt(Date.now());
-        setSaveState('saved');
-        dirtyRef.current = false;
-        onDraftChanged?.();
-      } catch (err) {
-        if (err?.status === 409) {
-          setSaveState('conflict');
-        } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-          setSaveState('offline');
-        } else {
-          setSaveState('error');
-        }
-      }
+    const timer = setTimeout(() => {
+      void persistDraftNow().catch(() => {
+        // State already updated inside persistDraftNow
+      });
     }, AUTOSAVE_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [title, description, editDistrict, editCity, coords, effectiveIsPublic, isWhistleblower, ensureDraftCreated, onDraftChanged]);
+  }, [title, description, editDistrict, editCity, coords, effectiveIsPublic, isWhistleblower, persistDraftNow]);
 
   const markDirty = () => {
     dirtyRef.current = true;
@@ -205,6 +269,7 @@ export function InputLaporanPage({
           persisted: true,
         });
       }
+      await syncDraftVersion(activeId, uploaded.length);
       setImages((prev) => [...prev, ...uploaded]);
       setLastSavedAt(Date.now());
       setSaveState('saved');
@@ -222,11 +287,45 @@ export function InputLaporanPage({
     if (target?.attachmentId && draftIdRef.current) {
       try {
         await api.deleteDraftAttachment(draftIdRef.current, target.attachmentId);
+        await syncDraftVersion(draftIdRef.current, 1);
         onDraftChanged?.();
       } catch {
         // Ignore transient removal error
       }
     }
+  };
+
+  const handleSaveAsDraft = async () => {
+    if (isSavingDraft || isSubmitting || isUploadingAttachment) return;
+    if (!title.trim() && !description.trim() && images.length === 0) {
+      onShowToast?.('Isi judul, deskripsi, atau unggah foto terlebih dahulu untuk menyimpan draf.');
+      return;
+    }
+    setIsSavingDraft(true);
+    try {
+      await persistDraftNow();
+      onShowToast?.('Draf tersimpan! Kamu dapat melanjutkannya kapan saja di halaman Riwayat.');
+      if (onSaveDraftSuccess) {
+        onSaveDraftSuccess();
+      } else {
+        onClose?.();
+      }
+    } catch (err) {
+      onShowToast?.(err?.message || 'Gagal menyimpan draf laporan. Coba lagi.');
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
+  const handleCloseForm = async () => {
+    if (dirtyRef.current && (title.trim() || description.trim() || draftIdRef.current)) {
+      try {
+        await persistDraftNow();
+      } catch {
+        // Best-effort flush before closing
+      }
+    }
+    onClose?.();
   };
 
   const handleDeleteDraft = async () => {
@@ -284,21 +383,8 @@ export function InputLaporanPage({
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const activeId = await ensureDraftCreated();
-      // Flush latest edits before atomic freeze
-      const flushed = await api.updateDraft(activeId, {
-        version: versionRef.current,
-        title: title.trim(),
-        description: description.trim(),
-        district: editDistrict,
-        city: editCity,
-        latitude: coords?.latitude ?? null,
-        longitude: coords?.longitude ?? null,
-        clearCoords: coords == null,
-        isPublic: effectiveIsPublic,
-        complaintType: isWhistleblower ? 'oversight' : 'non_oversight',
-      });
-      versionRef.current = flushed.version;
+      const saved = await persistDraftNow();
+      const activeId = saved?.draftId || draftIdRef.current;
 
       const submitted = await api.submitDraft(activeId, submitIdemKeyRef.current);
       setShowConfirmSubmitModal(false);
@@ -315,7 +401,9 @@ export function InputLaporanPage({
         city: editCity,
         description: description.trim(),
         effectiveDescription: description.trim(),
-        username: isWhistleblower ? 'Whistleblower' : 'Warga',
+        username: isWhistleblower ? 'Whistleblower' : authorName,
+        authorAvatarUrl: isWhistleblower ? null : authorAvatarUrl,
+        isOwner: true,
         date: 'Baru saja',
         timestamp: Date.now(),
         initialUpvotes: 1,
@@ -367,7 +455,7 @@ export function InputLaporanPage({
       <Navbar
         type="form"
         title={draftId ? 'Edit Draf Laporan' : 'Input Laporan'}
-        onCloseClick={isFullscreenTextarea ? () => setIsFullscreenTextarea(false) : onClose}
+        onCloseClick={isFullscreenTextarea ? () => setIsFullscreenTextarea(false) : handleCloseForm}
         onHelpClick={() => setShowHelpModal(true)}
       />
 
@@ -591,10 +679,24 @@ export function InputLaporanPage({
 
             <div className="sig-form__actions">
               <Button
+                variant="secondary"
+                size="lg"
+                fullWidth
+                disabled={
+                  isSubmitting ||
+                  isSavingDraft ||
+                  isUploadingAttachment ||
+                  (!title.trim() && !description.trim() && images.length === 0)
+                }
+                onClick={handleSaveAsDraft}
+              >
+                {isSavingDraft ? 'Menyimpan Draf...' : 'Simpan sebagai Draf'}
+              </Button>
+              <Button
                 variant="primary"
                 size="lg"
                 fullWidth
-                disabled={isSubmitting || isUploadingAttachment || images.length === 0 || !description.trim()}
+                disabled={isSubmitting || isSavingDraft || isUploadingAttachment || images.length === 0 || !description.trim()}
                 onClick={handlePreSubmitValidation}
               >
                 {isSubmitting

@@ -24,6 +24,7 @@ function normalizeSheetItem(item) {
     description: item?.description || '',
     currentUpvotes,
     targetUpvotes,
+    viewerUpvoted: Boolean(item?.viewerUpvoted),
     image: item?.images?.[0] || item?.image || null,
   };
 }
@@ -57,6 +58,7 @@ export function UpvoteBottomSheet({
       setIsClosing(false);
       setExpandedDesc(false);
       setIsViewerOpen(false);
+      setUpvotedIds(new Set());
       setCurrentIndex(0);
       document.body.style.overflow = 'hidden';
     } else {
@@ -72,8 +74,10 @@ export function UpvoteBottomSheet({
   if (typeof document === 'undefined') return null;
 
   const currentItem = items[currentIndex % items.length] || items[0];
-  const isItemUpvoted = upvotedIds.has(currentItem.id);
-  const numericCurrent = currentItem.currentUpvotes + (isItemUpvoted ? 1 : 0);
+  const locallyUpvoted = upvotedIds.has(currentItem.id);
+  const isItemUpvoted = Boolean(currentItem.viewerUpvoted) || locallyUpvoted;
+  const numericCurrent =
+    currentItem.currentUpvotes + (!currentItem.viewerUpvoted && locallyUpvoted ? 1 : 0);
   const targetLabel = currentItem.targetUpvotes;
 
   const handleSmoothClose = () => {
@@ -94,10 +98,9 @@ export function UpvoteBottomSheet({
   };
 
   const handleUpvoteClick = () => {
-    if (!isItemUpvoted) {
-      setUpvotedIds((prev) => new Set(prev).add(currentItem.id));
-      onUpvote?.(currentItem.id);
-    }
+    if (isItemUpvoted) return;
+    setUpvotedIds((prev) => new Set(prev).add(currentItem.id));
+    onUpvote?.(currentItem.id);
     setTimeout(() => {
       if (items.length <= 1) {
         handleSmoothClose();
@@ -305,9 +308,10 @@ export function UpvoteBottomSheet({
             className={`sig-upvote-sheet__btn-upvote ${
               isItemUpvoted ? 'is-upvoted' : ''
             }`}
+            disabled={isItemUpvoted}
             onClick={handleUpvoteClick}
           >
-            {isItemUpvoted ? 'Upvoted!' : 'Upvote!'}
+            {isItemUpvoted ? 'Sudah Di-upvote!' : 'Upvote!'}
           </button>
         </div>
       </div>

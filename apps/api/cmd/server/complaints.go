@@ -519,7 +519,8 @@ func (w *workflow) getComplaint(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var id, status, workflowStage, officialNumber, title, description, district, city, effTitle, effDesc, effDist, effCity string
-	var hasPhoto, isPublic, viewerUpvoted, viewerCorroborated bool
+	var username, authorAvatar string
+	var hasPhoto, isPublic, isOwner, viewerUpvoted, viewerCorroborated bool
 	var category, agency, suggestedCategory, suggestedAgency, reason *string
 	var created, updated, slaDueAt time.Time
 	var operatorStarted, forwarded *time.Time
@@ -533,10 +534,14 @@ func (w *workflow) getComplaint(rw http.ResponseWriter, r *http.Request) {
 		       c.photoKey IS NOT NULL, c.isPublic, c.district, c.city, c.effective_district, c.effective_city,
 		       c.upvoteCount, c.corroborationCount, c.priorityScore, c.slaDueAt,
 		       c.effective_context_version, c.active_rfi_count,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $2 THEN 'Whistleblower' ELSE COALESCE(NULLIF(BTRIM(cp.full_name), ''), 'Warga') END,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $2 THEN '' ELSE COALESCE(cp.avatar_url, '') END,
+		       (c.citizenSubject = $2),
 		       EXISTS(SELECT 1 FROM laksaComplaintUpvotes u WHERE u.complaintId=c.id AND u.citizenSubject=$2),
 		       EXISTS(SELECT 1 FROM laksaComplaintCorroborations cr WHERE cr.complaintId=c.id AND cr.citizenSubject=$2)
 		FROM laksaComplaints c
 		LEFT JOIN laksaAgencies a ON a.id=c.agencyId
+		LEFT JOIN citizen_profiles cp ON cp.identity_subject=c.citizenSubject
 		WHERE c.id=$1 AND ($2='' OR c.citizenSubject=$2 OR c.isPublic=true)`, r.PathValue("id"), owner).Scan(
 		&id, &status, &workflowStage, &officialNumber,
 		&title, &description, &effTitle, &effDesc,
@@ -545,6 +550,7 @@ func (w *workflow) getComplaint(rw http.ResponseWriter, r *http.Request) {
 		&hasPhoto, &isPublic, &district, &city, &effDist, &effCity,
 		&upvotes, &corroborations, &priorityScore, &slaDueAt,
 		&effCtxVer, &activeRfiCnt,
+		&username, &authorAvatar, &isOwner,
 		&viewerUpvoted, &viewerCorroborated,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -590,6 +596,9 @@ func (w *workflow) getComplaint(rw http.ResponseWriter, r *http.Request) {
 		"forwardedAt":             forwarded,
 		"hasPhoto":                hasPhoto,
 		"isPublic":                isPublic,
+		"isOwner":                 isOwner,
+		"username":                username,
+		"authorAvatarUrl":         authorAvatar,
 		"district":                district,
 		"city":                    city,
 		"upvoteCount":             upvotes,
@@ -681,7 +690,8 @@ func (w *workflow) scanComplaintList(ctx context.Context, rows pgx.Rows, include
 	items := []map[string]any{}
 	for rows.Next() {
 		var cid, status, workflowStage, officialNumber, title, description, district, city, effDist, effCity string
-		var hasPhoto, isPublic, viewerUpvoted, viewerCorroborated bool
+		var username, authorAvatar string
+		var hasPhoto, isPublic, isOwner, viewerUpvoted, viewerCorroborated bool
 		var category, agency, suggestedCategory, suggestedAgency, reason *string
 		var created, updated, slaDueAt time.Time
 		var operatorStarted, forwarded *time.Time
@@ -694,6 +704,7 @@ func (w *workflow) scanComplaintList(ctx context.Context, rows pgx.Rows, include
 			&hasPhoto, &isPublic, &district, &city, &effDist, &effCity,
 			&upvotes, &corroborations, &priorityScore, &slaDueAt,
 			&effCtxVer, &activeRfiCnt,
+			&username, &authorAvatar, &isOwner,
 			&viewerUpvoted, &viewerCorroborated,
 		); err != nil {
 			return nil, err
@@ -714,6 +725,9 @@ func (w *workflow) scanComplaintList(ctx context.Context, rows pgx.Rows, include
 			"forwardedAt":             forwarded,
 			"hasPhoto":                hasPhoto,
 			"isPublic":                isPublic,
+			"isOwner":                 isOwner,
+			"username":                username,
+			"authorAvatarUrl":         authorAvatar,
 			"district":                district,
 			"city":                    city,
 			"effectiveDistrict":       effDist,
@@ -774,10 +788,14 @@ func (w *workflow) listMyComplaints(rw http.ResponseWriter, r *http.Request) {
 		       c.photoKey IS NOT NULL, c.isPublic, c.district, c.city, c.effective_district, c.effective_city,
 		       c.upvoteCount, c.corroborationCount, c.priorityScore, c.slaDueAt,
 		       c.effective_context_version, c.active_rfi_count,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $1 THEN 'Whistleblower' ELSE COALESCE(NULLIF(BTRIM(cp.full_name), ''), 'Warga') END,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $1 THEN '' ELSE COALESCE(cp.avatar_url, '') END,
+		       (c.citizenSubject = $1),
 		       EXISTS(SELECT 1 FROM laksaComplaintUpvotes u WHERE u.complaintId=c.id AND u.citizenSubject=$1),
 		       EXISTS(SELECT 1 FROM laksaComplaintCorroborations cr WHERE cr.complaintId=c.id AND cr.citizenSubject=$1)
 		FROM laksaComplaints c
 		LEFT JOIN laksaAgencies a ON a.id=c.agencyId
+		LEFT JOIN citizen_profiles cp ON cp.identity_subject=c.citizenSubject
 		WHERE c.citizenSubject=$1
 		ORDER BY c.createdAt DESC
 		LIMIT 100`, id.Subject)
@@ -814,10 +832,14 @@ func (w *workflow) listPublicFeed(rw http.ResponseWriter, r *http.Request) {
 		       c.photoKey IS NOT NULL, c.isPublic, c.district, c.city, c.effective_district, c.effective_city,
 		       c.upvoteCount, c.corroborationCount, c.priorityScore, c.slaDueAt,
 		       c.effective_context_version, c.active_rfi_count,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $1 THEN 'Whistleblower' ELSE COALESCE(NULLIF(BTRIM(cp.full_name), ''), 'Warga') END,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $1 THEN '' ELSE COALESCE(cp.avatar_url, '') END,
+		       (c.citizenSubject = $1),
 		       EXISTS(SELECT 1 FROM laksaComplaintUpvotes u WHERE u.complaintId=c.id AND u.citizenSubject=$1),
 		       EXISTS(SELECT 1 FROM laksaComplaintCorroborations cr WHERE cr.complaintId=c.id AND cr.citizenSubject=$1)
 		FROM laksaComplaints c
 		LEFT JOIN laksaAgencies a ON a.id=c.agencyId
+		LEFT JOIN citizen_profiles cp ON cp.identity_subject=c.citizenSubject
 		WHERE c.isPublic=true
 		ORDER BY `+orderBy+`
 		LIMIT 100`, id.Subject)
@@ -956,6 +978,10 @@ func (w *workflow) corroborateComplaint(rw http.ResponseWriter, r *http.Request)
 	}
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if ownerSubject == id.Subject {
+		http.Error(rw, "complaint author cannot corroborate own complaint", http.StatusForbidden)
 		return
 	}
 

@@ -59,6 +59,7 @@ const WORKFLOW_STEPS = [
 // Blocks the app until a citizen session exists (always signed in when running against the mock API).
 export function AuthGate({ children }) {
   const [state, setState] = useState('loading'); // loading | signedIn | signedOut | error
+  const [rememberMe, setRememberMe] = useState(false);
   const landingRef = useRef(null);
   const rafRef = useRef(0);
   const coordsRef = useRef({ px: 0, py: 0, sy: 0 });
@@ -166,10 +167,10 @@ export function AuthGate({ children }) {
             <ThemeToggleButton variant="icon" />
             {!IS_MOCK && (
               <>
-                <a className="sig-button sig-button--secondary sig-button--sm sig-parallax-nav__btn" href={api.loginUrl()}>
+                <a className="sig-button sig-button--secondary sig-button--sm sig-parallax-nav__btn" href={api.loginUrl(rememberMe)}>
                   Masuk
                 </a>
-                <a className="sig-button sig-button--primary sig-button--sm" href={api.registerUrl()}>
+                <a className="sig-button sig-button--primary sig-button--sm" href={api.registerUrl(rememberMe)}>
                   Daftar
                 </a>
               </>
@@ -216,10 +217,10 @@ export function AuthGate({ children }) {
                   </button>
                   {!IS_MOCK && (
                     <>
-                      <a className="sig-button sig-button--secondary sig-button--md" href={api.loginUrl()}>
+                      <a className="sig-button sig-button--secondary sig-button--md" href={api.loginUrl(rememberMe)}>
                         Masuk ke Akun
                       </a>
-                      <a className="sig-button sig-button--secondary sig-button--md" href={api.registerUrl()}>
+                      <a className="sig-button sig-button--secondary sig-button--md" href={api.registerUrl(rememberMe)}>
                         Daftar Warga Baru
                       </a>
                     </>
@@ -229,14 +230,37 @@ export function AuthGate({ children }) {
             )}
 
             {state === 'signedOut' && !IS_MOCK && (
-              <div className="sig-parallax-cta-row">
-                <a className="sig-button sig-button--primary sig-button--lg sig-parallax-cta" href={api.loginUrl()}>
-                  <span>Masuk ke Akun Warga</span>
-                  <ArrowRightIcon size={17} color="#ffffff" />
-                </a>
-                <a className="sig-button sig-button--secondary sig-button--lg sig-parallax-cta" href={api.registerUrl()}>
-                  Daftar Warga Baru
-                </a>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="sig-parallax-cta-row">
+                  <a className="sig-button sig-button--primary sig-button--lg sig-parallax-cta" href={api.loginUrl(rememberMe)}>
+                    <span>Masuk ke Akun Warga</span>
+                    <ArrowRightIcon size={17} color="#ffffff" />
+                  </a>
+                  <a className="sig-button sig-button--secondary sig-button--lg sig-parallax-cta" href={api.registerUrl(rememberMe)}>
+                    Daftar Warga Baru
+                  </a>
+                </div>
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    fontSize: 13,
+                    color: 'var(--text-secondary)',
+                    cursor: 'pointer',
+                    userSelect: 'none',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    style={{ width: 16, height: 16, accentColor: 'var(--teal-normal)' }}
+                  />
+                  <span>
+                    <strong style={{ color: 'var(--text-primary)' }}>Ingat saya (3 bulan)</strong> — sesi default berlaku 2 jam
+                  </span>
+                </label>
               </div>
             )}
 
@@ -378,10 +402,10 @@ export function AuthGate({ children }) {
                 <p>Masuk atau daftar sebagai warga untuk mulai mengirim aduan dengan bukti foto.</p>
               </div>
               <div className="sig-parallax-cta-row">
-                <a className="sig-button sig-button--primary sig-button--md" href={api.loginUrl()}>
+                <a className="sig-button sig-button--primary sig-button--md" href={api.loginUrl(rememberMe)}>
                   Masuk Sekarang
                 </a>
-                <a className="sig-button sig-button--secondary sig-button--md" href={api.registerUrl()}>
+                <a className="sig-button sig-button--secondary sig-button--md" href={api.registerUrl(rememberMe)}>
                   Daftar Warga Baru
                 </a>
               </div>
