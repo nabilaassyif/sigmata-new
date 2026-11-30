@@ -34,6 +34,7 @@ type workflow struct {
 	photos         *photoStore
 	inference      *inferenceClient
 	featherless    *featherlessClient
+	kcAdmin        *keycloakAdminClient
 	sla            *slaEngine
 	wsHub          *wsHub
 	municipalityId string
@@ -263,6 +264,7 @@ func (w *workflow) createComplaint(rw http.ResponseWriter, r *http.Request) {
 	}
 	photoSHA := sha256Hex(photo)
 	contentSHA := computeSubmissionDigest(complaintId, id.Subject, title, input.Description, input.District, input.City, input.Latitude, input.Longitude, photoSHA)
+	assignedOp, _ := pickLeastLoadedOperator(r.Context(), tx, municipalityUUIDToCode(munID), "")
 
 	var inserted string
 	err = tx.QueryRow(r.Context(), `
@@ -274,7 +276,9 @@ func (w *workflow) createComplaint(rw http.ResponseWriter, r *http.Request) {
 			status, workflow_stage, effective_context_version,
 			effective_title, effective_description, effective_district, effective_city,
 			effective_latitude, effective_longitude, effective_incident_location,
-			upvoteCount, corroborationCount, priorityScore, slaDueAt, createdAt, updatedAt
+			upvoteCount, corroborationCount, priorityScore, slaDueAt,
+			assigned_operator_subject, operator_assigned_at,
+			createdAt, updatedAt
 		) VALUES(
 			$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,
 			CASE WHEN $10::double precision IS NOT NULL AND $11::double precision IS NOT NULL
@@ -284,13 +288,15 @@ func (w *workflow) createComplaint(rw http.ResponseWriter, r *http.Request) {
 			$6,$9,$15,$16,$10,$11,
 			CASE WHEN $10::double precision IS NOT NULL AND $11::double precision IS NOT NULL
 			     THEN ST_SetSRID(ST_MakePoint($11::double precision,$10::double precision),4326)::geography ELSE NULL END,
-			1,0,$18,$19,$20,$20
+			1,0,$18,$19,
+			$21, CASE WHEN $21::text IS NOT NULL THEN $20 ELSE NULL END,
+			$20,$20
 		) ON CONFLICT(citizenSubject,idempotencyKey) DO NOTHING RETURNING id::text`,
 		complaintId, id.Subject, key, hash, munID,
 		title, officialNumber, input.CitizenCategory, input.Description,
 		input.Latitude, input.Longitude, photoKey, photoMime,
 		isPublic, input.District, input.City, complaintType,
-		priorityScore, slaDueAt, now,
+		priorityScore, slaDueAt, now, assignedOp,
 	).Scan(&inserted)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = tx.QueryRow(r.Context(), "SELECT id::text, requestHash FROM laksaComplaints WHERE citizenSubject=$1 AND idempotencyKey=$2", id.Subject, key).Scan(&previousId, &previousHash)

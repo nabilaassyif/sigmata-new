@@ -57,9 +57,9 @@ func (w *workflow) loadStaffScope(ctx context.Context, id *identity) (*staffScop
 
 	var agencyID, agencyLabel, munCode, accStatus string
 	err := w.db.QueryRow(ctx, `
-		SELECT gp.agency_id::text, a.label, gp.municipality_code, gp.account_status
+		SELECT COALESCE(gp.agency_id::text, ''), COALESCE(a.label, ''), gp.municipality_code, gp.account_status
 		FROM government_operator_profiles gp
-		JOIN laksaAgencies a ON a.id = gp.agency_id
+		LEFT JOIN laksaAgencies a ON a.id = gp.agency_id
 		WHERE gp.identity_subject = $1`, id.Subject).Scan(&agencyID, &agencyLabel, &munCode, &accStatus)
 	if err == nil {
 		scope.HasProfile = true

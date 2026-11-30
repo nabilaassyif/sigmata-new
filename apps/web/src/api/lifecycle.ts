@@ -106,16 +106,44 @@ async function apiJson<T>(url: string, options: RequestInit = {}): Promise<T> {
   return resp.status === 204 ? (null as T) : ((await resp.json()) as T);
 }
 
+export interface AvailableOperatorItem {
+  subject: string;
+  fullName: string;
+  email: string;
+  employeeNumber?: string | null;
+  municipalityCode: string;
+  activeTicketCount: number;
+  resolvedTicketCount: number;
+}
+
 export const lifecycleApi = {
-  getInternalQueue: (stage = 'all', activeRfi = false) => {
+  getInternalQueue: (stage = 'all', activeRfi = false, assignedTo: 'all' | 'me' = 'all') => {
     const params = new URLSearchParams();
     if (stage && stage !== 'all') params.set('stage', stage);
     if (activeRfi) params.set('activeRfi', 'true');
+    if (assignedTo === 'me') params.set('assignedTo', 'me');
     const qs = params.toString();
     return apiJson<{ complaints: InternalQueueComplaint[]; actorScope: StaffActorScope }>(
       `/api/v1/internal/complaints${qs ? `?${qs}` : ''}`
     );
   },
+
+  listAvailableOperators: async () => {
+    const data = await apiJson<{ operators: AvailableOperatorItem[] }>('/api/internal/operators');
+    return data.operators || [];
+  },
+
+  reassignOperator: (complaintId: string, operatorSubject: string, reason = '') =>
+    apiJson<{
+      complaintId: string;
+      assignedOperatorSubject: string;
+      assignedOperatorName: string;
+      previousOperatorSubject?: string | null;
+    }>(`/api/v1/complaints/${encodeURIComponent(complaintId)}/operator-assignment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operatorSubject, reason }),
+    }),
 
   getRoutingCatalog: () => apiJson<RoutingCatalog>('/api/internal/routing/catalog'),
 

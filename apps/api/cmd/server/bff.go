@@ -41,6 +41,18 @@ func isTruthyQueryParam(v string) bool {
 	return s == "true" || s == "1"
 }
 
+func hasStaffRole(id *identity) bool {
+	if id == nil {
+		return false
+	}
+	for _, r := range id.RealmAccess.Roles {
+		if r == "operator" || r == "opdStaff" || r == "admin" {
+			return true
+		}
+	}
+	return false
+}
+
 type bffApp struct{ clientID, origin string }
 type bff struct {
 	verifier         verifier
@@ -67,9 +79,10 @@ type session struct {
 	ExpiresAt    time.Time `json:"expiresAt"`
 }
 type tokenResponse struct {
-	AccessToken  string `json:"access_token"`
-	RefreshToken string `json:"refresh_token"`
-	IDToken      string `json:"id_token"`
+	AccessToken      string `json:"access_token"`
+	RefreshToken     string `json:"refresh_token"`
+	IDToken          string `json:"id_token"`
+	RefreshExpiresIn int    `json:"refresh_expires_in"`
 }
 type idClaims struct {
 	jwt.RegisteredClaims
@@ -137,6 +150,9 @@ func (b *bff) start(w http.ResponseWriter, r *http.Request) {
 		scope = "openid offline_access"
 	}
 	q := url.Values{"client_id": {app.clientID}, "redirect_uri": {app.origin + "/api/auth/" + r.PathValue("app") + "/callback"}, "response_type": {"code"}, "scope": {scope}, "state": {state}, "nonce": {nonce}, "code_challenge": {digest(verifier)}, "code_challenge_method": {"S256"}}
+	if app.clientID == "internalWeb" || strings.TrimSpace(r.URL.Query().Get("prompt")) == "login" {
+		q.Set("prompt", "login")
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, endpoint+"?"+q.Encode(), http.StatusFound)
 }
@@ -211,19 +227,26 @@ func (b *bff) callback(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "login failed", 401)
 		return
 	}
+	if app.clientID == "internalWeb" && !hasStaffRole(id) {
+		b.cookie(w, "sigmata_session_"+name, "", "/", -1)
+		w.Header().Set("Cache-Control", "no-store")
+		http.Redirect(w, r, app.origin+"/?authError=forbidden_role", http.StatusSeeOther)
+		return
+	}
 	sid, err := randomValue()
 	if err != nil {
 		http.Error(w, "unavailable", 503)
 		return
 	}
-	ttl := sessionTTL(pending.RememberMe)
+	effectiveRememberMe := pending.RememberMe || tokens.RefreshExpiresIn >= int((30*24*time.Hour).Seconds())
+	ttl := sessionTTL(effectiveRememberMe)
 	expiresAt := time.Now().UTC().Add(ttl)
 	data, _ = json.Marshal(session{
 		AccessToken:  tokens.AccessToken,
 		RefreshToken: tokens.RefreshToken,
 		IDToken:      tokens.IDToken,
 		App:          name,
-		RememberMe:   pending.RememberMe,
+		RememberMe:   effectiveRememberMe,
 		ExpiresAt:    expiresAt,
 	})
 	if b.redis.set(r.Context(), "oidc:session:"+digest(sid), data, ttl) != nil {
@@ -293,6 +316,11 @@ func (b *bff) authenticateAppSession(w http.ResponseWriter, r *http.Request, nam
 				http.Error(w, "unauthorized", 401)
 				return
 			}
+		}
+		if app.clientID == "internalWeb" && !hasStaffRole(id) {
+			b.cookie(w, "sigmata_session_"+name, "", "/", -1)
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
 		}
 		ctx := context.WithValue(r.Context(), identityKey{}, id)
 		ctx = context.WithValue(ctx, sessionMetaKey{}, sessionMeta{RememberMe: s.RememberMe, ExpiresAt: s.ExpiresAt})

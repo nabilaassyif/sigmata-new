@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, IS_MOCK, API_MODE } from '../../api';
+import { api, IS_MOCK } from '../../api';
 import {
   ArrowRightIcon,
   ClockHistoryIcon,
@@ -13,7 +13,7 @@ import { ThemeToggleButton } from './ThemeToggleButton';
 const PILLARS = [
   {
     code: '01',
-    title: 'Bukti Foto Wajib & PostGIS',
+    title: 'Bukti Foto Wajib & Lokasi Akurat',
     desc: 'Setiap aduan dilengkapi bukti foto terverifikasi dan koordinat presisi untuk mencegah laporan fiktif.',
   },
   {
@@ -23,8 +23,8 @@ const PILLARS = [
   },
   {
     code: '03',
-    title: 'AI Routing 2 Tingkat',
-    desc: 'GRACE-Core-FT & Featherless AI mengklasifikasikan kategori aduan dan memetakannya ke OPD terkait.',
+    title: 'Klasifikasi AI Otomatis',
+    desc: 'AI mengklasifikasikan kategori aduan dan memetakannya ke OPD terkait secara otomatis.',
   },
   {
     code: '04',
@@ -59,7 +59,6 @@ const WORKFLOW_STEPS = [
 // Blocks the app until a citizen session exists (always signed in when running against the mock API).
 export function AuthGate({ children }) {
   const [state, setState] = useState('loading'); // loading | signedIn | signedOut | error
-  const [rememberMe, setRememberMe] = useState(false);
   const landingRef = useRef(null);
   const rafRef = useRef(0);
   const coordsRef = useRef({ px: 0, py: 0, sy: 0 });
@@ -76,7 +75,7 @@ export function AuthGate({ children }) {
   }, []);
 
   useEffect(() => {
-    if (state === 'signedIn') return undefined;
+    if (state === 'signedIn' || state === 'loading') return undefined;
 
     const flushVars = () => {
       rafRef.current = 0;
@@ -132,6 +131,41 @@ export function AuthGate({ children }) {
 
   if (state === 'signedIn') return children;
 
+  if (state === 'loading') {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 14,
+          background: 'var(--bg-primary)',
+          color: 'var(--text-primary)',
+          padding: 24,
+        }}
+      >
+        <SigmataLogo size={42} />
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 13,
+            fontWeight: 600,
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <span className="sig-parallax-pulse-dot" />
+          <span>Memeriksa sesi akunmu...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={landingRef}
@@ -167,10 +201,10 @@ export function AuthGate({ children }) {
             <ThemeToggleButton variant="icon" />
             {!IS_MOCK && (
               <>
-                <a className="sig-button sig-button--secondary sig-button--sm sig-parallax-nav__btn" href={api.loginUrl(rememberMe)}>
+                <a className="sig-button sig-button--secondary sig-button--sm sig-parallax-nav__btn" href={api.loginUrl()}>
                   Masuk
                 </a>
-                <a className="sig-button sig-button--primary sig-button--sm" href={api.registerUrl(rememberMe)}>
+                <a className="sig-button sig-button--primary sig-button--sm" href={api.registerUrl()}>
                   Daftar
                 </a>
               </>
@@ -192,20 +226,13 @@ export function AuthGate({ children }) {
             </h1>
 
             <p className="sig-parallax-subtitle">
-              Platform pelaporan warga berbasis bukti foto wajib, validasi tetangga radius 5 km, perutean AI dua tingkat (GRACE + Featherless), serta penghitungan tenggat resmi sesuai Peraturan Wali Kota.
+              Platform pelaporan warga berbasis bukti foto wajib, validasi tetangga radius 5 km, perutean AI otomatis, serta penghitungan tenggat resmi sesuai Peraturan Wali Kota.
             </p>
-
-            {state === 'loading' && (
-              <div className="sig-parallax-session-pill" role="status">
-                <span className="sig-parallax-pulse-dot" />
-                <span>Memeriksa sesi akunmu...</span>
-              </div>
-            )}
 
             {state === 'error' && (
               <div className="sig-parallax-error-box">
                 <p className="sig-auth-error" style={{ marginBottom: '10px' }}>
-                  Tidak dapat terhubung ke server ({API_MODE}). Pastikan API berjalan.
+                  Tidak dapat terhubung ke layanan. Silakan coba beberapa saat lagi.
                 </p>
                 <div className="sig-parallax-cta-row">
                   <button
@@ -217,10 +244,10 @@ export function AuthGate({ children }) {
                   </button>
                   {!IS_MOCK && (
                     <>
-                      <a className="sig-button sig-button--secondary sig-button--md" href={api.loginUrl(rememberMe)}>
+                      <a className="sig-button sig-button--secondary sig-button--md" href={api.loginUrl()}>
                         Masuk ke Akun
                       </a>
-                      <a className="sig-button sig-button--secondary sig-button--md" href={api.registerUrl(rememberMe)}>
+                      <a className="sig-button sig-button--secondary sig-button--md" href={api.registerUrl()}>
                         Daftar Warga Baru
                       </a>
                     </>
@@ -230,37 +257,14 @@ export function AuthGate({ children }) {
             )}
 
             {state === 'signedOut' && !IS_MOCK && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div className="sig-parallax-cta-row">
-                  <a className="sig-button sig-button--primary sig-button--lg sig-parallax-cta" href={api.loginUrl(rememberMe)}>
-                    <span>Masuk ke Akun Warga</span>
-                    <ArrowRightIcon size={17} color="#ffffff" />
-                  </a>
-                  <a className="sig-button sig-button--secondary sig-button--lg sig-parallax-cta" href={api.registerUrl(rememberMe)}>
-                    Daftar Warga Baru
-                  </a>
-                </div>
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    fontSize: 13,
-                    color: 'var(--text-secondary)',
-                    cursor: 'pointer',
-                    userSelect: 'none',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    style={{ width: 16, height: 16, accentColor: 'var(--teal-normal)' }}
-                  />
-                  <span>
-                    <strong style={{ color: 'var(--text-primary)' }}>Ingat saya (3 bulan)</strong> — sesi default berlaku 2 jam
-                  </span>
-                </label>
+              <div className="sig-parallax-cta-row">
+                <a className="sig-button sig-button--primary sig-button--lg sig-parallax-cta" href={api.loginUrl()}>
+                  <span>Masuk ke Akun Warga</span>
+                  <ArrowRightIcon size={17} color="#ffffff" />
+                </a>
+                <a className="sig-button sig-button--secondary sig-button--lg sig-parallax-cta" href={api.registerUrl()}>
+                  Daftar Warga Baru
+                </a>
               </div>
             )}
 
@@ -302,11 +306,11 @@ export function AuthGate({ children }) {
               <div className="sig-parallax-card__head">
                 <span className="sig-parallax-chip sig-parallax-chip--blue">
                   <TrendingUpIcon size={13} color="currentColor" />
-                  <span>AI TWO-TIER ROUTING</span>
+                  <span>KLASIFIKASI AI OTOMATIS</span>
                 </span>
                 <span className="sig-parallax-conf">94.2%</span>
               </div>
-              <strong>GRACE-Core-FT + Featherless AI</strong>
+              <strong>Klasifikasi AI Otomatis</strong>
               <p>Kategori terdeteksi: <b>INFRASTRUKTUR JALAN</b> — diteruskan otomatis ke OPD berwenang.</p>
               <div className="sig-parallax-mini-bar">
                 <span style={{ width: '94%' }} />

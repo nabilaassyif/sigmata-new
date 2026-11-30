@@ -81,6 +81,19 @@ func newHandler(v verifier, backends ...*bff) http.Handler {
 			register("POST", "/complaints/{id}/decision", "internal", requireRoles(http.HandlerFunc(w.decideComplaint), "operator", "admin"))
 			register("GET", "/routing/catalog", "internal", requireRoles(http.HandlerFunc(w.getCatalog), "operator", "opdStaff", "admin"))
 			register("POST", "/routing/catalog", "internal", requireRoles(http.HandlerFunc(w.updateCatalog), "admin"))
+			register("GET", "/analytics/kpi", "internal", requireRoles(http.HandlerFunc(w.getKPIAnalyticsHandler), "operator", "opdStaff", "admin"))
+			register("GET", "/operators", "internal", requireRoles(http.HandlerFunc(w.listAvailableOperatorsHandler), "operator", "admin"))
+			register("GET", "/admin/staff", "internal", requireRoles(http.HandlerFunc(w.adminListStaffHandler), "admin"))
+			register("POST", "/admin/staff", "internal", requireRoles(http.HandlerFunc(w.adminCreateStaffHandler), "admin"))
+			register("PUT", "/admin/staff/{userId}", "internal", requireRoles(http.HandlerFunc(w.adminUpdateStaffHandler), "admin"))
+			register("DELETE", "/admin/staff/{userId}", "internal", requireRoles(http.HandlerFunc(w.adminDeleteStaffHandler), "admin"))
+			register("GET", "/admin/catalog", "internal", requireRoles(http.HandlerFunc(w.adminGetCatalogHandler), "admin"))
+			register("POST", "/admin/catalog/categories", "internal", requireRoles(http.HandlerFunc(w.adminCreateCategoryHandler), "admin"))
+			register("PUT", "/admin/catalog/categories", "internal", requireRoles(http.HandlerFunc(w.adminUpdateCategoryHandler), "admin"))
+			register("DELETE", "/admin/catalog/categories", "internal", requireRoles(http.HandlerFunc(w.adminDeleteCategoryHandler), "admin"))
+			register("POST", "/admin/catalog/agencies", "internal", requireRoles(http.HandlerFunc(w.adminCreateAgencyHandler), "admin"))
+			register("PUT", "/admin/catalog/agencies/{id}", "internal", requireRoles(http.HandlerFunc(w.adminUpdateAgencyHandler), "admin"))
+			register("DELETE", "/admin/catalog/agencies/{id}", "internal", requireRoles(http.HandlerFunc(w.adminDeleteAgencyHandler), "admin"))
 
 			// v1 Immutable Complaint Lifecycle, Drafts, RFI & Reclassification Endpoints
 			registerV1 := func(method, path string, handler func(http.ResponseWriter, *http.Request)) {
@@ -211,6 +224,11 @@ func newHandler(v verifier, backends ...*bff) http.Handler {
 					if len(parts) == 4 && parts[3] == "return" && r.Method == http.MethodPost {
 						r.SetPathValue("assignmentId", parts[2])
 						w.returnAssignmentHandler(rw, r)
+						return
+					}
+				case "operator-assignment":
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.reassignOperatorHandler(rw, r)
 						return
 					}
 				case "resolution":

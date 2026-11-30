@@ -46,6 +46,7 @@ export function ComplaintQueue({ onSelectComplaint }: Props) {
   const [scope, setScope] = useState<StaffActorScope | null>(null);
   const [stageFilter, setStageFilter] = useState<string>('all');
   const [activeRfiOnly, setActiveRfiOnly] = useState(false);
+  const [assignedToMeOnly, setAssignedToMeOnly] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -56,7 +57,7 @@ export function ComplaintQueue({ onSelectComplaint }: Props) {
     setError('');
     try {
       const [res, convList] = await Promise.all([
-        lifecycleApi.getInternalQueue(stageFilter, activeRfiOnly),
+        lifecycleApi.getInternalQueue(stageFilter, activeRfiOnly, assignedToMeOnly ? 'me' : 'all'),
         messagingApi.listConversations().catch(() => [] as ConversationSummary[]),
       ]);
       setItems(res.complaints || []);
@@ -71,7 +72,7 @@ export function ComplaintQueue({ onSelectComplaint }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [stageFilter, activeRfiOnly]);
+  }, [stageFilter, activeRfiOnly, assignedToMeOnly]);
 
   useEffect(() => {
     void loadQueue();
@@ -129,6 +130,15 @@ export function ComplaintQueue({ onSelectComplaint }: Props) {
               className="rounded-lg border border-neutral-300 py-1.5 pl-8 pr-3 text-sm focus:border-teal-600 focus:outline-none"
             />
           </div>
+
+          <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800">
+            <input
+              type="checkbox"
+              checked={assignedToMeOnly}
+              onChange={(e) => setAssignedToMeOnly(e.target.checked)}
+            />
+            Tiket Saya
+          </label>
 
           <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-800">
             <input
@@ -286,6 +296,15 @@ export function ComplaintQueue({ onSelectComplaint }: Props) {
                     <span>
                       <strong>OPD:</strong> {item.agency || (item.suggestedAgency ? `Saran AI: ${item.suggestedAgency}` : 'Belum didisposisi')}
                     </span>
+                    <span>
+                      <strong>PIC Operator:</strong>{' '}
+                      {item.assignedOperatorName || <span className="text-neutral-400">Belum ditetapkan</span>}
+                    </span>
+                    {item.assignedOpdStaffName && (
+                      <span>
+                        <strong>PIC OPD:</strong> {item.assignedOpdStaffName}
+                      </span>
+                    )}
                   </div>
                   <span className="font-semibold text-teal-700">Buka Meja Kerja →</span>
                 </div>

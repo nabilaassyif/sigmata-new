@@ -249,15 +249,19 @@ func (w *workflow) assignOPDHandler(rw http.ResponseWriter, r *http.Request) {
 		_, _ = tx.Exec(r.Context(), `UPDATE laksaComplaints SET categoryLabel=$2 WHERE id=$1 AND categoryLabel IS NULL`, complaintID, fallbackCat)
 	}
 
+	assignedOPDStaff, _ := pickLeastLoadedOPDStaff(r.Context(), tx, agencyID)
+
 	if _, err = tx.Exec(r.Context(), `
 		UPDATE laksaComplaints
 		SET status = 'forwarded',
 		    workflow_stage = 'pending_opd_acceptance',
 		    agencyId = $2,
 		    current_assignment_id = $3,
+		    assigned_opd_staff_subject = $4,
+		    opd_staff_assigned_at = CASE WHEN $4::text IS NOT NULL THEN now() ELSE NULL END,
 		    forwardedAt = COALESCE(forwardedAt, now()),
 		    updatedAt = now()
-		WHERE id = $1`, complaintID, agencyID, assignID); err != nil {
+		WHERE id = $1`, complaintID, agencyID, assignID, assignedOPDStaff); err != nil {
 		http.Error(rw, "failed to update complaint assignment", http.StatusServiceUnavailable)
 		return
 	}
@@ -923,18 +927,25 @@ func (w *workflow) listInternalQueueHandler(rw http.ResponseWriter, r *http.Requ
 	}
 	stageFilter := strings.TrimSpace(r.URL.Query().Get("stage"))
 	rfiOnly := r.URL.Query().Get("activeRfi") == "true"
+	assignedTo := strings.TrimSpace(r.URL.Query().Get("assignedTo"))
 
 	query := `
 		SELECT c.id::text, COALESCE(c.official_number, ''), c.municipalityId::text,
 		       c.title, c.description, c.effective_title, c.effective_description,
 		       c.district, c.city, c.effective_district, c.effective_city,
+		       c.latitude, c.longitude, c.effective_latitude, c.effective_longitude,
 		       c.status, c.workflow_stage, c.effective_context_version,
 		       c.categoryLabel, a.id::text, a.label,
 		       c.suggestedCategory, c.suggestedAgency, c.suggestionSource, c.score,
 		       c.reviewReason, c.current_assignment_id::text, c.active_rfi_count,
-		       c.priorityScore, c.slaDueAt, c.complaint_type, c.createdAt, c.updatedAt
+		       c.priorityScore, c.slaDueAt, c.complaint_type,
+		       c.assigned_operator_subject, opProf.full_name,
+		       c.assigned_opd_staff_subject, opdProf.full_name,
+		       c.createdAt, c.updatedAt
 		FROM laksaComplaints c
 		LEFT JOIN laksaAgencies a ON a.id = c.agencyId
+		LEFT JOIN government_operator_profiles opProf ON opProf.identity_subject = c.assigned_operator_subject
+		LEFT JOIN government_operator_profiles opdProf ON opdProf.identity_subject = c.assigned_opd_staff_subject
 		WHERE 1=1`
 	args := []any{}
 	argIdx := 1
@@ -951,6 +962,15 @@ func (w *workflow) listInternalQueueHandler(rw http.ResponseWriter, r *http.Requ
 		}
 		query += ` AND c.agencyId = $` + string(rune('0'+argIdx))
 		args = append(args, scope.AgencyID)
+		argIdx++
+	}
+	if assignedTo == "me" {
+		if scope.Roles["opdStaff"] && !scope.hasAnyRole("operator", "admin") {
+			query += ` AND c.assigned_opd_staff_subject = $` + string(rune('0'+argIdx))
+		} else {
+			query += ` AND c.assigned_operator_subject = $` + string(rune('0'+argIdx))
+		}
+		args = append(args, scope.Subject)
 		argIdx++
 	}
 	if stageFilter != "" && stageFilter != "all" {
@@ -973,15 +993,20 @@ func (w *workflow) listInternalQueueHandler(rw http.ResponseWriter, r *http.Requ
 	complaints := []map[string]any{}
 	for rows.Next() {
 		var cid, offNo, munID, title, desc, effTitle, effDesc, dist, city, effDist, effCity, status, stage, cType string
+		var lat, lng, effLat, effLng *float64
 		var ctxVer, rfiCnt int
 		var cat, agID, agLabel, sugCat, sugAg, sugSrc, revReason, curAssignID *string
+		var assignedOpSub, assignedOpName, assignedOpdSub, assignedOpdName *string
 		var score *float64
 		var prio float64
 		var slaDue, cAt, uAt time.Time
 		if err := rows.Scan(
 			&cid, &offNo, &munID, &title, &desc, &effTitle, &effDesc, &dist, &city, &effDist, &effCity,
+			&lat, &lng, &effLat, &effLng,
 			&status, &stage, &ctxVer, &cat, &agID, &agLabel, &sugCat, &sugAg, &sugSrc, &score,
-			&revReason, &curAssignID, &rfiCnt, &prio, &slaDue, &cType, &cAt, &uAt,
+			&revReason, &curAssignID, &rfiCnt, &prio, &slaDue, &cType,
+			&assignedOpSub, &assignedOpName, &assignedOpdSub, &assignedOpdName,
+			&cAt, &uAt,
 		); err != nil {
 			http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 			return
@@ -998,6 +1023,10 @@ func (w *workflow) listInternalQueueHandler(rw http.ResponseWriter, r *http.Requ
 			"city":                    city,
 			"effectiveDistrict":       effDist,
 			"effectiveCity":           effCity,
+			"latitude":                lat,
+			"longitude":               lng,
+			"effectiveLatitude":       effLat,
+			"effectiveLongitude":      effLng,
 			"status":                  status,
 			"workflowStage":           stage,
 			"effectiveContextVersion": ctxVer,
@@ -1014,6 +1043,10 @@ func (w *workflow) listInternalQueueHandler(rw http.ResponseWriter, r *http.Requ
 			"priorityScore":           prio,
 			"slaDueAt":                slaDue,
 			"complaintType":           cType,
+			"assignedOperatorSubject": assignedOpSub,
+			"assignedOperatorName":    assignedOpName,
+			"assignedOpdStaffSubject": assignedOpdSub,
+			"assignedOpdStaffName":    assignedOpdName,
 			"createdAt":               cAt,
 			"updatedAt":               uAt,
 		})

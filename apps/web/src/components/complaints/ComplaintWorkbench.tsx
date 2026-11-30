@@ -20,6 +20,7 @@ import {
   lifecycleApi,
   WORKFLOW_STAGE_META,
   type AssignmentRecord,
+  type AvailableOperatorItem,
   type ClassificationDecisionRecord,
   type EffectiveContextResponse,
   type InferenceJobRecord,
@@ -58,6 +59,10 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
   const [assignments, setAssignments] = useState<AssignmentRecord[]>([]);
   const [timeline, setTimeline] = useState<TimelineAuditEvent[]>([]);
   const [catalog, setCatalog] = useState<RoutingCatalog>({ categories: [], agencies: [] });
+  const [operators, setOperators] = useState<AvailableOperatorItem[]>([]);
+  const [assignedOperatorName, setAssignedOperatorName] = useState<string>('');
+  const [targetOperatorSubject, setTargetOperatorSubject] = useState<string>('');
+  const [operatorAssignReason, setOperatorAssignReason] = useState<string>('');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -104,7 +109,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
     setLoading(true);
     setError('');
     try {
-      const [effRes, slaRes, rfiRes, predRes, histRes, assignRes, tlRes, catRes] = await Promise.all([
+      const [effRes, slaRes, rfiRes, predRes, histRes, assignRes, tlRes, catRes, opsRes, qRes] = await Promise.all([
         lifecycleApi.getEffectiveContext(complaintId),
         lifecycleApi.getComplaintSLA(complaintId),
         lifecycleApi.getRfis(complaintId),
@@ -113,6 +118,8 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
         lifecycleApi.getAssignments(complaintId),
         lifecycleApi.getTimeline(complaintId),
         lifecycleApi.getRoutingCatalog(),
+        isOperatorOrAdmin ? lifecycleApi.listAvailableOperators().catch(() => [] as AvailableOperatorItem[]) : Promise.resolve([] as AvailableOperatorItem[]),
+        isOperatorOrAdmin ? lifecycleApi.getInternalQueue('all', false).catch(() => null) : Promise.resolve(null),
       ]);
       setEffective(effRes);
       setSla(slaRes);
@@ -123,6 +130,14 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
       setAssignments(assignRes);
       setTimeline(tlRes);
       setCatalog(catRes);
+      setOperators(opsRes);
+      const matchedTicket = qRes?.complaints?.find((c) => c.complaintId === complaintId);
+      setAssignedOperatorName(matchedTicket?.assignedOperatorName || '');
+      if (matchedTicket?.assignedOperatorSubject) {
+        setTargetOperatorSubject(matchedTicket.assignedOperatorSubject);
+      } else if (opsRes.length > 0) {
+        setTargetOperatorSubject((prev) => prev || opsRes[0].subject);
+      }
 
       const latestPred = (predRes.predictions || []).find((p) => !p.isStale) || (predRes.predictions || [])[0];
       if (!decCategory) {
@@ -139,7 +154,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [complaintId, assignAgency, decAgency, decCategory]);
+  }, [complaintId, assignAgency, decAgency, decCategory, isOperatorOrAdmin]);
 
   useEffect(() => {
     void loadAll();
@@ -395,7 +410,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
             <div>
               <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-900">
-                <Bot className="h-4 w-4 text-indigo-700" /> Rekomendasi AI GRACE-LAKSA (Advisory Only)
+                <Bot className="h-4 w-4 text-indigo-700" /> Rekomendasi Klasifikasi AI (Saran)
               </h2>
               <p className="text-[11px] text-neutral-600">
                 AI tidak pernah mengubah kategori resmi atau disposisi OPD secara otomatis.
@@ -414,7 +429,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
                       'Permintaan klasifikasi ulang dari meja kerja'
                     );
                   },
-                  'Pekerjaan klasifikasi ulang GRACE-LAKSA telah dijadwalkan.'
+                  'Klasifikasi ulang AI telah dijadwalkan.'
                 )
               }
               className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
@@ -448,7 +463,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
               </div>
               {currentPrediction.resolutionRiskLabel && (
                 <div className="mt-1 rounded border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-950">
-                  <strong>Target Riset GRACE (&gt;7 Hari):</strong> {currentPrediction.resolutionRiskLabel}{' '}
+                  <strong>Estimasi Risiko Penyelesaian (&gt;7 Hari):</strong> {currentPrediction.resolutionRiskLabel}{' '}
                   ({currentPrediction.resolutionRiskGt7d != null ? `${(currentPrediction.resolutionRiskGt7d * 100).toFixed(1)}%` : '-'})
                   — <em>Terpisah dari tenggat SLA hukum daerah.</em>
                 </div>
@@ -795,7 +810,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
                               checked={triggerReclassAfterRfi}
                               onChange={(e) => setTriggerReclassAfterRfi(e.target.checked)}
                             />
-                            Picu klasifikasi ulang GRACE-LAKSA otomatis jika ada item diterima
+                            Picu klasifikasi ulang AI otomatis jika ada item diterima
                           </label>
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -912,6 +927,84 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
                   Tolak Pengaduan
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* Operator Ticket Ownership & Auto-Balance Reassignment */}
+          {isOperatorOrAdmin && (
+            <div className="rounded-lg border border-teal-200 bg-teal-50/40 p-3 space-y-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-bold text-teal-950">Penugasan Operator (Ticketing)</div>
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 border border-teal-200">
+                  PIC: {assignedOperatorName || 'Belum ditetapkan'}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={targetOperatorSubject}
+                  onChange={(e) => setTargetOperatorSubject(e.target.value)}
+                  className="flex-1 min-w-[200px] rounded border border-neutral-300 bg-white px-2.5 py-1.5"
+                >
+                  <option value="">Pilih operator tujuan...</option>
+                  {operators.map((op) => (
+                    <option key={op.subject} value={op.subject}>
+                      {op.fullName} ({op.activeTicketCount} tiket aktif)
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!targetOperatorSubject || busyAction === 'reassignOp'}
+                  onClick={() =>
+                    void runAction(
+                      'reassignOp',
+                      async () => {
+                        const res = await lifecycleApi.reassignOperator(
+                          complaintId,
+                          targetOperatorSubject,
+                          operatorAssignReason
+                        );
+                        setAssignedOperatorName(res.assignedOperatorName);
+                        setOperatorAssignReason('');
+                      },
+                      'Penanggung jawab operator tiket berhasil dialihkan.'
+                    )
+                  }
+                  className="rounded bg-teal-700 px-3 py-1.5 font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+                >
+                  Alihkan Operator
+                </button>
+                <button
+                  type="button"
+                  disabled={operators.length === 0 || busyAction === 'autoBalanceOp'}
+                  onClick={() =>
+                    void runAction(
+                      'autoBalanceOp',
+                      async () => {
+                        const res = await lifecycleApi.reassignOperator(
+                          complaintId,
+                          'auto',
+                          operatorAssignReason || 'Auto-balance beban tiket'
+                        );
+                        setAssignedOperatorName(res.assignedOperatorName);
+                        setTargetOperatorSubject(res.assignedOperatorSubject);
+                        setOperatorAssignReason('');
+                      },
+                      'Tiket otomatis dialihkan ke operator dengan beban paling ringan.'
+                    )
+                  }
+                  className="rounded border border-teal-600 bg-white px-3 py-1.5 font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-60"
+                >
+                  Auto-Balance
+                </button>
+              </div>
+              <input
+                type="text"
+                value={operatorAssignReason}
+                onChange={(e) => setOperatorAssignReason(e.target.value)}
+                placeholder="Catatan pengalihan operator (opsional)..."
+                className="w-full rounded border border-neutral-300 bg-white px-2.5 py-1.5"
+              />
             </div>
           )}
 
