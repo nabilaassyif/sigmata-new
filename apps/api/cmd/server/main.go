@@ -347,7 +347,35 @@ func main() {
 		logger.Error("OIDC_TOKEN_URL is required")
 		os.Exit(1)
 	}
-	backend := &bff{verifier: v, redis: redisStore{client: redisClient}, issuer: v.issuer, tokenURL: tokenURL, secureCookie: secureCookie, httpClient: &http.Client{Timeout: 5 * time.Second}, inference: w.inference, workflow: w, apps: map[string]bffApp{"citizen": {clientID: "citizenWeb", origin: citizenOrigin}, "internal": {clientID: "internalWeb", origin: internalOrigin}}}
+	internalIssuer := envOr("OIDC_INTERNAL_ISSUER", v.issuer)
+	internalJWKSURL := envOr("OIDC_INTERNAL_JWKS_URL", v.jwksURL)
+	internalTokenURL := envOr("OIDC_INTERNAL_TOKEN_URL", tokenURL)
+	internalVerifier := verifier{
+		issuer:   internalIssuer,
+		jwksURL:  internalJWKSURL,
+		audience: v.audience,
+		client:   &http.Client{Timeout: 5 * time.Second},
+	}
+	backend := &bff{
+		verifier:     v,
+		redis:        redisStore{client: redisClient},
+		issuer:       v.issuer,
+		tokenURL:     tokenURL,
+		secureCookie: secureCookie,
+		httpClient:   &http.Client{Timeout: 5 * time.Second},
+		inference:    w.inference,
+		workflow:     w,
+		apps: map[string]bffApp{
+			"citizen": {clientID: "citizenWeb", origin: citizenOrigin},
+			"internal": {
+				clientID: "internalWeb",
+				origin:   internalOrigin,
+				issuer:   internalIssuer,
+				tokenURL: internalTokenURL,
+				verifier: &internalVerifier,
+			},
+		},
+	}
 	server := &http.Server{Addr: ":8080", Handler: newHandler(v, backend), ReadHeaderTimeout: 5 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

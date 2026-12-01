@@ -53,7 +53,31 @@ func hasStaffRole(id *identity) bool {
 	return false
 }
 
-type bffApp struct{ clientID, origin string }
+type bffApp struct {
+	clientID, origin, issuer, tokenURL string
+	verifier                           *verifier
+}
+
+func (b *bff) appIssuer(app bffApp) string {
+	if app.issuer != "" {
+		return app.issuer
+	}
+	return b.issuer
+}
+
+func (b *bff) appTokenURL(app bffApp) string {
+	if app.tokenURL != "" {
+		return app.tokenURL
+	}
+	return b.tokenURL
+}
+
+func (b *bff) appVerifier(app bffApp) verifier {
+	if app.verifier != nil {
+		return *app.verifier
+	}
+	return b.verifier
+}
 type bff struct {
 	verifier         verifier
 	redis            sessionStore
@@ -141,24 +165,25 @@ func (b *bff) start(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b.cookie(w, "sigmata_state_"+r.PathValue("app"), state, "/api/auth/"+r.PathValue("app")+"/callback", 300)
-	endpoint := b.issuer + "/protocol/openid-connect/auth"
+	issuer := b.appIssuer(app)
+	endpoint := issuer + "/protocol/openid-connect/auth"
 	if registration {
-		endpoint = b.issuer + "/protocol/openid-connect/registrations"
+		endpoint = issuer + "/protocol/openid-connect/registrations"
 	}
 	scope := "openid"
 	if rememberMe {
 		scope = "openid offline_access"
 	}
 	q := url.Values{"client_id": {app.clientID}, "redirect_uri": {app.origin + "/api/auth/" + r.PathValue("app") + "/callback"}, "response_type": {"code"}, "scope": {scope}, "state": {state}, "nonce": {nonce}, "code_challenge": {digest(verifier)}, "code_challenge_method": {"S256"}}
-	if app.clientID == "internalWeb" || strings.TrimSpace(r.URL.Query().Get("prompt")) == "login" {
+	if strings.TrimSpace(r.URL.Query().Get("prompt")) == "login" {
 		q.Set("prompt", "login")
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	http.Redirect(w, r, endpoint+"?"+q.Encode(), http.StatusFound)
 }
-func (b *bff) exchange(ctx context.Context, values url.Values) (tokenResponse, error) {
+func (b *bff) exchange(ctx context.Context, tokenURL string, values url.Values) (tokenResponse, error) {
 	var result tokenResponse
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, b.tokenURL, strings.NewReader(values.Encode()))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenURL, strings.NewReader(values.Encode()))
 	if err != nil {
 		return result, err
 	}
@@ -177,17 +202,19 @@ func (b *bff) exchange(ctx context.Context, values url.Values) (tokenResponse, e
 	}
 	return result, nil
 }
-func (b *bff) validateAccess(raw, clientID string) (*identity, error) {
+func (b *bff) validateAccess(raw string, app bffApp) (*identity, error) {
+	v := b.appVerifier(app)
 	claims := new(identity)
-	token, err := jwt.ParseWithClaims(raw, claims, b.verifier.key, jwt.WithValidMethods([]string{"RS256"}), jwt.WithIssuer(b.verifier.issuer), jwt.WithAudience(b.verifier.audience), jwt.WithExpirationRequired())
-	if err != nil || !token.Valid || claims.Type != "Bearer" || claims.Subject == "" || claims.AuthorizedParty != clientID {
+	token, err := jwt.ParseWithClaims(raw, claims, v.key, jwt.WithValidMethods([]string{"RS256"}), jwt.WithIssuer(v.issuer), jwt.WithAudience(v.audience), jwt.WithExpirationRequired())
+	if err != nil || !token.Valid || claims.Type != "Bearer" || claims.Subject == "" || claims.AuthorizedParty != app.clientID {
 		return nil, errors.New("invalid access token")
 	}
 	return claims, nil
 }
-func (b *bff) validateID(raw, clientID, nonce, subject string) error {
+func (b *bff) validateID(raw string, app bffApp, nonce, subject string) error {
+	v := b.appVerifier(app)
 	claims := new(idClaims)
-	token, err := jwt.ParseWithClaims(raw, claims, b.verifier.key, jwt.WithValidMethods([]string{"RS256"}), jwt.WithIssuer(b.verifier.issuer), jwt.WithAudience(clientID), jwt.WithExpirationRequired())
+	token, err := jwt.ParseWithClaims(raw, claims, v.key, jwt.WithValidMethods([]string{"RS256"}), jwt.WithIssuer(v.issuer), jwt.WithAudience(app.clientID), jwt.WithExpirationRequired())
 	if err != nil || !token.Valid || claims.Subject != subject || subtle.ConstantTimeCompare([]byte(claims.Nonce), []byte(nonce)) != 1 {
 		return errors.New("invalid id token")
 	}
@@ -217,13 +244,13 @@ func (b *bff) callback(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "login failed", 400)
 		return
 	}
-	tokens, err := b.exchange(r.Context(), url.Values{"grant_type": {"authorization_code"}, "client_id": {app.clientID}, "code": {r.URL.Query().Get("code")}, "redirect_uri": {app.origin + "/api/auth/" + name + "/callback"}, "code_verifier": {pending.Verifier}})
+	tokens, err := b.exchange(r.Context(), b.appTokenURL(app), url.Values{"grant_type": {"authorization_code"}, "client_id": {app.clientID}, "code": {r.URL.Query().Get("code")}, "redirect_uri": {app.origin + "/api/auth/" + name + "/callback"}, "code_verifier": {pending.Verifier}})
 	if err != nil || tokens.RefreshToken == "" || tokens.IDToken == "" {
 		http.Error(w, "login failed", 502)
 		return
 	}
-	id, err := b.validateAccess(tokens.AccessToken, app.clientID)
-	if err != nil || b.validateID(tokens.IDToken, app.clientID, pending.Nonce, id.Subject) != nil {
+	id, err := b.validateAccess(tokens.AccessToken, app)
+	if err != nil || b.validateID(tokens.IDToken, app, pending.Nonce, id.Subject) != nil {
 		http.Error(w, "login failed", 401)
 		return
 	}
@@ -273,8 +300,13 @@ func (b *bff) authenticateAnySession(next http.Handler) http.Handler {
 		candidates := []string{"internal", "citizen"}
 		origin := r.Header.Get("Origin")
 		referer := r.Header.Get("Referer")
-		if app, ok := b.apps["citizen"]; ok && app.origin != "" && (origin == app.origin || strings.HasPrefix(referer, app.origin)) {
-			candidates = []string{"citizen", "internal"}
+		matchesApp := func(app bffApp) bool {
+			return app.origin != "" && (origin == app.origin || strings.HasPrefix(referer, app.origin))
+		}
+		if app, ok := b.apps["citizen"]; ok && matchesApp(app) {
+			candidates = []string{"citizen"}
+		} else if app, ok := b.apps["internal"]; ok && matchesApp(app) {
+			candidates = []string{"internal"}
 		}
 		for _, candidate := range candidates {
 			if _, err := r.Cookie("sigmata_session_" + candidate); err == nil {
@@ -309,7 +341,7 @@ func (b *bff) authenticateAppSession(w http.ResponseWriter, r *http.Request, nam
 			http.Error(w, "unauthorized", 401)
 			return
 		}
-		id, err := b.validateAccess(s.AccessToken, app.clientID)
+		id, err := b.validateAccess(s.AccessToken, app)
 		if err != nil {
 			id, err = b.refresh(r.Context(), key, data, &s, app)
 			if err != nil {
@@ -377,7 +409,7 @@ func (b *bff) refresh(ctx context.Context, key string, old []byte, s *session, a
 					if json.Unmarshal(latest, &current) != nil {
 						return nil, errors.New("invalid session")
 					}
-					return b.validateAccess(current.AccessToken, app.clientID)
+					return b.validateAccess(current.AccessToken, app)
 				}
 			}
 		}
@@ -392,13 +424,13 @@ func (b *bff) refresh(ctx context.Context, key string, old []byte, s *session, a
 		if json.Unmarshal(latest, &current) != nil {
 			return nil, errors.New("invalid session")
 		}
-		return b.validateAccess(current.AccessToken, app.clientID)
+		return b.validateAccess(current.AccessToken, app)
 	}
-	tokens, err := b.exchange(ctx, url.Values{"grant_type": {"refresh_token"}, "client_id": {app.clientID}, "refresh_token": {s.RefreshToken}})
+	tokens, err := b.exchange(ctx, b.appTokenURL(app), url.Values{"grant_type": {"refresh_token"}, "client_id": {app.clientID}, "refresh_token": {s.RefreshToken}})
 	if err != nil {
 		return nil, err
 	}
-	id, err := b.validateAccess(tokens.AccessToken, app.clientID)
+	id, err := b.validateAccess(tokens.AccessToken, app)
 	if err != nil {
 		return nil, err
 	}
@@ -448,7 +480,7 @@ func (b *bff) logout(w http.ResponseWriter, r *http.Request) {
 	if s.IDToken != "" {
 		q.Set("id_token_hint", s.IDToken)
 	}
-	logoutURL := b.issuer + "/protocol/openid-connect/logout?" + q.Encode()
+	logoutURL := b.appIssuer(app) + "/protocol/openid-connect/logout?" + q.Encode()
 	w.Header().Set("Cache-Control", "no-store")
 	if strings.Contains(r.Header.Get("Accept"), "application/json") || r.Header.Get("X-Requested-With") == "fetch" {
 		writeJSON(w, http.StatusOK, map[string]any{"logoutUrl": logoutURL})

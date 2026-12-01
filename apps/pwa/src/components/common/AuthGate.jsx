@@ -143,7 +143,7 @@ export function AuthGate({ children }) {
           alignItems: 'center',
           justifyContent: 'center',
           gap: 14,
-          background: 'var(--bg-primary)',
+          background: 'var(--bg-app)',
           color: 'var(--text-primary)',
           padding: 24,
         }}
@@ -406,10 +406,10 @@ export function AuthGate({ children }) {
                 <p>Masuk atau daftar sebagai warga untuk mulai mengirim aduan dengan bukti foto.</p>
               </div>
               <div className="sig-parallax-cta-row">
-                <a className="sig-button sig-button--primary sig-button--md" href={api.loginUrl(rememberMe)}>
+                <a className="sig-button sig-button--primary sig-button--md" href={api.loginUrl()}>
                   Masuk Sekarang
                 </a>
-                <a className="sig-button sig-button--secondary sig-button--md" href={api.registerUrl(rememberMe)}>
+                <a className="sig-button sig-button--secondary sig-button--md" href={api.registerUrl()}>
                   Daftar Warga Baru
                 </a>
               </div>
