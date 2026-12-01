@@ -308,6 +308,10 @@ export interface InternalQueueComplaint {
   city: string;
   effectiveDistrict: string;
   effectiveCity: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  effectiveLatitude?: number | null;
+  effectiveLongitude?: number | null;
   status: string;
   workflowStage: WorkflowStage;
   effectiveContextVersion: number;
@@ -324,6 +328,10 @@ export interface InternalQueueComplaint {
   priorityScore: number;
   slaDueAt: string;
   complaintType: string;
+  assignedOperatorSubject?: string | null;
+  assignedOperatorName?: string | null;
+  assignedOpdStaffSubject?: string | null;
+  assignedOpdStaffName?: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -132,6 +132,10 @@ services:
       CITIZEN_ORIGIN: http://localhost:5173
       INTERNAL_ORIGIN: http://localhost:5174
       SESSION_COOKIE_SECURE: "false"
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      KEYCLOAK_REALM: sigmata
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env}
     ports:
       - '127.0.0.1:8080:8080'
     depends_on:
