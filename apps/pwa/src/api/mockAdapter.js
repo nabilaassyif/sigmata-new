@@ -483,6 +483,258 @@ export const mockAdapter = {
   },
 
   photoUrl: (id) => load()[id]?.photo ?? null,
+  evidenceUrl: (complaintId) => load()[complaintId]?.photo ?? null,
+  draftAttachmentUrl: (draftId, attachmentId) => {
+    const drafts = JSON.parse(localStorage.getItem('sigmata.mock.drafts.v1') || '{}');
+    const att = (drafts[draftId]?.attachments || []).find((a) => a.attachmentId === attachmentId);
+    return att?.previewUrl || null;
+  },
+
+  async listDrafts() {
+    await delay(80);
+    const drafts = JSON.parse(localStorage.getItem('sigmata.mock.drafts.v1') || '{}');
+    return Object.values(drafts)
+      .filter((d) => d.status === 'draft')
+      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+  },
+  async createDraft(payload = {}) {
+    await delay(80);
+    const drafts = JSON.parse(localStorage.getItem('sigmata.mock.drafts.v1') || '{}');
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const draft = {
+      draftId: id,
+      citizenSubject: 'mock-citizen',
+      municipalityId: '00000000-0000-0000-0000-000000000001',
+      title: payload.title || '',
+      description: payload.description || '',
+      district: payload.district || '',
+      city: payload.city || '',
+      latitude: payload.latitude ?? null,
+      longitude: payload.longitude ?? null,
+      isPublic: payload.isPublic !== false,
+      complaintType: payload.complaintType || 'non_oversight',
+      version: 1,
+      status: 'draft',
+      attachments: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    drafts[id] = draft;
+    localStorage.setItem('sigmata.mock.drafts.v1', JSON.stringify(drafts));
+    return draft;
+  },
+  async getDraft(draftId) {
+    const drafts = JSON.parse(localStorage.getItem('sigmata.mock.drafts.v1') || '{}');
+    if (!drafts[draftId] || drafts[draftId].status === 'deleted') throw new Error('Draf tidak ditemukan');
+    return drafts[draftId];
+  },
+  async updateDraft(draftId, payload) {
+    const drafts = JSON.parse(localStorage.getItem('sigmata.mock.drafts.v1') || '{}');
+    const cur = drafts[draftId];
+    if (!cur || cur.status !== 'draft') throw new Error('Draf tidak ditemukan');
+    if (payload.version != null && payload.version !== cur.version) {
+      const err = new Error('Konflik versi draf');
+      err.status = 409;
+      throw err;
+    }
+    const updated = {
+      ...cur,
+      ...payload,
+      version: cur.version + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    drafts[draftId] = updated;
+    localStorage.setItem('sigmata.mock.drafts.v1', JSON.stringify(drafts));
+    return updated;
+  },
+  async deleteDraft(draftId) {
+    const drafts = JSON.parse(localStorage.getItem('sigmata.mock.drafts.v1') || '{}');
+    if (drafts[draftId]) {
+      drafts[draftId].status = 'deleted';
+      localStorage.setItem('sigmata.mock.drafts.v1', JSON.stringify(drafts));
+    }
+    return { draftId, deleted: true };
+  },
+  async uploadDraftAttachment(draftId, file) {
+    const drafts = JSON.parse(localStorage.getItem('sigmata.mock.drafts.v1') || '{}');
+    const cur = drafts[draftId];
+    if (!cur || cur.status !== 'draft') throw new Error('Draf tidak ditemukan');
+    const att = {
+      attachmentId: crypto.randomUUID(),
+      draftId,
+      fileName: file.name || 'foto.jpg',
+      mimeType: file.type || 'image/jpeg',
+      sizeBytes: file.size || 1024,
+      sha256Hex: 'mock-sha256',
+      previewUrl: await toPhotoDataUrl(file),
+      createdAt: new Date().toISOString(),
+    };
+    cur.attachments = [...(cur.attachments || []), att];
+    cur.version += 1;
+    cur.updatedAt = new Date().toISOString();
+    localStorage.setItem('sigmata.mock.drafts.v1', JSON.stringify(drafts));
+    return att;
+  },
+  async deleteDraftAttachment(draftId, attachmentId) {
+    const drafts = JSON.parse(localStorage.getItem('sigmata.mock.drafts.v1') || '{}');
+    const cur = drafts[draftId];
+    if (cur) {
+      cur.attachments = (cur.attachments || []).filter((a) => a.attachmentId !== attachmentId);
+      cur.version += 1;
+      cur.updatedAt = new Date().toISOString();
+      localStorage.setItem('sigmata.mock.drafts.v1', JSON.stringify(drafts));
+    }
+    return { attachmentId, deleted: true };
+  },
+  async submitDraft(draftId) {
+    const drafts = JSON.parse(localStorage.getItem('sigmata.mock.drafts.v1') || '{}');
+    const cur = drafts[draftId];
+    if (!cur || cur.status !== 'draft') throw new Error('Draf sudah dikirim atau tidak ada');
+    const store = load();
+    const cid = crypto.randomUUID();
+    const now = Date.now();
+    store[cid] = {
+      complaintId: cid,
+      officialNumber: `LKS-MOCK-${cid.slice(0, 6).toUpperCase()}`,
+      title: cur.title,
+      description: cur.description,
+      createdAt: now,
+      latitude: cur.latitude,
+      longitude: cur.longitude,
+      isPublic: cur.isPublic,
+      complaintType: cur.complaintType,
+      district: cur.district || 'Cipondoh',
+      city: cur.city || 'Kota Tangerang',
+      photo: cur.attachments?.[0]?.previewUrl || null,
+      upvoteCount: 1,
+      corroborationCount: 0,
+      viewerUpvoted: true,
+      viewerCorroborated: false,
+      corroborations: [],
+    };
+    save(store);
+    cur.status = 'submitted';
+    cur.submittedComplaintId = cid;
+    localStorage.setItem('sigmata.mock.drafts.v1', JSON.stringify(drafts));
+    const slaSummary = buildMockSLASummary(store[cid], 'pending');
+    return {
+      complaintId: cid,
+      officialNumber: store[cid].officialNumber,
+      workflowStage: 'pending_verification',
+      effectiveContextVersion: 1,
+      slaDueAt: slaSummary.responseDeadline.dueAt,
+      slaSummary,
+    };
+  },
+  async getComplaintOriginal(complaintId) {
+    const detail = await mockAdapter.getComplaint(complaintId);
+    return {
+      complaintId,
+      officialNumber: detail.officialNumber || `LKS-${String(complaintId).slice(0, 8)}`,
+      title: detail.title || '',
+      description: detail.description,
+      district: detail.district,
+      city: detail.city,
+      submittedAt: detail.createdAt,
+      evidence: [],
+    };
+  },
+  async getComplaintEffective(complaintId) {
+    const orig = await mockAdapter.getComplaintOriginal(complaintId);
+    return {
+      complaintId,
+      officialNumber: orig.officialNumber,
+      workflowStage: 'pending_verification',
+      contextVersion: 1,
+      original: orig,
+      effectiveTitle: orig.title,
+      effectiveDescription: orig.description,
+      effectiveDistrict: orig.district,
+      effectiveCity: orig.city,
+      acceptedAmendments: [],
+      evidence: [],
+      versions: [],
+    };
+  },
+  async getComplaintTimeline(complaintId) {
+    const detail = await mockAdapter.getComplaint(complaintId);
+    return detail.events || [];
+  },
+  async listComplaintRfis() {
+    return [];
+  },
+  async saveRfiResponseDraft(rfiId, payload) {
+    return { rfiId, ...payload, version: 1, updatedAt: new Date().toISOString() };
+  },
+  async uploadRfiAttachment() {
+    return { evidenceId: crypto.randomUUID(), fileName: 'lampiran-rfi.jpg' };
+  },
+  async submitRfiResponse(rfiId) {
+    return { rfiId, status: 'responded' };
+  },
+  async listConversations() {
+    return [];
+  },
+  async listMessages(complaintId) {
+    return {
+      conversationId: `mock-conv-${complaintId}`,
+      complaintId,
+      lastMessageSeq: 1,
+      unreadCount: 0,
+      hasMoreOlder: false,
+      messages: [
+        {
+          messageId: `mock-msg-1-${complaintId}`,
+          conversationId: `mock-conv-${complaintId}`,
+          complaintId,
+          seq: 1,
+          messageType: 'statusUpdated',
+          visibility: 'public_participants',
+          senderRole: 'system',
+          senderDisplayName: 'Sistem SIGMATA',
+          body: 'Laporan resmi telah diterima dan masuk antrean verifikasi.',
+          attachments: [],
+          isSystem: true,
+          isRedacted: false,
+          createdAt: new Date().toISOString(),
+        },
+      ],
+      receipts: [],
+    };
+  },
+  async sendMessage(complaintId, payload) {
+    const msg = {
+      messageId: crypto.randomUUID(),
+      conversationId: `mock-conv-${complaintId}`,
+      complaintId,
+      seq: Date.now(),
+      messageType: payload.messageType || 'text',
+      visibility: 'public_participants',
+      senderRole: 'citizen',
+      senderDisplayName: 'Warga Pelapor',
+      body: payload.body || '',
+      replyToMessageId: payload.replyToMessageId || null,
+      attachments: [],
+      isSystem: false,
+      isRedacted: false,
+      createdAt: new Date().toISOString(),
+    };
+    return { message: msg, replayed: false };
+  },
+  async uploadMessageAttachment(complaintId, file) {
+    return {
+      attachmentId: crypto.randomUUID(),
+      fileName: file.name || 'lampiran.jpg',
+      mimeType: file.type || 'image/jpeg',
+      sizeBytes: file.size || 1024,
+    };
+  },
+  messageAttachmentUrl: () => null,
+  async updateReceipts() {
+    return { status: 'ok' };
+  },
+  conversationWsUrl: () => null,
 
   async getProfile() {
     await delay(100);

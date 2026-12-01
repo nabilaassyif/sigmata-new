@@ -35,8 +35,9 @@ export const httpAdapter = {
     }
   },
 
-  loginUrl: () => `${AUTH}/login`,
-  registerUrl: () => `${AUTH}/login?action=register`,
+  loginUrl: (rememberMe = false) => `${AUTH}/login${rememberMe ? '?rememberMe=true' : ''}`,
+  registerUrl: (rememberMe = false) =>
+    `${AUTH}/login?action=register${rememberMe ? '&rememberMe=true' : ''}`,
 
   // Sends a same-origin fetch POST with Origin header and follows Keycloak's seamless logout URL.
   async logout() {
@@ -126,6 +127,131 @@ export const httpAdapter = {
 
   getComplaint: (id) => request(`${CITIZEN}/complaints/${encodeURIComponent(id)}`),
   photoUrl: (id) => `${CITIZEN}/complaints/${encodeURIComponent(id)}/photo`,
+  evidenceUrl: (complaintId, evidenceId) =>
+    `${V1}/complaints/${encodeURIComponent(complaintId)}/evidence/${encodeURIComponent(evidenceId)}`,
+  draftAttachmentUrl: (draftId, attachmentId) =>
+    `${V1}/complaints/drafts/${encodeURIComponent(draftId)}/attachments/${encodeURIComponent(attachmentId)}`,
+
+  // Mutable Drafts (v1)
+  async listDrafts() {
+    const data = await request(`${V1}/complaints/drafts`);
+    return data?.drafts || [];
+  },
+  createDraft: (payload = {}) =>
+    request(`${V1}/complaints/drafts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  getDraft: (draftId) => request(`${V1}/complaints/drafts/${encodeURIComponent(draftId)}`),
+  updateDraft: (draftId, payload) =>
+    request(`${V1}/complaints/drafts/${encodeURIComponent(draftId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  deleteDraft: (draftId) =>
+    request(`${V1}/complaints/drafts/${encodeURIComponent(draftId)}`, { method: 'DELETE' }),
+  uploadDraftAttachment: (draftId, file) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request(`${V1}/complaints/drafts/${encodeURIComponent(draftId)}/attachments`, {
+      method: 'POST',
+      body,
+    });
+  },
+  deleteDraftAttachment: (draftId, attachmentId) =>
+    request(
+      `${V1}/complaints/drafts/${encodeURIComponent(draftId)}/attachments/${encodeURIComponent(attachmentId)}`,
+      { method: 'DELETE' }
+    ),
+  submitDraft: (draftId, idempotencyKey = crypto.randomUUID()) =>
+    request(`${V1}/complaints/drafts/${encodeURIComponent(draftId)}/submit`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+    }),
+
+  // Immutable Original, Effective Context & Timeline (v1)
+  getComplaintOriginal: (complaintId) =>
+    request(`${V1}/complaints/${encodeURIComponent(complaintId)}/original`),
+  getComplaintEffective: (complaintId) =>
+    request(`${V1}/complaints/${encodeURIComponent(complaintId)}/effective`),
+  async getComplaintTimeline(complaintId) {
+    const data = await request(`${V1}/complaints/${encodeURIComponent(complaintId)}/timeline`);
+    return data?.timeline || [];
+  },
+
+  // Request for Information (RFI) (v1)
+  async listComplaintRfis(complaintId) {
+    const data = await request(`${V1}/complaints/${encodeURIComponent(complaintId)}/rfis`);
+    return data?.rfis || [];
+  },
+  getRfi: (rfiId) => request(`${V1}/rfis/${encodeURIComponent(rfiId)}`),
+  saveRfiResponseDraft: (rfiId, payload) =>
+    request(`${V1}/rfis/${encodeURIComponent(rfiId)}/response-draft`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  uploadRfiAttachment: (rfiId, file) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request(`${V1}/rfis/${encodeURIComponent(rfiId)}/attachments`, {
+      method: 'POST',
+      body,
+    });
+  },
+  submitRfiResponse: (rfiId, payload) =>
+    request(`${V1}/rfis/${encodeURIComponent(rfiId)}/responses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+
+  // Complaint-Scoped Messaging & Contextual Replies (v1)
+  async listConversations() {
+    const data = await request(`${V1}/conversations`);
+    return data?.conversations || [];
+  },
+  listMessages: (complaintId, { beforeSeq, afterSeq, aroundMessageId, limit = 50 } = {}) => {
+    const params = new URLSearchParams();
+    if (beforeSeq != null) params.set('beforeSeq', String(beforeSeq));
+    if (afterSeq != null) params.set('afterSeq', String(afterSeq));
+    if (aroundMessageId) params.set('aroundMessageId', aroundMessageId);
+    if (limit) params.set('limit', String(limit));
+    const qs = params.toString();
+    return request(`${V1}/complaints/${encodeURIComponent(complaintId)}/messages${qs ? `?${qs}` : ''}`);
+  },
+  sendMessage: (complaintId, payload, idempotencyKey = crypto.randomUUID()) =>
+    request(`${V1}/complaints/${encodeURIComponent(complaintId)}/messages`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify(payload),
+    }),
+  uploadMessageAttachment: (complaintId, file) => {
+    const body = new FormData();
+    body.append('file', file);
+    return request(`${V1}/complaints/${encodeURIComponent(complaintId)}/messages/attachments`, {
+      method: 'POST',
+      body,
+    });
+  },
+  messageAttachmentUrl: (complaintId, attachmentId) =>
+    `${V1}/complaints/${encodeURIComponent(complaintId)}/messages/attachments/${encodeURIComponent(attachmentId)}`,
+  updateReceipts: (complaintId, payload) =>
+    request(`${V1}/complaints/${encodeURIComponent(complaintId)}/messages/receipts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  conversationWsUrl: (complaintId, afterSeq = 0) => {
+    const base = API_BASE_URL || window.location.origin;
+    const wsBase = base.replace(/^http/i, 'ws');
+    return `${wsBase}/api/v1/complaints/${encodeURIComponent(complaintId)}/ws?afterSeq=${encodeURIComponent(afterSeq)}`;
+  },
 
   getProfile: () => request(`${CITIZEN}/profile`),
   uploadAvatar: (file) => {

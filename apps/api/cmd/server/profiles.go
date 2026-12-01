@@ -88,7 +88,8 @@ type governmentOperatorProfile struct {
 	FullName            string    `json:"fullName"`
 	Email               string    `json:"email"`
 	EmployeeNumber      *string   `json:"employeeNumber"`
-	AgencyID            string    `json:"agencyId"`
+	StaffRole           string    `json:"staffRole"`
+	AgencyID            *string   `json:"agencyId"`
 	AgencyLabel         *string   `json:"agencyLabel"`
 	MunicipalityCode    string    `json:"municipalityCode"`
 	DepartmentID        *string   `json:"departmentId"`
@@ -239,6 +240,15 @@ func hasAnyRole(roles []string, targets ...string) bool {
 	return false
 }
 
+func resolvePrimaryStaffRole(roles []string) string {
+	for _, preferred := range []string{"admin", "operator", "opdStaff"} {
+		if hasAnyRole(roles, preferred) {
+			return preferred
+		}
+	}
+	return "opdStaff"
+}
+
 func validateOperatorProfileInput(in operatorProfileInput, id *identity) (operatorProfileInput, error) {
 	in.FullName = strings.TrimSpace(in.FullName)
 	if in.FullName == "" && id != nil {
@@ -253,6 +263,7 @@ func validateOperatorProfileInput(in operatorProfileInput, id *identity) (operat
 		claimEmail = id.Email
 		roles = id.RealmAccess.Roles
 	}
+	primaryRole := resolvePrimaryStaffRole(roles)
 	email, err := validateEmailAddress(in.Email, claimEmail)
 	if err != nil {
 		return in, err
@@ -261,13 +272,18 @@ func validateOperatorProfileInput(in operatorProfileInput, id *identity) (operat
 	if in.EmployeeNumber, err = normalizeOptionalString(in.EmployeeNumber, 64); err != nil {
 		return in, err
 	}
-	// Conditional requirement: NIP or internal identifier required for operator/opdStaff roles.
-	if hasAnyRole(roles, "operator", "opdStaff") && in.EmployeeNumber == nil {
+	// Conditional requirement: NIP or internal identifier required for operator/opdStaff roles (not admin).
+	if primaryRole != "admin" && hasAnyRole(roles, "operator", "opdStaff") && in.EmployeeNumber == nil {
 		return in, errors.New("employeeNumber (NIP or internal identifier) is required for operator and opdStaff roles")
 	}
 	in.AgencyID = strings.TrimSpace(in.AgencyID)
-	if _, err := uuid.Parse(in.AgencyID); err != nil {
-		return in, errors.New("valid agencyId is required")
+	if primaryRole == "opdStaff" && in.AgencyID == "" {
+		return in, errors.New("valid agencyId is required for opdStaff role")
+	}
+	if in.AgencyID != "" {
+		if _, err := uuid.Parse(in.AgencyID); err != nil {
+			return in, errors.New("invalid agencyId")
+		}
 	}
 	in.MunicipalityCode = strings.TrimSpace(in.MunicipalityCode)
 	if len(in.MunicipalityCode) < 1 || len(in.MunicipalityCode) > 64 {
@@ -522,7 +538,7 @@ func (w *workflow) getOperatorProfile(rw http.ResponseWriter, r *http.Request) {
 	var p governmentOperatorProfile
 	err := w.db.QueryRow(r.Context(), `
 		SELECT op.id::text, op.identity_subject, op.full_name, op.email, op.employee_number,
-		       op.agency_id::text, a.label, op.municipality_code, op.department_id::text,
+		       op.staff_role, op.agency_id::text, a.label, op.municipality_code, op.department_id::text,
 		       gd.name, op.position, op.official_phone_number, op.avatar_url,
 		       op.account_status, op.created_at, op.updated_at
 		FROM government_operator_profiles op
@@ -530,7 +546,7 @@ func (w *workflow) getOperatorProfile(rw http.ResponseWriter, r *http.Request) {
 		LEFT JOIN government_departments gd ON gd.id = op.department_id
 		WHERE op.identity_subject = $1`, id.Subject).Scan(
 		&p.ID, &p.IdentitySubject, &p.FullName, &p.Email, &p.EmployeeNumber,
-		&p.AgencyID, &p.AgencyLabel, &p.MunicipalityCode, &p.DepartmentID,
+		&p.StaffRole, &p.AgencyID, &p.AgencyLabel, &p.MunicipalityCode, &p.DepartmentID,
 		&p.DepartmentName, &p.Position, &p.OfficialPhoneNumber, &p.AvatarURL,
 		&p.AccountStatus, &p.CreatedAt, &p.UpdatedAt,
 	)
@@ -548,7 +564,7 @@ func (w *workflow) getOperatorProfile(rw http.ResponseWriter, r *http.Request) {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	stats := w.loadOperatorStatistics(r, id.Subject, &p.AgencyID)
+	stats := w.loadOperatorStatistics(r, id.Subject, p.AgencyID)
 	writeJSON(rw, http.StatusOK, map[string]any{
 		"onboarded":     p.AccountStatus != "pending_onboarding",
 		"identity":      identityBoundaryPayload(id),
@@ -582,30 +598,38 @@ func (w *workflow) upsertOperatorProfile(rw http.ResponseWriter, r *http.Request
 		return
 	}
 
-	var agencyExists bool
-	if err := w.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM laksaAgencies WHERE id=$1 AND enabled=true)`, in.AgencyID).Scan(&agencyExists); err != nil || !agencyExists {
-		http.Error(rw, "unknown or disabled agencyId", http.StatusBadRequest)
-		return
-	}
-	if in.DepartmentID != nil {
-		var deptMatches bool
-		if err := w.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM government_departments WHERE id=$1 AND agency_id=$2 AND enabled=true)`, *in.DepartmentID, in.AgencyID).Scan(&deptMatches); err != nil || !deptMatches {
-			http.Error(rw, "departmentId does not belong to selected agencyId", http.StatusBadRequest)
+	staffRole := resolvePrimaryStaffRole(id.RealmAccess.Roles)
+	var agencyPtr *string
+	if in.AgencyID != "" {
+		var agencyExists bool
+		if err := w.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM laksaAgencies WHERE id=$1 AND enabled=true)`, in.AgencyID).Scan(&agencyExists); err != nil || !agencyExists {
+			http.Error(rw, "unknown or disabled agencyId", http.StatusBadRequest)
 			return
 		}
+		agencyPtr = &in.AgencyID
+		if in.DepartmentID != nil {
+			var deptMatches bool
+			if err := w.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM government_departments WHERE id=$1 AND agency_id=$2 AND enabled=true)`, *in.DepartmentID, in.AgencyID).Scan(&deptMatches); err != nil || !deptMatches {
+				http.Error(rw, "departmentId does not belong to selected agencyId", http.StatusBadRequest)
+				return
+			}
+		}
+	} else {
+		in.DepartmentID = nil
 	}
 
 	var p governmentOperatorProfile
 	err = w.db.QueryRow(r.Context(), `
 		INSERT INTO government_operator_profiles (
-			identity_subject, full_name, email, employee_number, agency_id,
+			identity_subject, full_name, email, employee_number, staff_role, agency_id,
 			municipality_code, department_id, position, official_phone_number,
 			avatar_url, account_status
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 		ON CONFLICT (identity_subject) DO UPDATE SET
 			full_name = EXCLUDED.full_name,
 			email = EXCLUDED.email,
 			employee_number = EXCLUDED.employee_number,
+			staff_role = EXCLUDED.staff_role,
 			agency_id = EXCLUDED.agency_id,
 			municipality_code = EXCLUDED.municipality_code,
 			department_id = EXCLUDED.department_id,
@@ -615,25 +639,27 @@ func (w *workflow) upsertOperatorProfile(rw http.ResponseWriter, r *http.Request
 			account_status = CASE WHEN government_operator_profiles.account_status = 'suspended' THEN 'suspended' ELSE EXCLUDED.account_status END,
 			updated_at = now()
 		RETURNING id::text, identity_subject, full_name, email, employee_number,
-		          agency_id::text, municipality_code, department_id::text,
+		          staff_role, agency_id::text, municipality_code, department_id::text,
 		          position, official_phone_number, avatar_url, account_status, created_at, updated_at`,
-		id.Subject, in.FullName, in.Email, in.EmployeeNumber, in.AgencyID,
+		id.Subject, in.FullName, in.Email, in.EmployeeNumber, staffRole, agencyPtr,
 		in.MunicipalityCode, in.DepartmentID, in.Position, in.OfficialPhoneNumber,
 		in.AvatarURL, in.AccountStatus,
 	).Scan(
 		&p.ID, &p.IdentitySubject, &p.FullName, &p.Email, &p.EmployeeNumber,
-		&p.AgencyID, &p.MunicipalityCode, &p.DepartmentID,
+		&p.StaffRole, &p.AgencyID, &p.MunicipalityCode, &p.DepartmentID,
 		&p.Position, &p.OfficialPhoneNumber, &p.AvatarURL, &p.AccountStatus, &p.CreatedAt, &p.UpdatedAt,
 	)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	_ = w.db.QueryRow(r.Context(), `SELECT label FROM laksaAgencies WHERE id=$1`, p.AgencyID).Scan(&p.AgencyLabel)
+	if p.AgencyID != nil {
+		_ = w.db.QueryRow(r.Context(), `SELECT label FROM laksaAgencies WHERE id=$1`, *p.AgencyID).Scan(&p.AgencyLabel)
+	}
 	if p.DepartmentID != nil {
 		_ = w.db.QueryRow(r.Context(), `SELECT name FROM government_departments WHERE id=$1`, *p.DepartmentID).Scan(&p.DepartmentName)
 	}
-	stats := w.loadOperatorStatistics(r, id.Subject, &p.AgencyID)
+	stats := w.loadOperatorStatistics(r, id.Subject, p.AgencyID)
 	writeJSON(rw, http.StatusOK, map[string]any{
 		"onboarded":     p.AccountStatus != "pending_onboarding",
 		"identity":      identityBoundaryPayload(id),

@@ -2,10 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import './styles/components.css';
 
 import { Drawer } from './components/navigation/Drawer';
-<<<<<<< HEAD
-=======
 import { DesktopLeftRail, DesktopRightRail } from './components/navigation/DesktopSidebars';
->>>>>>> origin/main
 import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 import { BerandaPage } from './pages/BerandaPage';
 import { RiwayatPage } from './pages/RiwayatPage';
@@ -40,6 +37,8 @@ function toFeedItem(detail) {
     category: (detail.category || detail.suggestedCategory || 'LAPORAN WARGA').toUpperCase(),
     description: detail.description,
     username: detail.username || 'Warga',
+    authorAvatarUrl: detail.authorAvatarUrl || null,
+    isOwner: Boolean(detail.isOwner),
     date: feedDateFmt.format(new Date(createdMs)),
     timestamp: createdMs,
     initialUpvotes: detail.upvoteCount ?? 1,
@@ -78,6 +77,8 @@ function AppShell() {
   const [profileState, setProfileState] = useState({ loading: true, error: false, data: null });
   const [userLocation, setUserLocation] = useState('Cipondoh, Kota Tangerang');
   const [feedReports, setFeedReports] = useState([]);
+  const [drafts, setDrafts] = useState([]);
+  const [activeDraft, setActiveDraft] = useState(null);
   const { items: myReports, loading: myLoading, refresh: refreshMyReports } = useMyComplaints();
   const [toastMessage, setToastMessage] = useState('');
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -111,10 +112,22 @@ function AppShell() {
     }
   }, []);
 
+  const refreshDrafts = useCallback(async () => {
+    try {
+      if (api.listDrafts) {
+        const list = await api.listDrafts();
+        setDrafts(list);
+      }
+    } catch {
+      // Keep current drafts
+    }
+  }, []);
+
   useEffect(() => {
     void refreshProfile();
     void refreshFeed();
-  }, [refreshProfile, refreshFeed]);
+    void refreshDrafts();
+  }, [refreshProfile, refreshFeed, refreshDrafts]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -125,9 +138,13 @@ function AppShell() {
 
   const navigateTo = (page) => {
     setPrevPage(activePage);
+    if (page !== 'input') setActiveDraft(null);
     setActivePage(page);
     setIsDrawerOpen(false);
-    if (page === 'riwayat') void refreshMyReports();
+    if (page === 'riwayat') {
+      void refreshMyReports();
+      void refreshDrafts();
+    }
     if (page === 'beranda') void refreshFeed();
     if (page === 'profile') void refreshProfile();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -228,21 +245,46 @@ function AppShell() {
             onOpenMenu={() => setIsDrawerOpen(true)}
             onOpenSearch={() => handleJumpToSearch('')}
             myReports={myReports}
-<<<<<<< HEAD
+            drafts={drafts}
+            onResumeDraft={(draft) => {
+              setActiveDraft(draft);
+              setPrevPage('riwayat');
+              setActivePage('input');
+            }}
+            onDeleteDraft={async (draftId) => {
+              if (!window.confirm('Hapus draf ini?')) return;
+              await api.deleteDraft(draftId);
+              showToast('Draf laporan dihapus.');
+              void refreshDrafts();
+            }}
             onShowToast={showToast}
-=======
             loading={myLoading}
-            onRefresh={() => void refreshMyReports()}
->>>>>>> origin/main
+            onRefresh={() => {
+              void refreshMyReports();
+              void refreshDrafts();
+            }}
           />
         );
       case 'input':
         return (
           <InputLaporanPage
-            onClose={() => navigateTo(prevPage || 'beranda')}
+            key={activeDraft?.draftId || 'new-draft'}
+            initialDraft={activeDraft}
+            authorName={displayName}
+            authorAvatarUrl={avatarUrl}
+            onClose={() => {
+              void refreshDrafts();
+              navigateTo(prevPage || 'beranda');
+            }}
+            onSaveDraftSuccess={() => {
+              void refreshDrafts();
+              navigateTo('riwayat');
+            }}
             onSubmitSuccess={handleReportSubmitted}
+            onDraftChanged={() => void refreshDrafts()}
             currentLocation={userLocation}
             onChangeLocation={(newLoc) => setUserLocation(newLoc)}
+            onShowToast={showToast}
           />
         );
       case 'search':
@@ -256,6 +298,7 @@ function AppShell() {
             onLogoClick={() => navigateTo('beranda')}
             reports={feedReports}
             userLocation={userLocation}
+            onMetricsUpdated={() => void refreshFeed()}
           />
         );
       case 'beranda':
@@ -276,9 +319,6 @@ function AppShell() {
   };
 
   return (
-<<<<<<< HEAD
-    <div className="sig-app-viewport">
-=======
     <div className={`sig-app-viewport ${showDesktopShell ? 'sig-app-viewport--shell' : ''}`}>
       {showDesktopShell && (
         <DesktopLeftRail
@@ -292,7 +332,6 @@ function AppShell() {
         />
       )}
 
->>>>>>> origin/main
       <div className="sig-mobile-container">
         {!needsOnboarding && (
           <Drawer

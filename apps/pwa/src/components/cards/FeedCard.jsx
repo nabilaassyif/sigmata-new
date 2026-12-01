@@ -9,11 +9,8 @@ import {
   UserIcon,
 } from '../icons/Icons';
 import { ImageViewerModal } from '../common/ImageViewerModal';
-<<<<<<< HEAD
 import { UpvoteBottomSheet } from '../common/UpvoteBottomSheet';
-=======
 import { api, formatSlaCountdown, getPriorityMeta, statusLabel } from '../../api';
->>>>>>> origin/main
 
 export function FeedCard({
   id,
@@ -22,6 +19,8 @@ export function FeedCard({
   description = '',
   images = null,
   username = 'Anonymous',
+  authorAvatarUrl = null,
+  isOwner = false,
   date = '',
   initialUpvotes = 1,
   initialCorroborations = 0,
@@ -33,6 +32,7 @@ export function FeedCard({
   initialCorroborationNotes = [],
   status = 'Dalam Proses',
   solidPin = true,
+  relatedReports = [],
   onShare,
   onMore,
   onMetricsUpdated,
@@ -56,7 +56,40 @@ export function FeedCard({
   const [corrobBusy, setCorrobBusy] = useState(false);
   const [corrobError, setCorrobError] = useState('');
   const [upvoteBusy, setUpvoteBusy] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [syncedProps, setSyncedProps] = useState({
+    upvoted: initialViewerUpvoted,
+    upvoteCount: initialUpvotes,
+    corroborated: initialViewerCorroborated,
+    corroborationCount: initialCorroborations,
+    priorityScore: initialPriorityScore,
+    slaDueAt: initialSlaDueAt,
+  });
+
+  if (
+    syncedProps.upvoted !== initialViewerUpvoted ||
+    syncedProps.upvoteCount !== initialUpvotes ||
+    syncedProps.corroborated !== initialViewerCorroborated ||
+    syncedProps.corroborationCount !== initialCorroborations ||
+    syncedProps.priorityScore !== initialPriorityScore ||
+    syncedProps.slaDueAt !== initialSlaDueAt
+  ) {
+    setSyncedProps({
+      upvoted: initialViewerUpvoted,
+      upvoteCount: initialUpvotes,
+      corroborated: initialViewerCorroborated,
+      corroborationCount: initialCorroborations,
+      priorityScore: initialPriorityScore,
+      slaDueAt: initialSlaDueAt,
+    });
+    setUpvoted(initialViewerUpvoted);
+    setUpvoteCount(initialUpvotes);
+    setCorroborated(initialViewerCorroborated);
+    setCorroborationCount(initialCorroborations);
+    setPriorityScore(initialPriorityScore);
+    setSlaDueAt(initialSlaDueAt);
+  }
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
@@ -66,34 +99,51 @@ export function FeedCard({
   const slaInfo = formatSlaCountdown(slaDueAt, statusLabel(status), nowMs, slaSummary);
   const priorityInfo = getPriorityMeta(priorityScore, upvoteCount, corroborationCount);
 
-  const handleUpvote = async (e) => {
-    e.stopPropagation();
-<<<<<<< HEAD
-    setIsUpvoteSheetOpen(true);
-  };
-
-  const handleUpvoteConfirm = () => {
-    if (!upvoted) {
-      setUpvoteCount((prev) => prev + 1);
-      setUpvoted(true);
-=======
+  const performToggleUpvote = async (targetId = id) => {
     if (upvoteBusy) return;
     setUpvoteBusy(true);
     try {
-      const res = await api.toggleUpvote(id);
-      setUpvoted(Boolean(res.upvoted));
-      setUpvoteCount(res.upvoteCount ?? upvoteCount);
-      setCorroborationCount(res.corroborationCount ?? corroborationCount);
-      setPriorityScore(res.priorityScore ?? priorityScore);
-      setSlaDueAt(res.slaDueAt ?? slaDueAt);
-      onMetricsUpdated?.(id, res);
+      const res = await api.toggleUpvote(targetId);
+      if (targetId === id) {
+        setUpvoted(Boolean(res.upvoted));
+        setUpvoteCount(res.upvoteCount ?? upvoteCount);
+        setCorroborationCount(res.corroborationCount ?? corroborationCount);
+        setPriorityScore(res.priorityScore ?? priorityScore);
+        setSlaDueAt(res.slaDueAt ?? slaDueAt);
+      }
+      onMetricsUpdated?.(targetId, res);
     } catch {
       // Fallback local toggle when offline or unbacked seed
-      const next = !upvoted;
-      setUpvoted(next);
-      setUpvoteCount((prev) => Math.max(0, prev + (next ? 1 : -1)));
+      if (targetId === id) {
+        const next = !upvoted;
+        setUpvoted(next);
+        setUpvoteCount((prev) => Math.max(0, prev + (next ? 1 : -1)));
+      }
     } finally {
       setUpvoteBusy(false);
+    }
+  };
+
+  const handleUpvote = (e) => {
+    e.stopPropagation();
+    if (!upvoted) {
+      setIsUpvoteSheetOpen(true);
+      return;
+    }
+    void performToggleUpvote(id);
+  };
+
+  const handleUpvoteConfirm = (targetId) => {
+    const effectiveId = targetId || id;
+    if (effectiveId === id) {
+      if (!upvoted) {
+        void performToggleUpvote(id);
+      }
+      return;
+    }
+    const target = relatedReports.find((r) => r.id === effectiveId);
+    if (!target?.viewerUpvoted) {
+      void performToggleUpvote(effectiveId);
     }
   };
 
@@ -148,7 +198,6 @@ export function FeedCard({
       setCorrobError(err?.message || 'Gagal mengirim konfirmasi warga sekitar.');
     } finally {
       setCorrobBusy(false);
->>>>>>> origin/main
     }
   };
 
@@ -313,30 +362,43 @@ export function FeedCard({
 
       <div className="sig-feed-card__footer">
         <div className="sig-sender-profile-post">
-          <div className="sig-sender-avatar">
-            <UserIcon size={20} color="#ffffff" />
+          <div className="sig-sender-avatar" style={{ overflow: 'hidden' }}>
+            {authorAvatarUrl && !avatarFailed ? (
+              <img
+                src={authorAvatarUrl}
+                alt={username}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+                onError={() => setAvatarFailed(true)}
+              />
+            ) : (
+              <UserIcon size={20} color="#ffffff" />
+            )}
           </div>
           <div className="sig-sender-meta">
             <span className="sig-sender-name">
-              {username.startsWith('@') ? username : username === 'Anonymous' ? 'Anonymous' : `@${username}`}
+              {username.startsWith('@') || username === 'Anonymous' || username === 'Whistleblower' || username.includes(' ')
+                ? username
+                : `@${username}`}
             </span>
             <span className="sig-sender-date">{date}</span>
           </div>
         </div>
 
         <div className="sig-feed-card__actions">
-          <button
-            type="button"
-            className={`sig-corrob-button ${corroborated ? 'is-active' : ''}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowCorrobModal(true);
-            }}
-            aria-label="Konfirmasi warga sekitar"
-          >
-            <span>{corroborated ? 'Terkonfirmasi' : 'Konfirmasi Warga'}</span>
-            {corroborationCount > 0 && <span className="sig-corrob-button__count">{corroborationCount}</span>}
-          </button>
+          {!isOwner && (
+            <button
+              type="button"
+              className={`sig-corrob-button ${corroborated ? 'is-active' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowCorrobModal(true);
+              }}
+              aria-label="Konfirmasi warga sekitar"
+            >
+              <span>{corroborated ? 'Terkonfirmasi' : 'Konfirmasi Warga'}</span>
+              {corroborationCount > 0 && <span className="sig-corrob-button__count">{corroborationCount}</span>}
+            </button>
+          )}
 
           <button
             type="button"
@@ -364,7 +426,6 @@ export function FeedCard({
         </div>
       </div>
 
-<<<<<<< HEAD
       {/* Upvote Bottom Sheet (Image 2 - Transisi Muncul dari Bawah) */}
       <UpvoteBottomSheet
         isOpen={isUpvoteSheetOpen}
@@ -373,14 +434,19 @@ export function FeedCard({
           id,
           category,
           location,
+          status,
+          slaDueAt,
+          slaSummary,
           description,
           initialUpvotes: upvoteCount,
+          viewerUpvoted: upvoted,
           images: imageList,
         }}
+        reports={relatedReports}
         onUpvote={handleUpvoteConfirm}
       />
-=======
-      {showCorrobModal && (
+
+      {!isOwner && showCorrobModal && (
         <div className="sig-modal-backdrop" onClick={() => setShowCorrobModal(false)}>
           <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
             <h3 className="sig-modal__title">Konfirmasi Warga Sekitar</h3>
@@ -451,7 +517,6 @@ export function FeedCard({
           </div>
         </div>
       )}
->>>>>>> origin/main
     </article>
   );
 }

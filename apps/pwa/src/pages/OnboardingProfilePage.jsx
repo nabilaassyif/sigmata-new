@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Navbar } from '../components/common/Navbar';
 import { Button } from '../components/common/Button';
-import { SigmataLogo, UserIcon } from '../components/icons/Icons';
+import { ChevronDownIcon, SigmataLogo, UserIcon } from '../components/icons/Icons';
 import { api } from '../api';
 
 const MUNICIPALITIES = [
@@ -75,7 +75,16 @@ export function OnboardingProfilePage({
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [error, setError] = useState('');
+  const [openSections, setOpenSections] = useState({
+    identity: true,
+    location: false,
+    notifications: false,
+  });
   const avatarInputRef = useRef(null);
+
+  const toggleSection = (key) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   const isOnboarding = mode === 'onboarding';
   const activeMunicipality = MUNICIPALITIES.find((m) => m.code === municipalityCode) || MUNICIPALITIES[0];
@@ -144,14 +153,17 @@ export function OnboardingProfilePage({
     if (isOnboarding && (step !== 3 || !stepReady)) return;
     if (saving) return;
     if (!fullName.trim()) {
+      setOpenSections((prev) => ({ ...prev, identity: true }));
       triggerShake('Nama lengkap wajib diisi.');
       return;
     }
     if (!email.trim() || !email.includes('@')) {
+      setOpenSections((prev) => ({ ...prev, identity: true }));
       triggerShake('Email wajib diisi dengan format yang benar.');
       return;
     }
     if (!municipalityCode) {
+      setOpenSections((prev) => ({ ...prev, location: true }));
       triggerShake('Pilih wilayah kota/kabupaten terlebih dahulu.');
       return;
     }
@@ -537,135 +549,191 @@ export function OnboardingProfilePage({
           </div>
         </section>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div className="sig-profile-card">
-            <h3 className="sig-profile-card__title">Identitas & Kontak</h3>
+        <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="sig-profile-card sig-profile-accordion">
+            <button
+              type="button"
+              className="sig-profile-accordion__trigger"
+              aria-expanded={openSections.identity}
+              onClick={() => toggleSection('identity')}
+            >
+              <div className="sig-profile-accordion__heading">
+                <h3 className="sig-profile-card__title">Identitas &amp; Kontak</h3>
+                <span className="sig-profile-accordion__summary">
+                  {fullName || email || 'Lengkapi nama, email & foto profil'}
+                </span>
+              </div>
+              <span className={`sig-profile-accordion__chevron ${openSections.identity ? 'is-open' : ''}`}>
+                <ChevronDownIcon size={18} />
+              </span>
+            </button>
 
-            <div className="sig-profile-field">
-              <label>
-                Nama Lengkap <span className="sig-form__req">*)</span>
-              </label>
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Contoh: Budi Santoso"
-                required
-              />
-            </div>
-
-            <div className="sig-profile-field">
-              <label>
-                Email <span className="sig-form__req">*)</span>{' '}
-                {identity.emailVerified && <span className="sig-profile-chip">Terverifikasi</span>}
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                readOnly={Boolean(identity.email)}
-                placeholder="nama@email.com"
-                required
-              />
-            </div>
-
-            <div className="sig-profile-field">
-              <label>Nomor Telepon / WhatsApp (Opsional)</label>
-              <input
-                type="tel"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="0812xxxxxxxx"
-              />
-            </div>
-
-            <div className="sig-profile-field">
-              <label>Foto Avatar (JPG/PNG, maks 5 MB)</label>
-              <input
-                ref={avatarInputRef}
-                type="file"
-                accept="image/png, image/jpeg, image/jpg"
-                onChange={handleAvatarFileChange}
-                style={{ display: 'none' }}
-              />
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div className="sig-onboard-avatar-preview" style={{ width: '44px', height: '44px', animation: 'none' }}>
-                  {avatarUrl ? (
-                    <img src={avatarUrl} alt="Avatar" />
-                  ) : (
-                    <UserIcon size={22} color="#ffffff" />
-                  )}
+            <div className={`sig-profile-accordion__body ${openSections.identity ? 'is-open' : ''}`}>
+              <div className="sig-profile-accordion__inner">
+                <div className="sig-profile-field">
+                  <label>
+                    Nama Lengkap <span className="sig-form__req">*)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Contoh: Budi Santoso"
+                  />
                 </div>
-                <button
-                  type="button"
-                  className="sig-button sig-button--secondary sig-button--sm"
-                  disabled={uploadingAvatar}
-                  onClick={() => avatarInputRef.current?.click()}
-                >
-                  {uploadingAvatar ? 'Mengunggah...' : 'Unggah Foto Baru'}
-                </button>
+
+                <div className="sig-profile-field">
+                  <label>
+                    Email <span className="sig-form__req">*)</span>{' '}
+                    {identity.emailVerified && <span className="sig-profile-chip">Terverifikasi</span>}
+                  </label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    readOnly={Boolean(identity.email)}
+                    placeholder="nama@email.com"
+                  />
+                </div>
+
+                <div className="sig-profile-field">
+                  <label>Nomor Telepon / WhatsApp (Opsional)</label>
+                  <input
+                    type="tel"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="0812xxxxxxxx"
+                  />
+                </div>
+
+                <div className="sig-profile-field">
+                  <label>Foto Avatar (JPG/PNG, maks 5 MB)</label>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/png, image/jpeg, image/jpg"
+                    onChange={handleAvatarFileChange}
+                    style={{ display: 'none' }}
+                  />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div className="sig-onboard-avatar-preview" style={{ width: '44px', height: '44px', animation: 'none' }}>
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt="Avatar" />
+                      ) : (
+                        <UserIcon size={22} color="#ffffff" />
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="sig-button sig-button--secondary sig-button--sm"
+                      disabled={uploadingAvatar}
+                      onClick={() => avatarInputRef.current?.click()}
+                    >
+                      {uploadingAvatar ? 'Mengunggah...' : 'Unggah Foto Baru'}
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="sig-profile-card">
-            <h3 className="sig-profile-card__title">Wilayah Domisili & Bahasa</h3>
+          <div className="sig-profile-card sig-profile-accordion">
+            <button
+              type="button"
+              className="sig-profile-accordion__trigger"
+              aria-expanded={openSections.location}
+              onClick={() => toggleSection('location')}
+            >
+              <div className="sig-profile-accordion__heading">
+                <h3 className="sig-profile-card__title">Wilayah Domisili &amp; Bahasa</h3>
+                <span className="sig-profile-accordion__summary">
+                  {[districtCode, activeMunicipality.name].filter(Boolean).join(', ')} • {preferredLanguage.toUpperCase()}
+                </span>
+              </div>
+              <span className={`sig-profile-accordion__chevron ${openSections.location ? 'is-open' : ''}`}>
+                <ChevronDownIcon size={18} />
+              </span>
+            </button>
 
-            <div className="sig-profile-field">
-              <label>
-                Kota / Kabupaten <span className="sig-form__req">*)</span>
-              </label>
-              <select value={municipalityCode} onChange={(e) => setMunicipalityCode(e.target.value)}>
-                {MUNICIPALITIES.map((m) => (
-                  <option key={m.code} value={m.code}>
-                    {m.code} — {m.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <div className={`sig-profile-accordion__body ${openSections.location ? 'is-open' : ''}`}>
+              <div className="sig-profile-accordion__inner">
+                <div className="sig-profile-field">
+                  <label>
+                    Kota / Kabupaten <span className="sig-form__req">*)</span>
+                  </label>
+                  <select value={municipalityCode} onChange={(e) => setMunicipalityCode(e.target.value)}>
+                    {MUNICIPALITIES.map((m) => (
+                      <option key={m.code} value={m.code}>
+                        {m.code} — {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div className="sig-profile-field">
-              <label>Kecamatan (Opsional)</label>
-              <input
-                type="text"
-                value={districtCode}
-                onChange={(e) => setDistrictCode(e.target.value)}
-                placeholder="Contoh: Cipondoh / Coblong"
-              />
-            </div>
+                <div className="sig-profile-field">
+                  <label>Kecamatan (Opsional)</label>
+                  <input
+                    type="text"
+                    value={districtCode}
+                    onChange={(e) => setDistrictCode(e.target.value)}
+                    placeholder="Contoh: Cipondoh / Coblong"
+                  />
+                </div>
 
-            <div className="sig-profile-field">
-              <label>Kelurahan / Desa (Opsional)</label>
-              <input
-                type="text"
-                value={subdistrictCode}
-                onChange={(e) => setSubdistrictCode(e.target.value)}
-                placeholder="Contoh: Poris Plawad"
-              />
-            </div>
+                <div className="sig-profile-field">
+                  <label>Kelurahan / Desa (Opsional)</label>
+                  <input
+                    type="text"
+                    value={subdistrictCode}
+                    onChange={(e) => setSubdistrictCode(e.target.value)}
+                    placeholder="Contoh: Poris Plawad"
+                  />
+                </div>
 
-            <div className="sig-profile-field">
-              <label>Bahasa Pilihan</label>
-              <select value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)}>
-                <option value="id">Bahasa Indonesia (id)</option>
-                <option value="en">English (en)</option>
-              </select>
+                <div className="sig-profile-field">
+                  <label>Bahasa Pilihan</label>
+                  <select value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)}>
+                    <option value="id">Bahasa Indonesia (id)</option>
+                    <option value="en">English (en)</option>
+                  </select>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="sig-profile-card">
-            <h3 className="sig-profile-card__title">Preferensi Notifikasi</h3>
-            <div className="sig-pref-list">
-              {PREF_ITEMS.map((item) => (
-                <label key={item.key} className="sig-pref-row">
-                  <span>{item.title}</span>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(prefs[item.key])}
-                    onChange={() => togglePref(item.key)}
-                  />
-                </label>
-              ))}
+          <div className="sig-profile-card sig-profile-accordion">
+            <button
+              type="button"
+              className="sig-profile-accordion__trigger"
+              aria-expanded={openSections.notifications}
+              onClick={() => toggleSection('notifications')}
+            >
+              <div className="sig-profile-accordion__heading">
+                <h3 className="sig-profile-card__title">Preferensi Notifikasi</h3>
+                <span className="sig-profile-accordion__summary">
+                  {enabledPrefCount} notifikasi aktif
+                </span>
+              </div>
+              <span className={`sig-profile-accordion__chevron ${openSections.notifications ? 'is-open' : ''}`}>
+                <ChevronDownIcon size={18} />
+              </span>
+            </button>
+
+            <div className={`sig-profile-accordion__body ${openSections.notifications ? 'is-open' : ''}`}>
+              <div className="sig-profile-accordion__inner">
+                <div className="sig-pref-list">
+                  {PREF_ITEMS.map((item) => (
+                    <label key={item.key} className="sig-pref-row">
+                      <span>{item.title}</span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(prefs[item.key])}
+                        onChange={() => togglePref(item.key)}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
 

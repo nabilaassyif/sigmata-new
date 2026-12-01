@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navbar } from '../components/common/Navbar';
 import { Button } from '../components/common/Button';
 import { UploadBox } from '../components/common/UploadBox';
@@ -11,40 +11,337 @@ import {
   MinimizeCornersIcon,
 } from '../components/icons/Icons';
 
+const AUTOSAVE_DEBOUNCE_MS = 1200;
+
+function formatSavedTime(ts) {
+  if (!ts) return '';
+  return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
 export function InputLaporanPage({
+  initialDraft = null,
+  authorName = 'Warga',
+  authorAvatarUrl = null,
   onClose,
   onSubmitSuccess,
-  currentLocation = '[Kecamatan], [Kota]',
+  onSaveDraftSuccess,
+  onDraftChanged,
+  currentLocation = 'Cipondoh, Kota Tangerang',
   onChangeLocation,
+  onShowToast,
 }) {
-  const [reportType, setReportType] = useState('whistleblower');
-  const [location, setLocation] = useState(currentLocation);
-  const [description, setDescription] = useState('');
-  const [images, setImages] = useState([]);
+  const [draftId, setDraftId] = useState(() => initialDraft?.draftId || null);
+  const [draftVersion, setDraftVersion] = useState(() => initialDraft?.version || 1);
+  const [saveState, setSaveState] = useState(() =>
+    initialDraft ? 'saved' : 'idle'
+  ); // idle | saving | saved | offline | conflict | error
+  const [lastSavedAt, setLastSavedAt] = useState(() =>
+    initialDraft?.updatedAt ? new Date(initialDraft.updatedAt).getTime() : null
+  );
+
+  const [reportType, setReportType] = useState(() =>
+    initialDraft?.complaintType === 'oversight' ? 'whistleblower' : 'terbuka'
+  );
+  const [publishToFeed, setPublishToFeed] = useState(() =>
+    initialDraft ? initialDraft.isPublic !== false : true
+  );
+  const [title, setTitle] = useState(() => initialDraft?.title || '');
+  const [description, setDescription] = useState(() => initialDraft?.description || '');
+  const [editDistrict, setEditDistrict] = useState(
+    () => initialDraft?.district || (currentLocation.split(',')[0] || 'Cipondoh').trim()
+  );
+  const [editCity, setEditCity] = useState(
+    () => initialDraft?.city || (currentLocation.split(',')[1] || 'Kota Tangerang').trim()
+  );
+  const [location, setLocation] = useState(() => {
+    if (initialDraft?.district || initialDraft?.city) {
+      return [initialDraft.district, initialDraft.city].filter(Boolean).join(', ');
+    }
+    return currentLocation;
+  });
+  const [coords, setCoords] = useState(() =>
+    initialDraft?.latitude != null && initialDraft?.longitude != null
+      ? { latitude: initialDraft.latitude, longitude: initialDraft.longitude }
+      : null
+  );
+  const [images, setImages] = useState(() =>
+    (initialDraft?.attachments || []).map((att) => ({
+      attachmentId: att.attachmentId,
+      name: att.fileName,
+      url: api.draftAttachmentUrl(initialDraft.draftId, att.attachmentId),
+      persisted: true,
+    }))
+  );
+
   const [isFullscreenTextarea, setIsFullscreenTextarea] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
+  const [showConfirmSubmitModal, setShowConfirmSubmitModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [editDistrict, setEditDistrict] = useState('Coblong');
-  const [editCity, setEditCity] = useState('Bandung');
-  const [coords, setCoords] = useState(null);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
 
+  const submitIdemKeyRef = useRef(crypto.randomUUID());
+  const draftIdRef = useRef(draftId);
+  const versionRef = useRef(draftVersion);
+  const dirtyRef = useRef(false);
+  const createPromiseRef = useRef(null);
+
+  useEffect(() => {
+    draftIdRef.current = draftId;
+  }, [draftId]);
+
+  useEffect(() => {
+    versionRef.current = draftVersion;
+  }, [draftVersion]);
+
   const reportTypes = [
+    { value: 'terbuka', label: 'Laporan Umum' },
     { value: 'whistleblower', label: 'Whistleblower' },
-    { value: 'terbuka', label: 'Terbuka (Publik)' },
-    { value: 'anonim', label: 'Anonim' },
   ];
 
+  const isWhistleblower = reportType === 'whistleblower';
+  const effectiveIsPublic = isWhistleblower ? false : publishToFeed;
   const maxChars = 5000;
 
-  const handleAddImages = (newImages) => {
-    setImages((prev) => [...prev, ...newImages]);
+  const ensureDraftCreated = useCallback(
+    async (overrides = {}) => {
+      if (draftIdRef.current) return draftIdRef.current;
+      if (createPromiseRef.current) return createPromiseRef.current;
+
+      const promise = (async () => {
+        const created = await api.createDraft({
+          title: overrides.title ?? title.trim(),
+          description: overrides.description ?? description.trim(),
+          district: overrides.district ?? editDistrict,
+          city: overrides.city ?? editCity,
+          latitude: coords?.latitude ?? null,
+          longitude: coords?.longitude ?? null,
+          isPublic: effectiveIsPublic,
+          complaintType: isWhistleblower ? 'oversight' : 'non_oversight',
+        });
+        draftIdRef.current = created.draftId;
+        versionRef.current = created.version;
+        setDraftId(created.draftId);
+        setDraftVersion(created.version);
+        setLastSavedAt(Date.now());
+        setSaveState('saved');
+        onDraftChanged?.();
+        return created.draftId;
+      })();
+
+      createPromiseRef.current = promise;
+      try {
+        return await promise;
+      } finally {
+        createPromiseRef.current = null;
+      }
+    },
+    [title, description, editDistrict, editCity, coords, effectiveIsPublic, isWhistleblower, onDraftChanged]
+  );
+
+  const buildDraftPatchPayload = useCallback(
+    (version) => ({
+      version,
+      title: title.trim(),
+      description: description.trim(),
+      district: editDistrict,
+      city: editCity,
+      latitude: coords?.latitude ?? null,
+      longitude: coords?.longitude ?? null,
+      clearCoords: coords == null,
+      isPublic: effectiveIsPublic,
+      complaintType: isWhistleblower ? 'oversight' : 'non_oversight',
+    }),
+    [title, description, editDistrict, editCity, coords, effectiveIsPublic, isWhistleblower]
+  );
+
+  const syncDraftVersion = useCallback(async (activeId, fallbackDelta = 0) => {
+    if (!activeId) return;
+    if (api.getDraft) {
+      try {
+        const latest = await api.getDraft(activeId);
+        if (latest?.version != null) {
+          versionRef.current = latest.version;
+          setDraftVersion(latest.version);
+          return;
+        }
+      } catch {
+        // Fall through to local increment fallback
+      }
+    }
+    if (fallbackDelta > 0) {
+      const next = versionRef.current + fallbackDelta;
+      versionRef.current = next;
+      setDraftVersion(next);
+    }
+  }, []);
+
+  const persistDraftNow = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSaveState('offline');
+      const err = new Error('Offline — perubahan menunggu koneksi');
+      err.isOffline = true;
+      throw err;
+    }
+
+    setSaveState('saving');
+    try {
+      const hadExistingDraft = Boolean(draftIdRef.current);
+      const activeId = await ensureDraftCreated();
+      if (!hadExistingDraft) {
+        dirtyRef.current = false;
+        return { draftId: activeId, version: versionRef.current };
+      }
+
+      let updated;
+      try {
+        updated = await api.updateDraft(activeId, buildDraftPatchPayload(versionRef.current));
+      } catch (err) {
+        if (err?.status === 409 && api.getDraft) {
+          const latest = await api.getDraft(activeId);
+          versionRef.current = latest.version;
+          setDraftVersion(latest.version);
+          updated = await api.updateDraft(activeId, buildDraftPatchPayload(latest.version));
+        } else {
+          throw err;
+        }
+      }
+
+      versionRef.current = updated.version;
+      setDraftVersion(updated.version);
+      setLastSavedAt(Date.now());
+      setSaveState('saved');
+      dirtyRef.current = false;
+      onDraftChanged?.();
+      return updated;
+    } catch (err) {
+      if (err?.status === 409) {
+        setSaveState('conflict');
+      } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setSaveState('offline');
+      } else {
+        setSaveState('error');
+      }
+      throw err;
+    }
+  }, [ensureDraftCreated, buildDraftPatchPayload, onDraftChanged]);
+
+  // Debounced autosave for draft fields (never triggers SLA or inference!)
+  useEffect(() => {
+    if (!dirtyRef.current) return;
+    if (!title.trim() && !description.trim() && !draftIdRef.current) return;
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSaveState('offline');
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      void persistDraftNow().catch(() => {
+        // State already updated inside persistDraftNow
+      });
+    }, AUTOSAVE_DEBOUNCE_MS);
+
+    return () => clearTimeout(timer);
+  }, [title, description, editDistrict, editCity, coords, effectiveIsPublic, isWhistleblower, persistDraftNow]);
+
+  const markDirty = () => {
+    dirtyRef.current = true;
   };
 
-  const handleRemoveImage = (index) => {
+  const handleAddImages = async (newImages) => {
+    if (!newImages?.length) return;
+    setIsUploadingAttachment(true);
+    try {
+      const activeId = await ensureDraftCreated();
+      const uploaded = [];
+      for (const item of newImages) {
+        if (!item?.file) continue;
+        const att = await api.uploadDraftAttachment(activeId, item.file);
+        uploaded.push({
+          attachmentId: att.attachmentId,
+          name: att.fileName || item.name,
+          url: item.url || api.draftAttachmentUrl(activeId, att.attachmentId),
+          file: item.file,
+          persisted: true,
+        });
+      }
+      await syncDraftVersion(activeId, uploaded.length);
+      setImages((prev) => [...prev, ...uploaded]);
+      setLastSavedAt(Date.now());
+      setSaveState('saved');
+      onDraftChanged?.();
+    } catch (err) {
+      onShowToast?.(err?.message || 'Gagal mengunggah lampiran draf.');
+    } finally {
+      setIsUploadingAttachment(false);
+    }
+  };
+
+  const handleRemoveImage = async (index) => {
+    const target = images[index];
     setImages((prev) => prev.filter((_, i) => i !== index));
+    if (target?.attachmentId && draftIdRef.current) {
+      try {
+        await api.deleteDraftAttachment(draftIdRef.current, target.attachmentId);
+        await syncDraftVersion(draftIdRef.current, 1);
+        onDraftChanged?.();
+      } catch {
+        // Ignore transient removal error
+      }
+    }
+  };
+
+  const handleSaveAsDraft = async () => {
+    if (isSavingDraft || isSubmitting || isUploadingAttachment) return;
+    if (!title.trim() && !description.trim() && images.length === 0) {
+      onShowToast?.('Isi judul, deskripsi, atau unggah foto terlebih dahulu untuk menyimpan draf.');
+      return;
+    }
+    setIsSavingDraft(true);
+    try {
+      await persistDraftNow();
+      onShowToast?.('Draf tersimpan! Kamu dapat melanjutkannya kapan saja di halaman Riwayat.');
+      if (onSaveDraftSuccess) {
+        onSaveDraftSuccess();
+      } else {
+        onClose?.();
+      }
+    } catch (err) {
+      onShowToast?.(err?.message || 'Gagal menyimpan draf laporan. Coba lagi.');
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
+  const handleCloseForm = async () => {
+    if (dirtyRef.current && (title.trim() || description.trim() || draftIdRef.current)) {
+      try {
+        await persistDraftNow();
+      } catch {
+        // Best-effort flush before closing
+      }
+    }
+    onClose?.();
+  };
+
+  const handleDeleteDraft = async () => {
+    if (!draftIdRef.current) {
+      onClose?.();
+      return;
+    }
+    if (!window.confirm('Hapus draf laporan ini secara permanen?')) return;
+    try {
+      await api.deleteDraft(draftIdRef.current);
+      onDraftChanged?.();
+      onShowToast?.('Draf laporan dihapus.');
+      onClose?.();
+    } catch (err) {
+      alert(err?.message || 'Gagal menghapus draf.');
+    }
   };
 
   const handleCaptureGps = () => {
@@ -55,6 +352,7 @@ export function InputLaporanPage({
     setGpsLoading(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        markDirty();
         setCoords({
           latitude: Number(pos.coords.latitude.toFixed(6)),
           longitude: Number(pos.coords.longitude.toFixed(6)),
@@ -69,69 +367,72 @@ export function InputLaporanPage({
     );
   };
 
-  const handleSubmit = async (type) => {
-    if (isSubmitting) return;
+  const handlePreSubmitValidation = () => {
     if (!description.trim()) {
       alert('Mohon isi deskripsi laporan terlebih dahulu.');
       return;
     }
-    if (images.length === 0 || !images[0]?.file) {
+    if (images.length === 0) {
       alert('Mohon unggah minimal 1 foto dokumentasi sebagai bukti laporan.');
       return;
     }
+    setShowConfirmSubmitModal(true);
+  };
 
-    let created;
+  const handleConfirmedSubmit = async () => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      // The API accepts a single mandatory JPEG/PNG photo per complaint.
-      created = await api.createComplaint({
-        description: description.trim(),
-        photo: images[0].file,
-        latitude: coords?.latitude ?? null,
-        longitude: coords?.longitude ?? null,
-        isPublic: type === 'post',
+      const saved = await persistDraftNow();
+      const activeId = saved?.draftId || draftIdRef.current;
+
+      const submitted = await api.submitDraft(activeId, submitIdemKeyRef.current);
+      setShowConfirmSubmitModal(false);
+      onDraftChanged?.();
+
+      const nowIso = new Date().toISOString();
+      const newReport = {
+        id: submitted.complaintId,
+        officialNumber: submitted.officialNumber || '',
+        title: title.trim(),
+        category: 'MENUNGGU VERIFIKASI',
+        location,
         district: editDistrict,
         city: editCity,
-        complaintType: reportType === 'whistleblower' ? 'oversight' : 'non_oversight',
-      });
+        description: description.trim(),
+        effectiveDescription: description.trim(),
+        username: isWhistleblower ? 'Whistleblower' : authorName,
+        authorAvatarUrl: isWhistleblower ? null : authorAvatarUrl,
+        isOwner: true,
+        date: 'Baru saja',
+        timestamp: Date.now(),
+        initialUpvotes: 1,
+        upvoteCount: 1,
+        corroborationCount: 0,
+        priorityScore: 2.38,
+        slaDueAt: submitted.slaDueAt || null,
+        slaSummary: submitted.slaSummary || null,
+        viewerUpvoted: true,
+        viewerCorroborated: false,
+        images: images.map((img) => img.url),
+        status: 'Menunggu Verifikasi',
+        rawStatus: 'pending',
+        workflowStage: submitted.workflowStage || 'pending_verification',
+        effectiveContextVersion: submitted.effectiveContextVersion ?? 1,
+        isPublic: effectiveIsPublic,
+        events: [{ eventType: 'submitted', actor: 'citizen', details: {}, createdAt: nowIso }],
+        corroborations: [],
+      };
+      onSubmitSuccess?.(newReport, effectiveIsPublic);
     } catch (error) {
+      alert(error?.message || 'Gagal mengirim laporan resmi. Coba lagi.');
+    } finally {
       setIsSubmitting(false);
-      alert(error?.message || 'Gagal mengirim laporan. Coba lagi.');
-      return;
     }
-    setIsSubmitting(false);
-
-    const nowIso = new Date().toISOString();
-    const newReport = {
-      id: created.complaintId,
-      category: 'LAPORAN WARGA',
-      location: location,
-      district: editDistrict,
-      city: editCity,
-      description: description.trim(),
-      username: reportType === 'whistleblower' ? 'Whistleblower' : reportType === 'anonim' ? 'Anonymous' : '@username12543',
-      date: 'Baru saja',
-      timestamp: Date.now(),
-      initialUpvotes: created.upvoteCount ?? 1,
-      upvoteCount: created.upvoteCount ?? 1,
-      corroborationCount: created.corroborationCount ?? 0,
-      priorityScore: created.priorityScore ?? 2.38,
-      slaDueAt: created.slaDueAt || null,
-      slaSummary: created.slaSummary || null,
-      viewerUpvoted: true,
-      viewerCorroborated: false,
-      images: images.map((img) => img.url),
-      status: 'Dalam Proses',
-      rawStatus: 'pending',
-      isPublic: type === 'post',
-      events: [{ eventType: 'submitted', actor: 'citizen', details: {}, createdAt: nowIso }],
-      corroborations: [],
-    };
-
-    onSubmitSuccess?.(newReport, type === 'post');
   };
 
   const handleSaveLocation = () => {
+    markDirty();
     if (editDistrict && editCity) {
       const formatted = `${editDistrict}, ${editCity}`;
       setLocation(formatted);
@@ -140,12 +441,21 @@ export function InputLaporanPage({
     setShowLocationModal(false);
   };
 
+  const renderAutosaveStatus = () => {
+    if (saveState === 'saving') return 'Menyimpan draf otomatis...';
+    if (saveState === 'offline') return 'Offline — perubahan menunggu koneksi';
+    if (saveState === 'conflict') return 'Konflik versi draf — muat ulang draf';
+    if (saveState === 'error') return 'Gagal menyimpan otomatis';
+    if (saveState === 'saved' && lastSavedAt) return `Draf tersimpan otomatis • ${formatSavedTime(lastSavedAt)}`;
+    return 'Mode Draf (belum memulai tenggat SLA resmi)';
+  };
+
   return (
     <div className={`sig-page sig-page--form ${isFullscreenTextarea ? 'is-fullscreen-editor' : ''}`}>
       <Navbar
         type="form"
-        title="Input Laporan"
-        onCloseClick={isFullscreenTextarea ? () => setIsFullscreenTextarea(false) : onClose}
+        title={draftId ? 'Edit Draf Laporan' : 'Input Laporan'}
+        onCloseClick={isFullscreenTextarea ? () => setIsFullscreenTextarea(false) : handleCloseForm}
         onHelpClick={() => setShowHelpModal(true)}
       />
 
@@ -161,7 +471,10 @@ export function InputLaporanPage({
                 placeholder="Ceritakan hal yang ingin kamu laporkan di sini..."
                 value={description}
                 maxLength={maxChars}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) => {
+                  markDirty();
+                  setDescription(e.target.value);
+                }}
                 autoFocus
               />
               <div className="sig-form__textarea-footer">
@@ -181,6 +494,41 @@ export function InputLaporanPage({
           </div>
         ) : (
           <>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 12px',
+                borderRadius: 12,
+                background: 'var(--bg-muted, rgba(13,148,136,0.08))',
+                border: '1px solid var(--border-default)',
+                marginBottom: 12,
+                fontSize: 11.5,
+              }}
+            >
+              <span style={{ color: saveState === 'conflict' || saveState === 'error' ? '#dc2626' : 'var(--text-secondary)', fontWeight: 600 }}>
+                {renderAutosaveStatus()}
+              </span>
+              {draftId && (
+                <button
+                  type="button"
+                  onClick={handleDeleteDraft}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#dc2626',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Hapus Draf
+                </button>
+              )}
+            </div>
+
             <div className="sig-form__meta-split">
               <div className="sig-form__meta-col">
                 <span className="sig-form__meta-label">Lapor sebagai</span>
@@ -188,18 +536,23 @@ export function InputLaporanPage({
                   <Dropdown
                     options={reportTypes}
                     value={reportType}
-                    onChange={setReportType}
+                    onChange={(val) => {
+                      markDirty();
+                      setReportType(val);
+                    }}
                     variant="pill"
                     size="sm"
                   />
-                  <button
-                    type="button"
-                    className="sig-form__info-btn"
-                    onClick={() => setShowInfoModal(true)}
-                    aria-label="Info whistleblower"
-                  >
-                    <InfoCircleIcon size={16} color="var(--text-muted)" />
-                  </button>
+                  {reportType === 'whistleblower' && (
+                    <button
+                      type="button"
+                      className="sig-form__info-btn"
+                      onClick={() => setShowInfoModal(true)}
+                      aria-label="Info whistleblower"
+                    >
+                      <InfoCircleIcon size={16} color="var(--text-muted)" />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -223,6 +576,25 @@ export function InputLaporanPage({
               </div>
             </div>
 
+            <div className="sig-form__field" style={{ marginBottom: 12 }}>
+              <label className="sig-form__label" htmlFor="judul-input">
+                Judul Singkat (Opsional)
+              </label>
+              <input
+                id="judul-input"
+                type="text"
+                className="sig-form__textarea"
+                style={{ minHeight: 'auto', padding: '10px 12px' }}
+                placeholder="Contoh: Drainase tersumbat di Jl. Sudirman"
+                value={title}
+                maxLength={200}
+                onChange={(e) => {
+                  markDirty();
+                  setTitle(e.target.value);
+                }}
+              />
+            </div>
+
             <div className="sig-form__field">
               <label className="sig-form__label" htmlFor="deskripsi-input">
                 Deskripsi <span className="sig-form__req">*)</span>
@@ -234,8 +606,11 @@ export function InputLaporanPage({
                   placeholder="Ceritakan hal yang ingin kamu laporkan di sini..."
                   value={description}
                   maxLength={maxChars}
-                  rows={9}
-                  onChange={(e) => setDescription(e.target.value)}
+                  rows={8}
+                  onChange={(e) => {
+                    markDirty();
+                    setDescription(e.target.value);
+                  }}
                 />
                 <div className="sig-form__textarea-footer">
                   <span className="sig-form__char-count">
@@ -262,37 +637,114 @@ export function InputLaporanPage({
                 onAddImages={handleAddImages}
                 onRemoveImage={handleRemoveImage}
               />
-              {images.length === 0 && (
+              {isUploadingAttachment && (
+                <p style={{ fontSize: '11.5px', color: 'var(--teal-normal)', marginTop: '6px' }}>
+                  Mengunggah foto ke draf...
+                </p>
+              )}
+              {images.length === 0 && !isUploadingAttachment && (
                 <p style={{ fontSize: '11.5px', color: '#dc2626', marginTop: '6px', fontWeight: 500 }}>
                   * Dokumentasi foto wajib dilampirkan agar laporan dapat diproses dan diteruskan.
                 </p>
               )}
             </div>
 
-            <div className="sig-form__actions">
-              <Button
-                variant="primary"
-                size="lg"
-                fullWidth
-                disabled={isSubmitting || images.length === 0}
-                onClick={() => handleSubmit('post')}
-              >
-                {isSubmitting ? 'Mengirim...' : 'Laporkan dan posting'}
-              </Button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={effectiveIsPublic}
+              disabled={isWhistleblower}
+              className={`sig-visibility-toggle ${effectiveIsPublic ? 'is-checked' : ''} ${isWhistleblower ? 'is-locked' : ''}`}
+              onClick={() => {
+                if (!isWhistleblower) {
+                  markDirty();
+                  setPublishToFeed((prev) => !prev);
+                }
+              }}
+            >
+              <span className="sig-visibility-toggle__copy">
+                <strong>Tampilkan di Beranda Publik</strong>
+                <small>
+                  {isWhistleblower
+                    ? 'Laporan whistleblower selalu bersifat rahasia dan tidak ditampilkan di beranda publik.'
+                    : effectiveIsPublic
+                      ? 'Warga sekitar dalam radius 5 km dapat mendukung & mengonfirmasi laporan ini.'
+                      : 'Laporan hanya dikirim ke instansi terkait dan dipantau di Riwayat milikmu.'}
+                </small>
+              </span>
+              <span className={`sig-switch ${effectiveIsPublic ? 'is-on' : ''}`} aria-hidden="true">
+                <span className="sig-switch__thumb" />
+              </span>
+            </button>
 
+            <div className="sig-form__actions">
               <Button
                 variant="secondary"
                 size="lg"
                 fullWidth
-                disabled={isSubmitting || images.length === 0}
-                onClick={() => handleSubmit('private')}
+                disabled={
+                  isSubmitting ||
+                  isSavingDraft ||
+                  isUploadingAttachment ||
+                  (!title.trim() && !description.trim() && images.length === 0)
+                }
+                onClick={handleSaveAsDraft}
               >
-                Laporkan saja
+                {isSavingDraft ? 'Menyimpan Draf...' : 'Simpan sebagai Draf'}
+              </Button>
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                disabled={isSubmitting || isSavingDraft || isUploadingAttachment || images.length === 0 || !description.trim()}
+                onClick={handlePreSubmitValidation}
+              >
+                {isSubmitting
+                  ? 'Mengirim Resmi...'
+                  : isWhistleblower
+                    ? 'Kirim Laporan Whistleblower'
+                    : 'Kirim Laporan Resmi'}
               </Button>
             </div>
           </>
         )}
       </main>
+
+      {showConfirmSubmitModal && (
+        <div className="sig-modal-backdrop" onClick={() => !isSubmitting && setShowConfirmSubmitModal(false)}>
+          <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 className="sig-modal__title">Konfirmasi Pengiriman Resmi</h3>
+            <p className="sig-modal__body" style={{ lineHeight: 1.5 }}>
+              Setelah dikirim, <strong>isi laporan asli dan foto bukti dikunci secara permanen</strong> dan tidak
+              dapat diedit secara bebas untuk menjaga integritas audit pemerintahan.
+              <br />
+              <br />
+              Tambahan informasi atau koreksi lokasi setelah pengiriman hanya dapat diberikan melalui{' '}
+              <strong>Permintaan Informasi (RFI)</strong> resmi dari petugas.
+            </p>
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <Button
+                variant="secondary"
+                size="md"
+                fullWidth
+                disabled={isSubmitting}
+                onClick={() => setShowConfirmSubmitModal(false)}
+              >
+                Periksa Kembali
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
+                fullWidth
+                disabled={isSubmitting}
+                onClick={handleConfirmedSubmit}
+              >
+                {isSubmitting ? 'Memproses...' : 'Ya, Kirim Permanen'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showInfoModal && (
         <div className="sig-modal-backdrop" onClick={() => setShowInfoModal(false)}>
@@ -302,12 +754,7 @@ export function InputLaporanPage({
               Identitas pribadi Anda terlindungi sepenuhnya dan tidak akan ditampilkan ke publik.
               Laporan Anda tetap dapat ditindaklanjuti secara resmi oleh tim verifikator.
             </p>
-            <Button
-              variant="primary"
-              size="md"
-              fullWidth
-              onClick={() => setShowInfoModal(false)}
-            >
+            <Button variant="primary" size="md" fullWidth onClick={() => setShowInfoModal(false)}>
               Mengerti
             </Button>
           </div>
@@ -317,19 +764,14 @@ export function InputLaporanPage({
       {showHelpModal && (
         <div className="sig-modal-backdrop" onClick={() => setShowHelpModal(false)}>
           <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="sig-modal__title">Panduan Input Laporan</h3>
+            <h3 className="sig-modal__title">Panduan Input Laporan &amp; Draf</h3>
             <p className="sig-modal__body">
-              1. <strong>Lapor sebagai</strong>: Pilih mode identitas pelaporan.<br />
-              2. <strong>Lokasimu</strong>: Pastikan lokasi dan GPS sesuai kejadian agar warga sekitar dapat mengonfirmasi.<br />
-              3. <strong>Deskripsi</strong>: Tuliskan fakta kejadian secara runtut dan jelas.<br />
-              4. <strong>Dokumentasi (Wajib)</strong>: Unggah minimal 1 foto bukti berformat JPG/PNG.
+              1. <strong>Simpan Otomatis</strong>: Perubahan disimpan otomatis sebagai draf tanpa memulai SLA resmi.<br />
+              2. <strong>Lokasimu</strong>: Pastikan lokasi dan GPS sesuai kejadian.<br />
+              3. <strong>Dokumentasi (Wajib)</strong>: Unggah minimal 1 foto bukti berformat JPG/PNG.<br />
+              4. <strong>Kirim Resmi</strong>: Setelah dikirim, isi asli laporan bersifat permanen (immutable).
             </p>
-            <Button
-              variant="primary"
-              size="md"
-              fullWidth
-              onClick={() => setShowHelpModal(false)}
-            >
+            <Button variant="primary" size="md" fullWidth onClick={() => setShowHelpModal(false)}>
               Tutup
             </Button>
           </div>
@@ -349,7 +791,7 @@ export function InputLaporanPage({
                   style={{ border: '1px solid var(--border-default)', padding: '8px 12px', borderRadius: '8px', width: '100%', marginTop: '4px' }}
                   value={editDistrict}
                   onChange={(e) => setEditDistrict(e.target.value)}
-                  placeholder="Contoh: Coblong"
+                  placeholder="Contoh: Cipondoh"
                 />
               </div>
               <div>
@@ -360,7 +802,7 @@ export function InputLaporanPage({
                   style={{ border: '1px solid var(--border-default)', padding: '8px 12px', borderRadius: '8px', width: '100%', marginTop: '4px' }}
                   value={editCity}
                   onChange={(e) => setEditCity(e.target.value)}
-                  placeholder="Contoh: Bandung"
+                  placeholder="Contoh: Kota Tangerang"
                 />
               </div>
               <button
@@ -373,20 +815,10 @@ export function InputLaporanPage({
               </button>
             </div>
             <div style={{ display: 'flex', gap: '8px' }}>
-              <Button
-                variant="secondary"
-                size="md"
-                fullWidth
-                onClick={() => setShowLocationModal(false)}
-              >
+              <Button variant="secondary" size="md" fullWidth onClick={() => setShowLocationModal(false)}>
                 Batal
               </Button>
-              <Button
-                variant="primary"
-                size="md"
-                fullWidth
-                onClick={handleSaveLocation}
-              >
+              <Button variant="primary" size="md" fullWidth onClick={handleSaveLocation}>
                 Simpan
               </Button>
             </div>

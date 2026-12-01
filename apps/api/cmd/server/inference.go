@@ -17,25 +17,70 @@ type inferenceClient struct {
 	http    *http.Client
 }
 
+type inferenceAmendmentPayload struct {
+	FieldKey       string  `json:"fieldKey"`
+	Value          string  `json:"value"`
+	SequenceNumber int     `json:"sequenceNumber,omitempty"`
+	AcceptedAt     *string `json:"acceptedAt,omitempty"`
+}
+
 type inferenceRequest struct {
-	ComplaintID       string         `json:"complaintId"`
-	MunicipalityID    string         `json:"municipalityId"`
-	Description       string         `json:"description"`
-	GeospatialContext map[string]any `json:"geospatialContext,omitempty"`
+	RequestID          string                      `json:"requestId,omitempty"`
+	ComplaintID        string                      `json:"complaintId"`
+	MunicipalityID     string                      `json:"municipalityId"`
+	ContextVersion     int                         `json:"contextVersion,omitempty"`
+	TriggerType        string                      `json:"triggerType,omitempty"`
+	Title              *string                     `json:"title,omitempty"`
+	Description        string                      `json:"description"`
+	AcceptedAmendments []inferenceAmendmentPayload `json:"acceptedAmendments,omitempty"`
+	MunicipalityCode   *string                     `json:"municipalityCode,omitempty"`
+	TaxonomyHints      map[string][]string         `json:"taxonomyHints,omitempty"`
+	GeospatialContext  map[string]any              `json:"geospatialContext,omitempty"`
+}
+
+type inferenceCandidate struct {
+	Label      string  `json:"label"`
+	Confidence float64 `json:"confidence"`
+}
+
+type inferenceAlternatives struct {
+	Categories []inferenceCandidate `json:"categories"`
+	Agencies   []inferenceCandidate `json:"agencies"`
+}
+
+type inferenceResolutionRisk struct {
+	ProbabilityGt7d                float64 `json:"probabilityGt7d"`
+	PredictedExceeds7d             bool    `json:"predictedExceeds7d"`
+	Label                          string  `json:"label"`
+	Target                         string  `json:"target"`
+	StatutoryComplianceIndependent bool    `json:"statutoryComplianceIndependent"`
+}
+
+type inferenceError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
 }
 
 type inferenceResponse struct {
-	ComplaintID            string   `json:"complaintId"`
-	PredictedCategoryID    *string  `json:"predictedCategoryId"`
-	PredictedAgencyID      *string  `json:"predictedAgencyId"`
-	PredictedCategoryLabel *string  `json:"predictedCategoryLabel"`
-	PredictedAgencyLabel   *string  `json:"predictedAgencyLabel"`
-	Confidence             *float64 `json:"confidence"`
-	ModelVersion           *string  `json:"modelVersion"`
-	InferenceLatencyMs     *float64 `json:"inferenceLatencyMs"`
-	RequiresHumanReview    bool     `json:"requiresHumanReview"`
-	FallbackUsed           bool     `json:"fallbackUsed"`
-	DecisionReason         string   `json:"decisionReason"`
+	RequestID              string                   `json:"requestId"`
+	ComplaintID            string                   `json:"complaintId"`
+	ContextVersion         int                      `json:"contextVersion"`
+	PredictedCategoryID    *string                  `json:"predictedCategoryId"`
+	PredictedAgencyID      *string                  `json:"predictedAgencyId"`
+	PredictedCategoryLabel *string                  `json:"predictedCategoryLabel"`
+	PredictedAgencyLabel   *string                  `json:"predictedAgencyLabel"`
+	Confidence             *float64                 `json:"confidence"`
+	CategoryConfidence     *float64                 `json:"categoryConfidence,omitempty"`
+	AgencyConfidence       *float64                 `json:"agencyConfidence,omitempty"`
+	ResolutionRisk         *inferenceResolutionRisk `json:"resolutionRisk,omitempty"`
+	Alternatives           *inferenceAlternatives   `json:"alternatives,omitempty"`
+	ModelVersion           *string                  `json:"modelVersion"`
+	InferenceLatencyMs     *float64                 `json:"inferenceLatencyMs"`
+	RequiresHumanReview    bool                     `json:"requiresHumanReview"`
+	FallbackUsed           bool                     `json:"fallbackUsed"`
+	ExecutionStatus        string                   `json:"executionStatus,omitempty"`
+	Error                  *inferenceError          `json:"error,omitempty"`
+	DecisionReason         string                   `json:"decisionReason"`
 }
 
 func newInferenceClient(url string) *inferenceClient {
@@ -62,6 +107,10 @@ func (c *inferenceClient) predict(ctx context.Context, input inferenceRequest) (
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		_ = json.NewDecoder(io.LimitReader(resp.Body, 16384)).Decode(&result)
+		if result.Error != nil {
+			return result, fmt.Errorf("inference error (%s): %s", result.Error.Code, result.Error.Message)
+		}
 		return result, fmt.Errorf("inference returned status %d", resp.StatusCode)
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 65536)).Decode(&result); err != nil {
@@ -93,6 +142,7 @@ func (b *bff) predictPreview(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid request", http.StatusBadRequest)
 		return
 	}
+	input.TriggerType = "preview"
 	result, err := b.inference.predict(r.Context(), input)
 	if err != nil {
 		http.Error(w, "inference unavailable", http.StatusBadGateway)

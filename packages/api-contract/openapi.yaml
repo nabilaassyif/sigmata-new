@@ -1,0 +1,449 @@
+openapi: 3.1.0
+info:
+  title: SIGMATA-LAKSA Immutable Complaint Lifecycle, RFI & Reclassification API
+  version: 1.0.0
+  description: |
+    Authoritative REST contract for SIGMATA-LAKSA complaint drafts, immutable submissions,
+    Requests for Information (RFI), deterministic effective context versioning,
+    GRACE-LAKSA asynchronous reclassification, human classification decisions, OPD disposition,
+    and regulation-aware municipal SLA tracking.
+servers:
+  - url: http://localhost:8080
+    description: Local Go BFF API server
+security:
+  - cookieCitizenSession: []
+  - cookieInternalSession: []
+components:
+  securitySchemes:
+    cookieCitizenSession:
+      type: apiKey
+      in: cookie
+      name: sigmata_session_citizen
+    cookieInternalSession:
+      type: apiKey
+      in: cookie
+      name: sigmata_session_internal
+  schemas:
+    WorkflowStage:
+      type: string
+      enum:
+        - pending_verification
+        - pending_disposition
+        - pending_opd_acceptance
+        - in_progress
+        - pending_resolution_review
+        - resolved
+        - closed
+        - rejected
+    RFIStatus:
+      type: string
+      enum:
+        - open
+        - responded
+        - under_review
+        - accepted
+        - rejected
+        - follow_up_required
+        - expired
+        - cancelled
+    RFIFieldKey:
+      type: string
+      enum:
+        - narrative_clarification
+        - incident_location
+        - incident_details
+        - additional_photo
+        - missing_document
+        - other
+    DraftAttachment:
+      type: object
+      properties:
+        attachmentId: { type: string, format: uuid }
+        draftId: { type: string, format: uuid }
+        fileName: { type: string }
+        mimeType: { type: string }
+        sizeBytes: { type: integer }
+        sha256Hex: { type: string }
+        createdAt: { type: string, format: date-time }
+    Draft:
+      type: object
+      properties:
+        draftId: { type: string, format: uuid }
+        citizenSubject: { type: string }
+        municipalityId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        citizenCategory: { type: [string, "null"] }
+        district: { type: string }
+        city: { type: string }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        isPublic: { type: boolean }
+        complaintType: { type: string, enum: [non_oversight, oversight] }
+        version: { type: integer }
+        status: { type: string, enum: [draft, submitted, deleted] }
+        submittedComplaintId: { type: [string, "null"], format: uuid }
+        attachments:
+          type: array
+          items: { $ref: "#/components/schemas/DraftAttachment" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    OriginalSubmission:
+      type: object
+      properties:
+        complaintId: { type: string, format: uuid }
+        officialNumber: { type: string }
+        title: { type: string }
+        description: { type: string }
+        district: { type: string }
+        city: { type: string }
+        latitude: { type: [number, "null"] }
+        longitude: { type: [number, "null"] }
+        submissionVersion: { type: integer }
+        contentSha256: { type: string }
+        reconstructedFromLegacy: { type: boolean }
+        submittedAt: { type: string, format: date-time }
+    RFIItem:
+      type: object
+      properties:
+        itemId: { type: string, format: uuid }
+        fieldKey: { $ref: "#/components/schemas/RFIFieldKey" }
+        label: { type: string }
+        instructions: { type: string }
+        required: { type: boolean }
+        sortOrder: { type: integer }
+    RFI:
+      type: object
+      properties:
+        rfiId: { type: string, format: uuid }
+        complaintId: { type: string, format: uuid }
+        municipalityId: { type: string, format: uuid }
+        sequenceNumber: { type: integer }
+        requestedByRole: { type: string }
+        requestedByAgency: { type: [string, "null"] }
+        reason: { type: string }
+        citizenInstructions: { type: string }
+        status: { $ref: "#/components/schemas/RFIStatus" }
+        dueAt: { type: [string, "null"], format: date-time }
+        slaInstanceId: { type: [string, "null"], format: uuid }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/RFIItem" }
+    PredictionRecord:
+      type: object
+      properties:
+        predictionId: { type: string, format: uuid }
+        requestId: { type: string }
+        contextVersion: { type: integer }
+        triggerType: { type: string }
+        modelVersion: { type: string }
+        engine: { type: string }
+        predictedCategory: { type: [string, "null"] }
+        predictedAgency: { type: [string, "null"] }
+        confidence: { type: [number, "null"] }
+        resolutionRiskGt7d: { type: [number, "null"] }
+        resolutionRiskLabel: { type: [string, "null"] }
+        statutoryComplianceIndependent: { type: boolean }
+        isStale: { type: boolean }
+        executionStatus: { type: string }
+        advisoryOnly: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    MessageType:
+      type: string
+      enum:
+        - text
+        - attachment
+        - rfiRequest
+        - rfiResponse
+        - rfiAccepted
+        - rfiRejected
+        - rfiFollowUp
+        - classificationUpdated
+        - assignmentUpdated
+        - statusUpdated
+        - slaUpdated
+        - resolutionSubmitted
+    QuotedMessagePreview:
+      type: object
+      properties:
+        messageId: { type: string, format: uuid }
+        seq: { type: integer }
+        messageType: { $ref: "#/components/schemas/MessageType" }
+        visibility: { type: string, enum: [public_participants, internal_only] }
+        senderRole: { type: string }
+        senderDisplayName: { type: string }
+        senderAgencyLabel: { type: [string, "null"] }
+        previewText: { type: string }
+        hasAttachment: { type: boolean }
+        attachmentMimeType: { type: [string, "null"] }
+        attachmentFileName: { type: [string, "null"] }
+        isRedacted: { type: boolean }
+        isUnavailable: { type: boolean }
+    ConversationMessage:
+      type: object
+      properties:
+        messageId: { type: string, format: uuid }
+        conversationId: { type: string, format: uuid }
+        complaintId: { type: string, format: uuid }
+        seq: { type: integer }
+        messageType: { $ref: "#/components/schemas/MessageType" }
+        visibility: { type: string, enum: [public_participants, internal_only] }
+        senderRole: { type: string }
+        senderDisplayName: { type: string }
+        senderAgencyLabel: { type: [string, "null"] }
+        body: { type: string }
+        replyToMessageId: { type: [string, "null"], format: uuid }
+        replyTo:
+          oneOf:
+            - { $ref: "#/components/schemas/QuotedMessagePreview" }
+            - { type: "null" }
+        rfiId: { type: [string, "null"], format: uuid }
+        rfiResponseId: { type: [string, "null"], format: uuid }
+        isSystem: { type: boolean }
+        isRedacted: { type: boolean }
+        createdAt: { type: string, format: date-time }
+paths:
+  /api/v1/complaints/drafts:
+    post:
+      summary: Create mutable citizen complaint draft
+      responses:
+        "201": { description: Draft created }
+    get:
+      summary: List citizen owner's unsubmitted drafts
+      responses:
+        "200": { description: List of drafts }
+  /api/v1/complaints/drafts/{draftId}:
+    get:
+      summary: Get single draft owned by authenticated citizen
+      responses:
+        "200": { description: Draft detail }
+    patch:
+      summary: Update mutable draft with optimistic concurrency version check
+      responses:
+        "200": { description: Updated draft }
+        "409": { description: Stale draft version conflict or already submitted }
+    delete:
+      summary: Delete unsubmitted draft owned by citizen
+      responses:
+        "200": { description: Draft deleted }
+  /api/v1/complaints/drafts/{draftId}/attachments:
+    post:
+      summary: Upload JPEG/PNG attachment (<= 5 MiB) to mutable draft
+      responses:
+        "201": { description: Attachment uploaded }
+  /api/v1/complaints/drafts/{draftId}/attachments/{attachmentId}:
+    get:
+      summary: Download draft attachment owned by citizen
+      responses:
+        "200": { description: Binary image }
+    delete:
+      summary: Remove attachment from unsubmitted draft
+      responses:
+        "200": { description: Attachment deleted }
+  /api/v1/complaints/drafts/{draftId}/submit:
+    post:
+      summary: Atomically and idempotently submit draft as immutable official complaint
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        "201": { description: Submitted official complaint with immutable snapshot, v1 context, SLA init, and queued inference job }
+        "200": { description: Idempotent replay of prior submission }
+        "409": { description: Draft already submitted with different Idempotency-Key }
+  /api/v1/complaints/{complaintId}/rfis:
+    post:
+      summary: Issue Request for Information (operator or assigned OPD staff)
+      responses:
+        "201": { description: RFI created }
+        "409": { description: Terminal complaint or conflicting active RFI for same field }
+    get:
+      summary: List RFIs for complaint (sanitized for citizen owner; full view for scoped staff)
+      responses:
+        "200": { description: RFI list }
+  /api/v1/rfis/{rfiId}:
+    get:
+      summary: Get RFI detail with requested items, responses, and draft
+      responses:
+        "200": { description: RFI detail }
+  /api/v1/rfis/{rfiId}/response-draft:
+    put:
+      summary: Save citizen RFI response draft (strictly restricted to requested field keys)
+      responses:
+        "200": { description: Saved RFI response draft }
+  /api/v1/rfis/{rfiId}/attachments:
+    post:
+      summary: Upload supplementary evidence for an open RFI (JPEG/PNG/PDF <= 5 MiB)
+      responses:
+        "201": { description: Evidence uploaded }
+  /api/v1/rfis/{rfiId}/responses:
+    post:
+      summary: Submit immutable citizen RFI response (completes citizen-response SLA clock)
+      responses:
+        "201": { description: Immutable RFI response recorded }
+  /api/v1/rfis/{rfiId}/review:
+    post:
+      summary: Review RFI response (accept, reject, follow_up_required, item-level acceptance, effective context increment)
+      responses:
+        "200": { description: Review persisted; effective context updated on accepted amendments }
+  /api/v1/rfis/{rfiId}/cancel:
+    post:
+      summary: Cancel an open RFI preserving audit trail
+      responses:
+        "200": { description: RFI cancelled }
+  /api/v1/complaints/{complaintId}/reclassifications:
+    post:
+      summary: Trigger asynchronous GRACE-LAKSA reclassification against active effective context
+      responses:
+        "202": { description: Reclassification job queued }
+        "429": { description: Reclassification rate limit exceeded }
+  /api/v1/complaints/{complaintId}/predictions:
+    get:
+      summary: List immutable prediction history and inference jobs (internal staff only)
+      responses:
+        "200": { description: Prediction records and job states }
+  /api/v1/complaints/{complaintId}/classification-history:
+    get:
+      summary: List human confirm/override classification decisions (internal staff only)
+      responses:
+        "200": { description: Classification audit history }
+  /api/v1/complaints/{complaintId}/classification-decisions:
+    post:
+      summary: Confirm AI recommendation or override with mandatory reason (operator/admin authority)
+      responses:
+        "200": { description: Official classification updated }
+  /api/v1/complaints/{complaintId}/original:
+    get:
+      summary: Get immutable original citizen submission snapshot
+      responses:
+        "200": { description: Original immutable submission }
+  /api/v1/complaints/{complaintId}/effective:
+    get:
+      summary: Get deterministic effective complaint context, accepted amendments, pending proposals, and version history
+      responses:
+        "200": { description: Effective complaint context }
+  /api/v1/complaints/{complaintId}/timeline:
+    get:
+      summary: Get unified complaint lifecycle audit timeline (internal inference redacted for citizens)
+      responses:
+        "200": { description: Chronological timeline }
+  /api/v1/complaints/{complaintId}/evidence/{evidenceId}:
+    get:
+      summary: Authorized evidence download proxy (prevents public bucket leakage)
+      responses:
+        "200": { description: Binary evidence object }
+  /api/v1/complaints/{complaintId}/verify:
+    post:
+      summary: Verify complaint to pending_disposition or reject complaint (operator/admin)
+      responses:
+        "200": { description: Complaint verified or rejected }
+  /api/v1/complaints/{complaintId}/assignments:
+    get:
+      summary: List OPD assignment and return history
+      responses:
+        "200": { description: Assignment list }
+    post:
+      summary: Assign or redistribute complaint to OPD (operator/admin, preserves SLA deadlines)
+      responses:
+        "201": { description: Assignment created }
+  /api/v1/complaints/{complaintId}/assignments/{assignmentId}/accept:
+    post:
+      summary: OPD accepts assignment and moves complaint to in_progress
+      responses:
+        "200": { description: Assignment accepted }
+  /api/v1/complaints/{complaintId}/assignments/{assignmentId}/return:
+    post:
+      summary: OPD returns incorrect assignment to operator disposition (distinct from complaint rejection; preserves SLA)
+      responses:
+        "200": { description: Assignment returned to operator }
+  /api/v1/complaints/{complaintId}/resolution/evidence:
+    post:
+      summary: Upload OPD resolution proof (JPEG/PNG/PDF)
+      responses:
+        "201": { description: Resolution evidence uploaded }
+  /api/v1/complaints/{complaintId}/resolution:
+    post:
+      summary: OPD submits resolution summary and transitions to pending_resolution_review
+      responses:
+        "200": { description: Resolution submitted }
+  /api/v1/complaints/{complaintId}/resolution/verify:
+    post:
+      summary: Operator verifies resolution, requests revision, or closes complaint
+      responses:
+        "200": { description: Resolution state updated }
+  /api/v1/complaints/{complaintId}/sla:
+    get:
+      summary: Retrieve statutory municipal SLA summary and historical events
+      responses:
+        "200": { description: SLA summary }
+  /api/v1/internal/complaints:
+    get:
+      summary: List municipality- and agency-scoped complaint queue for operator/OPD dashboard
+      responses:
+        "200": { description: Scoped complaint queue }
+  /api/v1/conversations:
+    get:
+      summary: List complaint-scoped conversations with unread count and last message preview
+      responses:
+        "200": { description: Authorized complaint conversations inbox }
+  /api/v1/complaints/{complaintId}/messages:
+    get:
+      summary: List paginated conversation messages with dynamically hydrated quoted reply previews
+      parameters:
+        - name: beforeSeq
+          in: query
+          schema: { type: integer }
+        - name: afterSeq
+          in: query
+          schema: { type: integer }
+        - name: aroundMessageId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: visibility
+          in: query
+          schema: { type: string, enum: [all, public_participants, internal_only] }
+      responses:
+        "200": { description: Paginated messages, receipts, and unread count }
+    post:
+      summary: Send idempotent conversational message (text/attachment) with optional contextual replyToMessageId
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        "201": { description: Message persisted and broadcast over Redis Pub/Sub + WebSocket }
+        "200": { description: Idempotent replay returning existing message }
+        "403": { description: Forbidden system message spoof, cross-conversation reply, or internal visibility violation }
+  /api/v1/complaints/{complaintId}/messages/attachments:
+    post:
+      summary: Upload private message attachment (JPEG/PNG/PDF <= 5 MiB)
+      responses:
+        "201": { description: Attachment metadata }
+  /api/v1/complaints/{complaintId}/messages/attachments/{attachmentId}:
+    get:
+      summary: Download authorized conversation attachment through Go proxy (no public URLs)
+      responses:
+        "200": { description: Attachment binary }
+        "410": { description: Parent message was legally redacted }
+  /api/v1/complaints/{complaintId}/messages/receipts:
+    post:
+      summary: Advance participant lastDeliveredSeq and lastReadSeq monotonically
+      responses:
+        "200": { description: Receipt updated and broadcast }
+  /api/v1/complaints/{complaintId}/messages/{messageId}/redact:
+    post:
+      summary: Admin-only governed privacy redaction of non-system conversational message
+      responses:
+        "200": { description: Message redacted preserving audit metadata }
+  /api/v1/complaints/{complaintId}/ws:
+    get:
+      summary: WebSocket endpoint for real-time complaint conversation delivery, receipts, and live agency-reassignment revocation
+      parameters:
+        - name: afterSeq
+          in: query
+          schema: { type: integer }
+      responses:
+        "101": { description: Upgraded to WebSocket }
+        "403": { description: Unauthorized or invalid Origin }

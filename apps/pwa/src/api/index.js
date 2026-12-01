@@ -6,12 +6,28 @@ export { API_MODE, IS_MOCK };
 export const api = IS_MOCK ? mockAdapter : httpAdapter;
 
 const STATUS_LABEL = {
-  pending: 'Dalam Proses',
-  processing: 'Dalam Proses',
-  awaitingOperator: 'Menunggu Tinjauan',
-  forwarded: 'Diteruskan',
+  pending: 'Menunggu Verifikasi',
+  processing: 'Menunggu Verifikasi',
+  awaitingOperator: 'Menunggu Disposisi Operator',
+  forwarded: 'Ditangani OPD',
+  rejected: 'Ditolak',
+  resolved: 'Selesai',
+  closed: 'Ditutup',
 };
-export const statusLabel = (status) => STATUS_LABEL[status] || status;
+
+export const WORKFLOW_STAGE_LABEL = {
+  pending_verification: 'Menunggu Verifikasi',
+  pending_disposition: 'Menunggu Disposisi Operator',
+  pending_opd_acceptance: 'Menunggu Penerimaan OPD',
+  in_progress: 'Sedang Ditangani OPD',
+  pending_resolution_review: 'Menunggu Verifikasi Penyelesaian',
+  resolved: 'Selesai',
+  closed: 'Ditutup',
+  rejected: 'Ditolak',
+};
+
+export const statusLabel = (status, workflowStage = null) =>
+  (workflowStage && WORKFLOW_STAGE_LABEL[workflowStage]) || STATUS_LABEL[status] || status;
 
 export function computePriorityScore(upvotes = 1, corroborations = 0) {
   const u = Math.max(0, upvotes);
