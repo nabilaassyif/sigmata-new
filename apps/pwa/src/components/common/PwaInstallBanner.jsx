@@ -5,6 +5,12 @@ export function PwaInstallBanner() {
   const [isVisible, setIsVisible] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [isPhoneViewport, setIsPhoneViewport] = useState(() => {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      return window.matchMedia('(max-width: 640px)').matches;
+    }
+    return false;
+  });
   const [isIOS] = useState(() => {
     if (typeof window !== 'undefined' && window.navigator) {
       return /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
@@ -19,12 +25,30 @@ export function PwaInstallBanner() {
   });
 
   useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return undefined;
+    const mql = window.matchMedia('(max-width: 640px)');
+    const handleMediaChange = (e) => {
+      setIsPhoneViewport(e.matches);
+      if (!e.matches) {
+        setIsVisible(false);
+        setShowGuideModal(false);
+      }
+    };
+    mql.addEventListener('change', handleMediaChange);
+    return () => mql.removeEventListener('change', handleMediaChange);
+  }, []);
+
+  useEffect(() => {
+    if (!isPhoneViewport) {
+      return undefined;
+    }
+
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true;
 
     if (isStandalone) {
-      return;
+      return undefined;
     }
 
     const handleBeforeInstall = (e) => {
@@ -49,7 +73,7 @@ export function PwaInstallBanner() {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
       window.removeEventListener('scroll', handleScroll);
     };
-  }, []);
+  }, [isPhoneViewport]);
 
   const handleDismiss = () => {
     setIsVisible(false);
@@ -70,7 +94,7 @@ export function PwaInstallBanner() {
     }
   };
 
-  if (!isVisible) {
+  if (!isPhoneViewport || !isVisible) {
     return null;
   }
 

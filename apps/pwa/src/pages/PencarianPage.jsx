@@ -12,13 +12,6 @@ import {
   FilterFunnelIcon,
 } from '../components/icons/Icons';
 
-const DEFAULT_TOPICS = [
-  'Infrastruktur Jalan',
-  'Kebersihan Lingkungan',
-  'Penerangan Jalan',
-  'Drainase & Banjir',
-];
-
 const DEFAULT_LOCATIONS = [
   'Cipondoh, Kota Tangerang',
   'Ciledug, Kota Tangerang',
@@ -34,6 +27,7 @@ export function PencarianPage({
   userLocation = 'Kota Tangerang',
   initialKeyword = '',
   onClearExternalKeyword,
+  onMetricsUpdated,
 }) {
   const [query, setQuery] = useState(initialKeyword);
   const [activeKeyword, setActiveKeyword] = useState(initialKeyword);
@@ -42,27 +36,22 @@ export function PencarianPage({
   const [showFilterModal, setShowFilterModal] = useState(false);
 
   const trendingTopics = useMemo(() => {
-    const seen = new Set();
-    const list = [];
+    const counts = new Map();
     for (const item of reports) {
       const label = (item?.category || '').trim();
       if (!label) continue;
       const key = label.toLowerCase();
-      if (!seen.has(key)) {
-        seen.add(key);
-        list.push({ id: `cat-${list.length}`, label });
-      }
-      if (list.length >= 4) break;
-    }
-    for (const fallback of DEFAULT_TOPICS) {
-      if (list.length >= 4) break;
-      const key = fallback.toLowerCase();
-      if (!seen.has(key)) {
-        seen.add(key);
-        list.push({ id: `def-${list.length}`, label: fallback });
+      const existing = counts.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        counts.set(key, { label, count: 1 });
       }
     }
-    return list;
+    return Array.from(counts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 4)
+      .map((entry, idx) => ({ id: `cat-${idx}`, label: entry.label, count: entry.count }));
   }, [reports]);
 
   const relatedLocations = useMemo(() => {
@@ -202,24 +191,35 @@ export function PencarianPage({
           <div className="sig-search-suggestions">
             <section className="sig-search-section">
               <h3 className="sig-search-section__title">Ramai Dibicarakan</h3>
-              <ul className="sig-search-section__list">
-                {trendingTopics.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className="sig-search-topic-item"
-                      onClick={() => handleSelectKeyword(item.label)}
-                    >
-                      <span className="sig-search-topic-item__icon">
-                        <TrendingUpIcon size={16} color="var(--teal-normal)" />
-                      </span>
-                      <span className="sig-search-topic-item__text">
-                        {item.label}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {trendingTopics.length === 0 ? (
+                <div className="sig-mascot-empty sig-mascot-empty--card">
+                  <img
+                    src="/mascot-sad.webp"
+                    alt="Ramai dibicarakan lagi kosong"
+                    className="sig-mascot-empty__img"
+                  />
+                  <p className="sig-mascot-empty__text">Lagi kosong nih...</p>
+                </div>
+              ) : (
+                <ul className="sig-search-section__list">
+                  {trendingTopics.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className="sig-search-topic-item"
+                        onClick={() => handleSelectKeyword(item.label)}
+                      >
+                        <span className="sig-search-topic-item__icon">
+                          <TrendingUpIcon size={16} color="var(--teal-normal)" />
+                        </span>
+                        <span className="sig-search-topic-item__text">
+                          {item.label}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
 
             <section className="sig-search-section">
@@ -326,6 +326,8 @@ export function PencarianPage({
                     category={item.category}
                     description={item.description}
                     username={item.username}
+                    authorAvatarUrl={item.authorAvatarUrl || null}
+                    isOwner={Boolean(item.isOwner)}
                     date={item.date}
                     initialUpvotes={item.initialUpvotes}
                     initialCorroborations={item.corroborationCount ?? 0}
@@ -337,6 +339,8 @@ export function PencarianPage({
                     initialCorroborationNotes={item.corroborations ?? []}
                     status={item.status}
                     images={item.images}
+                    relatedReports={searchResults}
+                    onMetricsUpdated={onMetricsUpdated}
                   />
                 ))
               )}

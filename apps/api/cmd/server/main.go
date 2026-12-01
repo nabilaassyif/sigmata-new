@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -77,10 +78,217 @@ func newHandler(v verifier, backends ...*bff) http.Handler {
 			register("GET", "/complaints/{id}/sla", "internal", requireRoles(http.HandlerFunc(w.getComplaintSLAHandler), "operator", "opdStaff", "admin"))
 			register("POST", "/complaints/{id}/sla/events", "internal", requireRoles(http.HandlerFunc(w.postSLAEventHandler), "operator", "opdStaff", "admin"))
 			register("GET", "/sla/policies", "internal", requireRoles(http.HandlerFunc(w.listSLAPoliciesHandler), "operator", "opdStaff", "admin"))
-			mux.Handle("GET /api/v1/complaints/{complaintId}/sla", backend.authenticateAnySession(http.HandlerFunc(w.getComplaintSLAHandler)))
 			register("POST", "/complaints/{id}/decision", "internal", requireRoles(http.HandlerFunc(w.decideComplaint), "operator", "admin"))
-			register("GET", "/routing/catalog", "internal", requireRoles(http.HandlerFunc(w.getCatalog), "operator", "admin"))
+			register("GET", "/routing/catalog", "internal", requireRoles(http.HandlerFunc(w.getCatalog), "operator", "opdStaff", "admin"))
 			register("POST", "/routing/catalog", "internal", requireRoles(http.HandlerFunc(w.updateCatalog), "admin"))
+			register("GET", "/analytics/kpi", "internal", requireRoles(http.HandlerFunc(w.getKPIAnalyticsHandler), "operator", "opdStaff", "admin"))
+			register("GET", "/operators", "internal", requireRoles(http.HandlerFunc(w.listAvailableOperatorsHandler), "operator", "admin"))
+			register("GET", "/admin/staff", "internal", requireRoles(http.HandlerFunc(w.adminListStaffHandler), "admin"))
+			register("POST", "/admin/staff", "internal", requireRoles(http.HandlerFunc(w.adminCreateStaffHandler), "admin"))
+			register("PUT", "/admin/staff/{userId}", "internal", requireRoles(http.HandlerFunc(w.adminUpdateStaffHandler), "admin"))
+			register("DELETE", "/admin/staff/{userId}", "internal", requireRoles(http.HandlerFunc(w.adminDeleteStaffHandler), "admin"))
+			register("GET", "/admin/catalog", "internal", requireRoles(http.HandlerFunc(w.adminGetCatalogHandler), "admin"))
+			register("POST", "/admin/catalog/categories", "internal", requireRoles(http.HandlerFunc(w.adminCreateCategoryHandler), "admin"))
+			register("PUT", "/admin/catalog/categories", "internal", requireRoles(http.HandlerFunc(w.adminUpdateCategoryHandler), "admin"))
+			register("DELETE", "/admin/catalog/categories", "internal", requireRoles(http.HandlerFunc(w.adminDeleteCategoryHandler), "admin"))
+			register("POST", "/admin/catalog/agencies", "internal", requireRoles(http.HandlerFunc(w.adminCreateAgencyHandler), "admin"))
+			register("PUT", "/admin/catalog/agencies/{id}", "internal", requireRoles(http.HandlerFunc(w.adminUpdateAgencyHandler), "admin"))
+			register("DELETE", "/admin/catalog/agencies/{id}", "internal", requireRoles(http.HandlerFunc(w.adminDeleteAgencyHandler), "admin"))
+
+			// v1 Immutable Complaint Lifecycle, Drafts, RFI & Reclassification Endpoints
+			registerV1 := func(method, path string, handler func(http.ResponseWriter, *http.Request)) {
+				mux.Handle(method+" /api/v1"+path, backend.authenticateAnySession(http.HandlerFunc(handler)))
+			}
+			// Draft collection routes
+			registerV1("POST", "/complaints/drafts", w.createDraftHandler)
+			registerV1("GET", "/complaints/drafts", w.listDraftsHandler)
+			// Nested /api/v1/complaints/* routes dispatched cleanly to avoid Go ServeMux literal/wildcard intersection (/complaints/drafts/{draftId} vs /complaints/{complaintId}/sla)
+			mux.Handle("/api/v1/complaints/", backend.authenticateAnySession(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+				trimmed := strings.TrimPrefix(r.URL.Path, "/api/v1/complaints/")
+				parts := strings.Split(strings.Trim(trimmed, "/"), "/")
+				if len(parts) == 0 || parts[0] == "" {
+					http.NotFound(rw, r)
+					return
+				}
+				if parts[0] == "drafts" {
+					switch {
+					case len(parts) == 2 && r.Method == http.MethodGet:
+						r.SetPathValue("draftId", parts[1])
+						w.getDraftHandler(rw, r)
+					case len(parts) == 2 && r.Method == http.MethodPatch:
+						r.SetPathValue("draftId", parts[1])
+						w.patchDraftHandler(rw, r)
+					case len(parts) == 2 && r.Method == http.MethodDelete:
+						r.SetPathValue("draftId", parts[1])
+						w.deleteDraftHandler(rw, r)
+					case len(parts) == 3 && parts[2] == "attachments" && r.Method == http.MethodPost:
+						r.SetPathValue("draftId", parts[1])
+						w.uploadDraftAttachmentHandler(rw, r)
+					case len(parts) == 3 && parts[2] == "submit" && r.Method == http.MethodPost:
+						r.SetPathValue("draftId", parts[1])
+						w.submitDraftHandler(rw, r)
+					case len(parts) == 4 && parts[2] == "attachments" && r.Method == http.MethodGet:
+						r.SetPathValue("draftId", parts[1])
+						r.SetPathValue("attachmentId", parts[3])
+						w.getDraftAttachmentHandler(rw, r)
+					case len(parts) == 4 && parts[2] == "attachments" && r.Method == http.MethodDelete:
+						r.SetPathValue("draftId", parts[1])
+						r.SetPathValue("attachmentId", parts[3])
+						w.deleteDraftAttachmentHandler(rw, r)
+					default:
+						http.NotFound(rw, r)
+					}
+					return
+				}
+				complaintID := parts[0]
+				r.SetPathValue("complaintId", complaintID)
+				if len(parts) < 2 {
+					http.NotFound(rw, r)
+					return
+				}
+				switch parts[1] {
+				case "sla":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.getComplaintSLAHandler(rw, r)
+						return
+					}
+				case "rfis":
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.createRFIHandler(rw, r)
+						return
+					}
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.listComplaintRFIsHandler(rw, r)
+						return
+					}
+				case "reclassifications":
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.triggerReclassificationHandler(rw, r)
+						return
+					}
+				case "predictions":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.listPredictionsHandler(rw, r)
+						return
+					}
+				case "classification-history":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.listClassificationHistoryHandler(rw, r)
+						return
+					}
+				case "classification-decisions":
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.decideClassificationHandler(rw, r)
+						return
+					}
+				case "original":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.getOriginalComplaintHandler(rw, r)
+						return
+					}
+				case "effective":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.getEffectiveComplaintHandler(rw, r)
+						return
+					}
+				case "timeline":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.getComplaintTimelineHandler(rw, r)
+						return
+					}
+				case "evidence":
+					if len(parts) == 3 && r.Method == http.MethodGet {
+						r.SetPathValue("evidenceId", parts[2])
+						w.getComplaintEvidenceHandler(rw, r)
+						return
+					}
+				case "verify":
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.verifyComplaintHandler(rw, r)
+						return
+					}
+				case "assignments":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.listAssignmentsHandler(rw, r)
+						return
+					}
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.assignOPDHandler(rw, r)
+						return
+					}
+					if len(parts) == 4 && parts[3] == "accept" && r.Method == http.MethodPost {
+						r.SetPathValue("assignmentId", parts[2])
+						w.acceptAssignmentHandler(rw, r)
+						return
+					}
+					if len(parts) == 4 && parts[3] == "return" && r.Method == http.MethodPost {
+						r.SetPathValue("assignmentId", parts[2])
+						w.returnAssignmentHandler(rw, r)
+						return
+					}
+				case "operator-assignment":
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.reassignOperatorHandler(rw, r)
+						return
+					}
+				case "resolution":
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.submitResolutionHandler(rw, r)
+						return
+					}
+					if len(parts) == 3 && parts[2] == "evidence" && r.Method == http.MethodPost {
+						w.uploadResolutionEvidenceHandler(rw, r)
+						return
+					}
+					if len(parts) == 3 && parts[2] == "verify" && r.Method == http.MethodPost {
+						w.verifyResolutionHandler(rw, r)
+						return
+					}
+				case "messages":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.listMessagesHandler(rw, r)
+						return
+					}
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.postMessageHandler(rw, r)
+						return
+					}
+					if len(parts) == 3 && parts[2] == "attachments" && r.Method == http.MethodPost {
+						w.uploadMessageAttachmentHandler(rw, r)
+						return
+					}
+					if len(parts) == 4 && parts[2] == "attachments" && r.Method == http.MethodGet {
+						r.SetPathValue("attachmentId", parts[3])
+						w.getMessageAttachmentHandler(rw, r)
+						return
+					}
+					if len(parts) == 3 && parts[2] == "receipts" && r.Method == http.MethodPost {
+						w.updateMessageReceiptHandler(rw, r)
+						return
+					}
+					if len(parts) == 4 && parts[3] == "redact" && r.Method == http.MethodPost {
+						r.SetPathValue("messageId", parts[2])
+						w.redactMessageHandler(rw, r)
+						return
+					}
+				case "ws":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						backend.complaintWSHandler(rw, r)
+						return
+					}
+				}
+				http.NotFound(rw, r)
+			})))
+
+			// RFI item-level routes (separate prefix, zero mux conflict)
+			registerV1("GET", "/rfis/{rfiId}", w.getRFIHandler)
+			registerV1("PUT", "/rfis/{rfiId}/response-draft", w.saveRFIResponseDraftHandler)
+			registerV1("POST", "/rfis/{rfiId}/attachments", w.uploadRFIAttachmentHandler)
+			registerV1("POST", "/rfis/{rfiId}/responses", w.submitRFIResponseHandler)
+			registerV1("POST", "/rfis/{rfiId}/review", w.reviewRFIHandler)
+			registerV1("POST", "/rfis/{rfiId}/cancel", w.cancelRFIHandler)
+			registerV1("GET", "/internal/complaints", w.listInternalQueueHandler)
+			registerV1("GET", "/conversations", w.listConversationsHandler)
 		}
 	}
 	return mux
@@ -139,10 +347,41 @@ func main() {
 		logger.Error("OIDC_TOKEN_URL is required")
 		os.Exit(1)
 	}
-	backend := &bff{verifier: v, redis: redisStore{client: redisClient}, issuer: v.issuer, tokenURL: tokenURL, secureCookie: secureCookie, httpClient: &http.Client{Timeout: 5 * time.Second}, inference: w.inference, workflow: w, apps: map[string]bffApp{"citizen": {clientID: "citizenWeb", origin: citizenOrigin}, "internal": {clientID: "internalWeb", origin: internalOrigin}}}
+	internalIssuer := envOr("OIDC_INTERNAL_ISSUER", v.issuer)
+	internalJWKSURL := envOr("OIDC_INTERNAL_JWKS_URL", v.jwksURL)
+	internalTokenURL := envOr("OIDC_INTERNAL_TOKEN_URL", tokenURL)
+	internalVerifier := verifier{
+		issuer:   internalIssuer,
+		jwksURL:  internalJWKSURL,
+		audience: v.audience,
+		client:   &http.Client{Timeout: 5 * time.Second},
+	}
+	backend := &bff{
+		verifier:     v,
+		redis:        redisStore{client: redisClient},
+		issuer:       v.issuer,
+		tokenURL:     tokenURL,
+		secureCookie: secureCookie,
+		httpClient:   &http.Client{Timeout: 5 * time.Second},
+		inference:    w.inference,
+		workflow:     w,
+		apps: map[string]bffApp{
+			"citizen": {clientID: "citizenWeb", origin: citizenOrigin},
+			"internal": {
+				clientID: "internalWeb",
+				origin:   internalOrigin,
+				issuer:   internalIssuer,
+				tokenURL: internalTokenURL,
+				verifier: &internalVerifier,
+			},
+		},
+	}
 	server := &http.Server{Addr: ":8080", Handler: newHandler(v, backend), ReadHeaderTimeout: 5 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if w.wsHub != nil {
+		w.wsHub.startSubscriber(ctx, logger)
+	}
 	go func() {
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

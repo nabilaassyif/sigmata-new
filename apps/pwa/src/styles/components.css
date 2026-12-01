@@ -23,7 +23,7 @@ body {
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
   text-align: left;
 }
 
@@ -1884,6 +1884,8 @@ body {
   justify-content: center;
   padding: 20px;
   z-index: 120;
+  animation: sigBackdropFadeIn 0.22s ease-out forwards;
+  will-change: opacity;
 }
 
 .sig-modal {
@@ -1892,8 +1894,45 @@ body {
   padding: 22px;
   max-width: 340px;
   width: 100%;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 18px 44px rgba(2, 34, 34, 0.22);
   text-align: left;
+  animation: sigModalPopIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes sigBackdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sigModalPopIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sigModalPopOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.93);
+  }
 }
 
 .sig-modal__title {
@@ -4979,14 +5018,22 @@ body {
     min-width: 0;
     position: sticky;
     top: 0;
+    align-self: start;
     height: 100vh;
     height: 100dvh;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     padding: 20px 14px;
     background: rgba(255, 255, 255, 0.88);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-right: 1px solid var(--border-light);
     border-left: 1px solid var(--border-light);
+  }
+
+  .sig-left-rail::-webkit-scrollbar {
+    display: none;
   }
 
   .sig-left-rail__top {
@@ -5247,6 +5294,11 @@ body {
     display: none;
   }
 
+  .sig-pwa-banner-wrap,
+  .sig-pwa-modal-backdrop {
+    display: none !important;
+  }
+
   .sig-compose-prompt {
     display: flex;
     align-items: center;
@@ -5339,10 +5391,22 @@ body {
     min-width: 0;
     position: sticky;
     top: 0;
-    max-height: 100vh;
-    max-height: 100dvh;
+    align-self: start;
+    height: 100vh;
+    height: 100dvh;
     overflow-y: auto;
-    padding: 14px 4px 24px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 16px 14px 20px;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-left: 1px solid var(--border-light);
+    border-right: 1px solid var(--border-light);
+  }
+
+  .sig-right-rail::-webkit-scrollbar {
+    display: none;
   }
 
   .sig-right-rail__search {
@@ -5950,7 +6014,8 @@ html.is-theme-transitioning .sig-parallax-landing {
   border-bottom-color: var(--border-light);
 }
 
-[data-theme='dark'] .sig-left-rail {
+[data-theme='dark'] .sig-left-rail,
+[data-theme='dark'] .sig-right-rail {
   background: rgba(11, 25, 30, 0.9);
   border-left-color: var(--border-light);
   border-right-color: var(--border-light);
@@ -7012,3 +7077,375 @@ html.is-theme-transitioning .sig-parallax-landing {
   }
 }
 
+/* Sad Mascot Empty State for "Ramai Dibicarakan" */
+.sig-mascot-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px 12px 12px;
+  gap: 8px;
+}
+
+.sig-mascot-empty--card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  padding: 24px 16px;
+}
+
+.sig-mascot-empty__img {
+  width: 124px;
+  height: auto;
+  object-fit: contain;
+  background: transparent;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.9)) drop-shadow(0 6px 14px rgba(6, 148, 148, 0.14));
+  animation: sigMascotFloat 3.4s ease-in-out infinite;
+  user-select: none;
+}
+
+[data-theme='dark'] .sig-mascot-empty__img {
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.72)) drop-shadow(0 0 18px rgba(255, 255, 255, 0.35));
+}
+
+.sig-mascot-empty__text {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+@keyframes sigMascotFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* Desktop Web Adaptations for Detail Page, Upvote Sheet & Modals */
+@media (min-width: 641px) {
+  .sig-modal {
+    max-width: 420px;
+  }
+
+  .sig-track-modal,
+  .sig-detail-modal {
+    max-width: 460px;
+  }
+
+  .sig-detail-page {
+    padding-bottom: 0;
+    min-height: 100dvh;
+    width: 100%;
+  }
+
+  .sig-detail-bottom-actions {
+    position: sticky;
+    bottom: 0;
+    left: auto;
+    right: auto;
+    max-width: none;
+    width: 100%;
+    margin-top: auto;
+  }
+
+  .sig-upvote-sheet-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .sig-upvote-sheet {
+    max-width: 480px;
+    max-height: 88vh;
+    border-radius: 24px;
+    padding: 22px 22px 24px;
+    box-shadow: 0 24px 60px rgba(2, 34, 34, 0.3);
+    animation: sigModalPopIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    will-change: transform, opacity;
+  }
+
+  .sig-upvote-sheet.is-closing {
+    animation: sigModalPopOut 0.24s ease-in forwards;
+  }
+}
+
+/* Dark Mode Overrides for DetailLaporanPage & UpvoteBottomSheet */
+[data-theme='dark'] .sig-detail-page {
+  background: #091519;
+}
+
+[data-theme='dark'] .sig-detail-header,
+[data-theme='dark'] .sig-detail-bottom-actions {
+  background: rgba(11, 25, 30, 0.92);
+  border-color: var(--border-light);
+}
+
+[data-theme='dark'] .sig-detail-header__btn:hover {
+  background: var(--teal-light);
+}
+
+[data-theme='dark'] .sig-detail-header__title,
+[data-theme='dark'] .sig-detail-category,
+[data-theme='dark'] .sig-detail-upvote-count,
+[data-theme='dark'] .sig-detail-timeline-title,
+[data-theme='dark'] .sig-detail-timeline-item-title,
+[data-theme='dark'] .sig-upvote-sheet__title,
+[data-theme='dark'] .sig-upvote-sheet__category-text,
+[data-theme='dark'] .sig-upvote-sheet__metric-num {
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] .sig-detail-desc,
+[data-theme='dark'] .sig-detail-location-text,
+[data-theme='dark'] .sig-detail-timeline-desc,
+[data-theme='dark'] .sig-detail-urgency-hint,
+[data-theme='dark'] .sig-upvote-sheet__subtitle,
+[data-theme='dark'] .sig-upvote-sheet__desc,
+[data-theme='dark'] .sig-upvote-sheet__progress-labels,
+[data-theme='dark'] .sig-upvote-sheet__metric-label {
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .sig-detail-meta-card,
+[data-theme='dark'] .sig-detail-upvote-wrap,
+[data-theme='dark'] .sig-detail-result-box {
+  background: #122830;
+  border-color: var(--border-default);
+}
+
+[data-theme='dark'] .sig-detail-card,
+[data-theme='dark'] .sig-detail-timeline-card,
+[data-theme='dark'] .sig-upvote-sheet__card {
+  background: #0e2026;
+  border-color: var(--border-light);
+}
+
+[data-theme='dark'] .sig-detail-thumbnail,
+[data-theme='dark'] .sig-upvote-sheet__media-box {
+  background: #122830;
+  border-color: var(--border-default);
+}
+
+[data-theme='dark'] .sig-detail-checkerboard,
+[data-theme='dark'] .sig-upvote-sheet__checkerboard {
+  background-image:
+    linear-gradient(45deg, #17343d 25%, transparent 25%),
+    linear-gradient(-45deg, #17343d 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #17343d 75%),
+    linear-gradient(-45deg, transparent 75%, #17343d 75%);
+}
+
+[data-theme='dark'] .sig-detail-officer-box {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(6, 95, 70, 0.22) 100%);
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+[data-theme='dark'] .sig-detail-officer-text {
+  color: #a7f3d0;
+}
+
+[data-theme='dark'] .sig-detail-upload-box {
+  background: rgba(20, 184, 166, 0.1);
+  border-color: var(--teal-normal);
+}
+
+[data-theme='dark'] .sig-detail-progress-track,
+[data-theme='dark'] .sig-detail-timeline-line,
+[data-theme='dark'] .sig-upvote-sheet__progress-track,
+[data-theme='dark'] .sig-upvote-sheet__dot {
+  background: #1f3d47;
+}
+
+[data-theme='dark'] .sig-upvote-sheet {
+  background: linear-gradient(180deg, #0d2b31 0%, #0b2026 30%, #09171c 100%);
+  border: 1px solid var(--border-light);
+}
+
+[data-theme='dark'] .sig-upvote-sheet__btn-skip {
+  background: #11262c;
+  border-color: #244852;
+  color: #5eead4;
+}
+
+[data-theme='dark'] .sig-upvote-sheet__btn-skip:hover {
+  background: #17343c;
+}
+
+[data-theme='dark'] .sig-upvote-sheet__dot.is-active {
+  background: var(--teal-normal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sig-modal-backdrop,
+  .sig-modal,
+  .sig-upvote-sheet-backdrop,
+  .sig-upvote-sheet,
+  .sig-mascot-empty__img {
+    animation: none !important;
+  }
+
+  .sig-profile-accordion__body,
+  .sig-profile-accordion__inner,
+  .sig-profile-accordion__chevron {
+    transition: none !important;
+  }
+}
+
+/* Animated Collapsible Profile Sections */
+.sig-profile-card.sig-profile-accordion {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.sig-profile-accordion__trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.18s ease;
+}
+
+.sig-profile-accordion__trigger:hover {
+  background: rgba(6, 148, 148, 0.05);
+}
+
+[data-theme='dark'] .sig-profile-accordion__trigger:hover {
+  background: rgba(20, 184, 166, 0.08);
+}
+
+.sig-profile-accordion__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sig-profile-accordion__summary {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sig-profile-accordion__chevron {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--teal-normal);
+  background: var(--teal-light);
+  flex-shrink: 0;
+  transform: rotate(0deg);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+
+.sig-profile-accordion__chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.sig-profile-accordion__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sig-profile-accordion__body.is-open {
+  grid-template-rows: 1fr;
+}
+
+.sig-profile-accordion__inner {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 0 16px;
+  opacity: 0;
+  transform: translateY(-4px);
+  border-top: 1px solid transparent;
+  transition:
+    opacity 0.24s ease,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease;
+}
+
+.sig-profile-accordion__body.is-open > .sig-profile-accordion__inner {
+  padding: 12px 16px 16px;
+  opacity: 1;
+  transform: translateY(0);
+  border-top-color: var(--border-light);
+}
+
+/* Complaint Public Visibility Toggle */
+.sig-visibility-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-default);
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+}
+
+.sig-visibility-toggle.is-checked {
+  border-color: var(--teal-normal);
+  background: #f2fbfb;
+}
+
+.sig-visibility-toggle.is-locked {
+  cursor: not-allowed;
+  opacity: 0.85;
+  background: #f8fafc;
+  border-style: dashed;
+}
+
+.sig-visibility-toggle__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sig-visibility-toggle__copy strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sig-visibility-toggle__copy small {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+[data-theme='dark'] .sig-visibility-toggle {
+  background: #0e2026;
+  border-color: var(--border-default);
+}
+
+[data-theme='dark'] .sig-visibility-toggle.is-checked {
+  background: rgba(20, 184, 166, 0.12);
+  border-color: var(--teal-normal);
+}
+
+[data-theme='dark'] .sig-visibility-toggle.is-locked {
+  background: #0b181d;
+  border-color: var(--border-light);
+}

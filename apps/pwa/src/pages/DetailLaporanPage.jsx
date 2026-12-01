@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftIcon,
   ShareIcon,
@@ -7,210 +7,596 @@ import {
   UploadTrayIcon,
   CloseIcon,
 } from '../components/icons/Icons';
+import { ThemeToggleButton } from '../components/common/ThemeToggleButton';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { UpvoteBottomSheet } from '../components/common/UpvoteBottomSheet';
-import { api } from '../api';
+import { ComplaintChatPanel } from '../components/messaging/ComplaintChatPanel';
+import { api, buildTrackingSteps, formatDeadlineCountdown, formatSlaCountdown, getPriorityMeta, statusLabel } from '../api';
+
+const RFI_STATUS_LABEL = {
+  open: 'Menunggu Jawaban Anda',
+  follow_up_required: 'Perlu Klarifikasi Lanjutan',
+  responded: 'Menunggu Tinjauan Petugas',
+  under_review: 'Sedang Ditinjau Petugas',
+  accepted: 'Diterima sebagai Konteks Efektif',
+  rejected: 'Ditolak Petugas',
+  expired: 'Kedaluwarsa',
+  cancelled: 'Dibatalkan',
+};
+
+const AUDIT_EVENT_LABEL = {
+  complaint_submitted: 'Laporan Resmi Dikirim',
+  complaint_approved: 'Laporan Lolos Verifikasi',
+  complaint_rejected: 'Laporan Ditolak',
+  rfi_issued: 'Petugas Meminta Informasi Tambahan (RFI)',
+  rfi_responded: 'Warga Mengirim Jawaban RFI',
+  rfi_reviewed: 'Petugas Meninjau Jawaban RFI',
+  rfi_cancelled: 'RFI Dibatalkan',
+  classification_decided: 'Klasifikasi Resmi Ditetapkan',
+  opd_assigned: 'Disposisi Diteruskan ke OPD',
+  assignment_accepted: 'OPD Menerima Penugasan',
+  assignment_returned: 'OPD Mengembalikan Disposisi ke Operator',
+  resolution_submitted: 'OPD Mengirim Bukti Penyelesaian',
+  resolution_approve: 'Penyelesaian Diverifikasi Selesai',
+  resolution_close: 'Laporan Ditutup Resmi',
+  resolution_request_revision: 'Petugas Meminta Perbaikan Penyelesaian',
+};
 
 export function DetailLaporanPage({ report, onBack, onShowToast }) {
   const [isViewerOpen, setIsViewerOpen] = useState(false);
-  const [showUpdateModal, setShowUpdateModal] = useState(false);
-  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [viewerImages, setViewerImages] = useState(() => (report?.image ? [report.image] : ['placeholder']));
   const [isUpvoteSheetOpen, setIsUpvoteSheetOpen] = useState(false);
   const [showConfirmUpvoteModal, setShowConfirmUpvoteModal] = useState(false);
-  const [hasUpvoted, setHasUpvoted] = useState(Boolean(report?.viewerUpvoted));
-  const [currentUpvotes, setCurrentUpvotes] = useState(
-    report?.numericUpvotes || report?.initialUpvotes || report?.upvoteCount || (typeof report?.upvotes === 'number' ? report.upvotes : 852)
+
+  const [liveSla, setLiveSla] = useState(report?.slaSummary || null);
+  const [originalData, setOriginalData] = useState(null);
+  const [effectiveData, setEffectiveData] = useState(null);
+  const [rfis, setRfis] = useState([]);
+  const [timeline, setTimeline] = useState([]);
+  const [lifecycleLoading, setLifecycleLoading] = useState(true);
+  const [lifecycleError, setLifecycleError] = useState('');
+  const [viewMode, setViewMode] = useState('effective'); // effective | original
+  const [activeTab, setActiveTab] = useState('chat'); // chat | detail
+  const [rfiReferencedMessageIds, setRfiReferencedMessageIds] = useState([]);
+
+  // RFI Response Modal State
+  const [activeRfi, setActiveRfi] = useState(null);
+  const [rfiDraftValues, setRfiDraftValues] = useState({});
+  const [rfiSummaryNote, setRfiSummaryNote] = useState('');
+  const [rfiDraftStatus, setRfiDraftStatus] = useState('idle');
+  const [rfiSubmitting, setRfiSubmitting] = useState(false);
+  const [rfiUploadingField, setRfiUploadingField] = useState('');
+  const [rfiConfirmSubmit, setRfiConfirmSubmit] = useState(false);
+
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [upvotesCount, setUpvotesCount] = useState(
+    () => report?.numericUpvotes ?? (parseInt((report?.upvotes || '1').replace(/\D/g, ''), 10) || 1)
+  );
+  const [viewerUpvoted, setViewerUpvoted] = useState(() => Boolean(report?.viewerUpvoted));
+  const [priorityScore, setPriorityScore] = useState(() => report?.priorityScore ?? 1);
+  const rfiDirtyRef = useRef(false);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const loadLifecycleDetails = useCallback(async () => {
+    if (!report?.id) return;
+    setLifecycleLoading(true);
+    setLifecycleError('');
+    try {
+      const [slaRes, origRes, effRes, rfiRes, tlRes] = await Promise.allSettled([
+        api.getComplaintSLA ? api.getComplaintSLA(report.id) : Promise.resolve(null),
+        api.getComplaintOriginal ? api.getComplaintOriginal(report.id) : Promise.resolve(null),
+        api.getComplaintEffective ? api.getComplaintEffective(report.id) : Promise.resolve(null),
+        api.listComplaintRfis ? api.listComplaintRfis(report.id) : Promise.resolve([]),
+        api.getComplaintTimeline ? api.getComplaintTimeline(report.id) : Promise.resolve([]),
+      ]);
+      if (slaRes.status === 'fulfilled' && slaRes.value) setLiveSla(slaRes.value);
+      if (origRes.status === 'fulfilled' && origRes.value) setOriginalData(origRes.value);
+      if (effRes.status === 'fulfilled' && effRes.value) setEffectiveData(effRes.value);
+      if (rfiRes.status === 'fulfilled' && Array.isArray(rfiRes.value)) setRfis(rfiRes.value);
+      if (tlRes.status === 'fulfilled' && Array.isArray(tlRes.value)) setTimeline(tlRes.value);
+
+      if (origRes.status === 'rejected' && origRes.reason?.status === 403) {
+        setLifecycleError('Anda tidak memiliki izin untuk melihat detail lengkap laporan ini.');
+      }
+    } catch {
+      setLifecycleError('Gagal memuat detail siklus laporan. Menampilkan data terakhir.');
+    } finally {
+      setLifecycleLoading(false);
+    }
+  }, [report?.id]);
+
+  useEffect(() => {
+    void loadLifecycleDetails();
+  }, [loadLifecycleDetails]);
+
+  const activeSla = liveSla || report?.slaSummary || null;
+  const slaInfo = formatSlaCountdown(report?.slaDueAt || null, report?.status || 'Dalam Proses', nowMs, activeSla);
+  const corroborationCount = report?.corroborationCount ?? 0;
+  const priorityInfo = getPriorityMeta(priorityScore, upvotesCount, corroborationCount);
+  const effectiveStage = effectiveData?.workflowStage || report?.workflowStage || 'pending_verification';
+  const targetUpvotes = 1000;
+  const progressPercent = Math.min(100, Math.round((upvotesCount / targetUpvotes) * 100));
+
+  const trackingSteps = buildTrackingSteps({
+    rawStatus: report?.rawStatus,
+    status: statusLabel(report?.rawStatus, effectiveStage),
+    category: report?.category,
+    agency: report?.agency || activeSla?.responsibleAgency,
+    district: effectiveData?.effectiveDistrict || report?.district,
+    slaSummary: activeSla,
+  });
+
+  const openActionableRfi = rfis.find((r) => r.status === 'open' || r.status === 'follow_up_required');
+  const pendingReviewRfi = rfis.find((r) => r.status === 'responded' || r.status === 'under_review');
+
+  const openRfiResponseModal = (rfi) => {
+    setActiveRfi(rfi);
+    setRfiConfirmSubmit(false);
+    setRfiDraftStatus(rfi.responseDraft ? 'saved' : 'idle');
+    setRfiSummaryNote(rfi.responseDraft?.summaryNote || '');
+    const initialMap = {};
+    for (const item of rfi.responseDraft?.items || []) {
+      initialMap[item.fieldKey] = item;
+    }
+    setRfiDraftValues(initialMap);
+    rfiDirtyRef.current = false;
+  };
+
+  // Build strict requested-fields payload (prevents sending any unrequested fields)
+  const buildRfiItemsPayload = useCallback(
+    (rfi, mapValues) => {
+      if (!rfi?.items) return [];
+      const out = [];
+      for (const reqItem of rfi.items) {
+        const entry = mapValues[reqItem.fieldKey];
+        if (!entry) continue;
+        const clean = { fieldKey: reqItem.fieldKey };
+        if (entry.textValue != null && String(entry.textValue).trim() !== '') {
+          clean.textValue = String(entry.textValue);
+        }
+        if (entry.proposedDistrict) clean.proposedDistrict = entry.proposedDistrict;
+        if (entry.proposedCity) clean.proposedCity = entry.proposedCity;
+        if (entry.proposedLatitude != null && entry.proposedLongitude != null) {
+          clean.proposedLatitude = Number(entry.proposedLatitude);
+          clean.proposedLongitude = Number(entry.proposedLongitude);
+        }
+        if (entry.evidenceId) clean.evidenceId = entry.evidenceId;
+        out.push(clean);
+      }
+      return out;
+    },
+    []
   );
 
-  // Update Data form state
-  const [updateNote, setUpdateNote] = useState('');
-  const [updatePhotoPreview, setUpdatePhotoPreview] = useState(null);
-
-  // Feedback form state
-  const [rating, setRating] = useState(5);
-  const [feedbackNote, setFeedbackNote] = useState('');
-
-  // Timeline entries
-  const [timelineUpdates, setTimelineUpdates] = useState([
-    {
-      id: 'step-1',
-      title: 'Laporan Diterima',
-      time: report?.date ? `${report.date}, 09:00 WIB` : '22 Nov 2026, 09:00 WIB',
-      desc: 'Laporan warga berhasil dicatat dan masuk ke sistem Sigmata.',
-      status: 'done',
-    },
-    {
-      id: 'step-2',
-      title: 'Verifikasi Data',
-      time: report?.date ? `${report.date}, 11:30 WIB` : '22 Nov 2026, 11:30 WIB',
-      desc: 'Admin dan sistem memvalidasi koordinat lokasi serta tingkat urgensi.',
-      status: 'done',
-    },
-    {
-      id: 'step-3',
-      title: 'Dalam Penanganan',
-      time: report?.date ? `${report.date}, 14:15 WIB` : '22 Nov 2026, 14:15 WIB',
-      desc: 'Diteruskan ke dinas terkait. Petugas teknis sedang menangani di lapangan.',
-      status: report?.status === 'Selesai' ? 'done' : 'in_progress',
-    },
-    {
-      id: 'step-4',
-      title: 'Selesai & Verifikasi Warga',
-      time: report?.status === 'Selesai' ? '23 Nov 2026, 17:00 WIB' : 'Estimasi: 1-2 hari kerja',
-      desc: report?.status === 'Selesai'
-        ? 'Perbaikan telah diselesaikan oleh petugas. Silakan beri verifikasi ulasan.'
-        : 'Menunggu konfirmasi perbaikan dari tim teknis.',
-      status: report?.status === 'Selesai' ? 'done' : 'pending',
-    },
-  ]);
-
-  const reportId = report?.id ? `ID-${String(report.id).padStart(8, '0')}` : 'ID-37482930';
-  const category = report?.category || '[Kategori/Kata Kunci]';
-  const locationText = report?.district && report?.city
-    ? `${report.district}, ${report.city}`
-    : report?.location || 'Kota Tangerang';
-  const description = report?.description || 'Lorem ipsum dolor sit amet consectetur. Ideu iaculis ultricies eget imperdiet. Id nunc odio ornare dolor.';
-  const targetUpvotes = 1000;
-  const progressPercent = Math.min(100, Math.round((currentUpvotes / targetUpvotes) * 100));
-
-  const handleConfirmUpvote = async () => {
-    setShowConfirmUpvoteModal(false);
-    if (!hasUpvoted) {
-      setHasUpvoted(true);
-      setCurrentUpvotes((prev) => prev + 1);
+  // Debounced autosave for RFI response draft
+  useEffect(() => {
+    if (!activeRfi || !rfiDirtyRef.current || !api.saveRfiResponseDraft) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setRfiDraftStatus('offline');
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setRfiDraftStatus('saving');
       try {
-        if (report?.id) {
-          await api.toggleUpvote(report.id);
-        }
+        await api.saveRfiResponseDraft(activeRfi.rfiId, {
+          summaryNote: rfiSummaryNote,
+          items: buildRfiItemsPayload(activeRfi, rfiDraftValues),
+          attachmentEvidenceIds: Object.values(rfiDraftValues)
+            .map((v) => v?.evidenceId)
+            .filter(Boolean),
+        });
+        setRfiDraftStatus('saved');
+        rfiDirtyRef.current = false;
       } catch {
-        // fallback
+        setRfiDraftStatus('error');
       }
-      onShowToast?.('Upvote berhasil diberikan!');
-    } else {
-      onShowToast?.('Anda sudah memberikan upvote.');
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [activeRfi, rfiSummaryNote, rfiDraftValues, buildRfiItemsPayload]);
+
+  const updateRfiField = (fieldKey, patch) => {
+    rfiDirtyRef.current = true;
+    setRfiDraftValues((prev) => ({
+      ...prev,
+      [fieldKey]: { ...(prev[fieldKey] || { fieldKey }), ...patch },
+    }));
+  };
+
+  const handleRfiEvidenceUpload = async (fieldKey, file) => {
+    if (!file || !activeRfi) return;
+    setRfiUploadingField(fieldKey);
+    try {
+      const ev = await api.uploadRfiAttachment(activeRfi.rfiId, file);
+      updateRfiField(fieldKey, { evidenceId: ev.evidenceId, fileName: ev.fileName || file.name });
+      onShowToast?.('Lampiran RFI berhasil diunggah ke draf respons.');
+    } catch (err) {
+      alert(err?.message || 'Gagal mengunggah bukti tambahan.');
+    } finally {
+      setRfiUploadingField('');
+    }
+  };
+
+  const handleSubmitRfiResponse = async () => {
+    if (!activeRfi || rfiSubmitting) return;
+    setRfiSubmitting(true);
+    try {
+      await api.submitRfiResponse(activeRfi.rfiId, {
+        summaryNote: rfiSummaryNote.trim(),
+        items: buildRfiItemsPayload(activeRfi, rfiDraftValues),
+        referencedMessageIds: rfiReferencedMessageIds,
+      });
+      setActiveRfi(null);
+      setRfiConfirmSubmit(false);
+      setRfiReferencedMessageIds([]);
+      onShowToast?.('Jawaban RFI resmi berhasil dikirim & dikunci.');
+      await loadLifecycleDetails();
+    } catch (err) {
+      alert(err?.message || 'Gagal mengirim jawaban RFI. Pastikan semua kolom wajib terisi.');
+    } finally {
+      setRfiSubmitting(false);
     }
   };
 
   const handleShare = () => {
+    const shareTitle = `Laporan Sigmata #${effectiveData?.officialNumber || report?.id}`;
     if (navigator.share) {
-      navigator.share({
-        title: `Detail Laporan Sigmata #${reportId}`,
-        text: `${category} - ${locationText}: ${description}`,
-        url: window.location.href,
-      }).catch(() => {});
+      navigator.share({ title: shareTitle, text: report?.description, url: window.location.href }).catch(() => {});
     } else {
       navigator.clipboard?.writeText(window.location.href);
       onShowToast?.('Tautan laporan berhasil disalin!');
     }
   };
 
-  const handlePhotoSelect = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setUpdatePhotoPreview(url);
+  const handleSheetUpvote = async (targetId) => {
+    try {
+      const res = await api.toggleUpvote(targetId || report?.id);
+      if (targetId === report?.id || !targetId) {
+        if (typeof res?.upvoted === 'boolean') setViewerUpvoted(res.upvoted);
+        if (typeof res?.upvoteCount === 'number') setUpvotesCount(res.upvoteCount);
+        if (typeof res?.priorityScore === 'number') setPriorityScore(res.priorityScore);
+      }
+      onShowToast?.(res?.upvoted === false ? 'Upvote dibatalkan.' : 'Upvote berhasil diberikan!');
+    } catch {
+      const next = !viewerUpvoted;
+      setViewerUpvoted(next);
+      setUpvotesCount((prev) => Math.max(0, prev + (next ? 1 : -1)));
+      onShowToast?.('Upvote berhasil diberikan!');
     }
   };
 
-  const handleSubmitUpdate = (e) => {
-    e.preventDefault();
-    if (!updateNote.trim() && !updatePhotoPreview) {
-      alert('Mohon masukkan keterangan atau foto bukti.');
-      return;
-    }
+  const officialNumber = effectiveData?.officialNumber || originalData?.officialNumber || report?.officialNumber || `ID-${String(report?.id || '').slice(0, 10)}`;
+  const contextVersion = effectiveData?.contextVersion || report?.effectiveContextVersion || 1;
+  const acceptedAmendments = effectiveData?.acceptedAmendments || [];
 
-    const newStep = {
-      id: `update-${Date.now()}`,
-      title: 'Update Data Warga',
-      time: 'Baru saja',
-      desc: updateNote || 'Warga melampirkan foto perkembangan terbaru di lokasi.',
-      status: 'done',
-      isUserUpdate: true,
-      photo: updatePhotoPreview,
-    };
+  const displayTitle =
+    viewMode === 'original'
+      ? originalData?.title || report?.title || ''
+      : effectiveData?.effectiveTitle || report?.title || '';
+  const displayDesc =
+    viewMode === 'original'
+      ? originalData?.description || report?.description || ''
+      : effectiveData?.effectiveDescription || report?.description || '';
+  const displayDistrict =
+    viewMode === 'original'
+      ? originalData?.district || report?.district || ''
+      : effectiveData?.effectiveDistrict || report?.district || '';
+  const displayCity =
+    viewMode === 'original'
+      ? originalData?.city || report?.city || ''
+      : effectiveData?.effectiveCity || report?.city || '';
+  const displayLocation = [displayDistrict, displayCity].filter(Boolean).join(', ') || report?.location || 'Kota Tangerang';
 
-    setTimelineUpdates((prev) => [newStep, ...prev]);
-    setShowUpdateModal(false);
-    setUpdateNote('');
-    setUpdatePhotoPreview(null);
-    onShowToast?.('Update data laporan berhasil dikirimkan!');
-  };
-
-  const handleSubmitFeedback = (e) => {
-    e.preventDefault();
-    setShowFeedbackModal(false);
-    onShowToast?.(`Terima kasih! Verifikasi ${rating} bintang berhasil disimpan.`);
-  };
+  const mergedTimeline = timeline.length
+    ? timeline.map((ev) => ({
+        id: `audit-${ev.id}`,
+        title: AUDIT_EVENT_LABEL[ev.eventType] || ev.eventType,
+        time: new Date(ev.createdAt).toLocaleString('id-ID'),
+        desc: `Dicatat oleh peran: ${ev.actorRole || 'sistem'}`,
+        status: 'done',
+      }))
+    : (activeSla?.events?.length ? activeSla.events : report?.events || []).map((ev, idx) => ({
+        id: `ev-${idx}`,
+        title: ev.eventType || 'Pembaruan Status',
+        time: ev.occurredAt || ev.createdAt ? new Date(ev.occurredAt || ev.createdAt).toLocaleString('id-ID') : '',
+        desc: ev.legalBasis ? `${ev.legalBasis} • Aktor: ${ev.actor || 'sistem'}` : `Dicatat oleh ${ev.actor || 'sistem'}`,
+        status: 'done',
+      }));
 
   return (
     <div className="sig-detail-page">
-      {/* Top Sticky Bar */}
       <header className="sig-detail-header">
-        <button
-          type="button"
-          className="sig-detail-header__btn"
-          onClick={onBack}
-          aria-label="Kembali"
-        >
-          <ArrowLeftIcon size={20} color="#069494" />
+        <button type="button" className="sig-detail-header__btn" onClick={onBack} aria-label="Kembali">
+          <ArrowLeftIcon size={20} color="var(--teal-normal)" />
         </button>
-        <h1 className="sig-detail-header__title">Detail Post</h1>
-        <button
-          type="button"
-          className="sig-detail-header__btn"
-          onClick={handleShare}
-          aria-label="Bagikan"
-        >
-          <ShareIcon size={18} color="#069494" />
-        </button>
+        <h1 className="sig-detail-header__title">Detail Laporan</h1>
+        <div className="sig-navbar__actions">
+          <ThemeToggleButton variant="icon" />
+          <button type="button" className="sig-detail-header__btn" onClick={handleShare} aria-label="Bagikan">
+            <ShareIcon size={18} color="var(--teal-normal)" />
+          </button>
+        </div>
       </header>
 
       <main className="sig-detail-content">
-        {/* Laporan ID & Date Banner */}
+        {lifecycleError && (
+          <div style={{ padding: 12, borderRadius: 12, background: '#fee2e2', color: '#991b1b', fontSize: 12.5, marginBottom: 12 }}>
+            {lifecycleError}
+          </div>
+        )}
+
+        {/* Active RFI Alert Banner */}
+        {openActionableRfi && (
+          <section
+            style={{
+              padding: 14,
+              borderRadius: 14,
+              background: 'rgba(245, 158, 11, 0.14)',
+              border: '1.5px solid #d97706',
+              marginBottom: 12,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <strong style={{ fontSize: 13.5, color: '#b45309' }}>
+                Permintaan Informasi Tambahan (RFI #{openActionableRfi.sequenceNumber})
+              </strong>
+              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: '#fef3c7', color: '#92400e' }}>
+                {RFI_STATUS_LABEL[openActionableRfi.status]}
+              </span>
+            </div>
+            <p style={{ fontSize: 12.5, margin: '6px 0', color: 'var(--text-primary)' }}>
+              <strong>Diminta oleh:</strong> {openActionableRfi.requestedByAgency || 'Petugas Verifikator'} — {openActionableRfi.reason}
+            </p>
+            {openActionableRfi.citizenInstructions && (
+              <p style={{ fontSize: 12, margin: '4px 0', color: 'var(--text-secondary)' }}>
+                Instruksi: {openActionableRfi.citizenInstructions}
+              </p>
+            )}
+            {openActionableRfi.dueAt && (
+              <p style={{ fontSize: 11.5, fontWeight: 700, color: '#b45309', margin: '4px 0 8px' }}>
+                Batas respon: {formatDeadlineCountdown(openActionableRfi.dueAt, 'active', nowMs).text} (
+                {new Date(openActionableRfi.dueAt).toLocaleString('id-ID')})
+              </p>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+              {(openActionableRfi.items || []).map((it) => (
+                <span
+                  key={it.itemId}
+                  style={{
+                    fontSize: 11,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    border: '1px solid rgba(217,119,6,0.4)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {it.label} {it.required ? '*' : ''}
+                </span>
+              ))}
+            </div>
+            {openActionableRfi.dueAt && new Date(openActionableRfi.dueAt).getTime() < nowMs ? (
+              <div style={{ fontSize: 12, color: '#dc2626', fontWeight: 700 }}>
+                Batas waktu RFI telah berakhir.
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="sig-button sig-button--primary sig-button--md sig-button--full"
+                onClick={() => openRfiResponseModal(openActionableRfi)}
+              >
+                Lengkapi &amp; Kirim Jawaban RFI
+              </button>
+            )}
+          </section>
+        )}
+
+        {!openActionableRfi && pendingReviewRfi && (
+          <section
+            style={{
+              padding: 12,
+              borderRadius: 12,
+              background: 'rgba(13, 148, 136, 0.08)',
+              border: '1px solid var(--teal-normal)',
+              marginBottom: 12,
+              fontSize: 12.5,
+            }}
+          >
+            <strong>Jawaban RFI #{pendingReviewRfi.sequenceNumber} Sedang Ditinjau</strong>
+            <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)' }}>
+              Jawaban Anda telah dikunci dan menunggu tinjauan petugas sebelum memperbarui konteks efektif laporan.
+            </p>
+          </section>
+        )}
+
+        {/* Official Number & Context Version Banner */}
         <div className="sig-detail-meta-card">
           <div className="sig-detail-meta-row">
-            <span className="sig-detail-id-label">Laporan ID:</span>
-            <span className="sig-detail-id-val">#{reportId}</span>
+            <span className="sig-detail-id-label">Nomor Resmi:</span>
+            <span className="sig-detail-id-val">{officialNumber}</span>
           </div>
           <span className="sig-detail-date">
-            Dibuat pada: {report?.timestamp || report?.date || '22 Nov 2026, 14:30 WIB'}
+            Dikirim: {report?.date || '-'} • Konteks Efektif v{contextVersion}
           </span>
         </div>
 
-        {/* Complaint Summary Card */}
+        <div
+          style={{
+            display: 'flex',
+            gap: 6,
+            padding: 4,
+            borderRadius: 12,
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--border-default)',
+            marginBottom: 12,
+          }}
+        >
+          <button
+            type="button"
+            className={`sig-mode-btn ${activeTab === 'chat' ? 'is-active' : ''}`}
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              padding: '8px 12px',
+              borderRadius: 9,
+              border: 'none',
+              cursor: 'pointer',
+              background: activeTab === 'chat' ? 'var(--teal-normal)' : 'transparent',
+              color: activeTab === 'chat' ? '#ffffff' : 'var(--text-secondary)',
+              fontWeight: activeTab === 'chat' ? 700 : 600,
+              fontSize: 13,
+            }}
+            onClick={() => setActiveTab('chat')}
+          >
+            Pesan &amp; RFI {openActionableRfi ? '• Aktif' : ''}
+          </button>
+          <button
+            type="button"
+            className={`sig-mode-btn ${activeTab === 'detail' ? 'is-active' : ''}`}
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              padding: '8px 12px',
+              borderRadius: 9,
+              border: 'none',
+              cursor: 'pointer',
+              background: activeTab === 'detail' ? 'var(--teal-normal)' : 'transparent',
+              color: activeTab === 'detail' ? '#ffffff' : 'var(--text-secondary)',
+              fontWeight: activeTab === 'detail' ? 700 : 600,
+              fontSize: 13,
+            }}
+            onClick={() => setActiveTab('detail')}
+          >
+            Detail &amp; SLA
+          </button>
+        </div>
+
+        {activeTab === 'chat' ? (
+          <ComplaintChatPanel
+            complaintId={report?.id}
+            officialNumber={officialNumber}
+            stageLabel={statusLabel(report?.rawStatus, effectiveStage)}
+            assignedAgency={effectiveData?.assignedAgency || report?.agency || activeSla?.responsibleAgency}
+            rfis={rfis}
+            onOpenFormalRfi={(rfiObj) =>
+              openRfiResponseModal(
+                rfis.find((r) => r.rfiId === rfiObj?.rfiId) || openActionableRfi || rfiObj
+              )
+            }
+            onSelectRfiReferences={(msgId) =>
+              setRfiReferencedMessageIds((prev) =>
+                prev.includes(msgId) ? prev.filter((x) => x !== msgId) : [...prev, msgId]
+              )
+            }
+            selectedReferenceIds={rfiReferencedMessageIds}
+            onLifecycleSignal={loadLifecycleDetails}
+            onShowToast={onShowToast}
+          />
+        ) : (
+          <>
+        {/* Read-only Original vs Effective Switcher */}
         <section className="sig-detail-card">
-          <div className="sig-detail-card__top">
-            <span className="sig-detail-category">[{category}]</span>
-            <span className="sig-detail-urgency-badge">Penting</span>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`sig-mode-btn ${viewMode === 'effective' ? 'is-active' : ''}`}
+              onClick={() => setViewMode('effective')}
+            >
+              Konteks Efektif (v{contextVersion})
+            </button>
+            <button
+              type="button"
+              className={`sig-mode-btn ${viewMode === 'original' ? 'is-active' : ''}`}
+              onClick={() => setViewMode('original')}
+            >
+              Pengajuan Asli (Terkunci Permanen)
+            </button>
           </div>
 
-          <div className="sig-detail-location-row">
-            <LocationPinIconSolid size={15} color="#069494" />
-            <span className="sig-detail-location-text">{locationText}</span>
-            <span className="sig-detail-status-pill">
-              • {report?.status || 'Dalam Penanganan'}
+          <div className="sig-detail-card__top">
+            <span className="sig-detail-category">[{report?.category || 'MENUNGGU VERIFIKASI'}]</span>
+            <span className={`sig-priority-pill sig-priority-pill--${priorityInfo.level}`}>
+              {priorityInfo.label}
             </span>
           </div>
 
-          <p className="sig-detail-desc">{description}</p>
+          <div className="sig-detail-location-row">
+            <LocationPinIconSolid size={15} color="var(--teal-normal)" />
+            <span className="sig-detail-location-text">{displayLocation}</span>
+            <span className="sig-detail-status-pill">• {statusLabel(report?.rawStatus, effectiveStage)}</span>
+            <span className={`sig-sla-pill sig-sla-pill--${slaInfo.tone}`}>SLA: {slaInfo.text}</span>
+          </div>
+
+          {displayTitle && <h2 style={{ fontSize: 15, fontWeight: 700, margin: '8px 0 4px' }}>{displayTitle}</h2>}
+          <p className="sig-detail-desc">{displayDesc}</p>
+
+          {viewMode === 'original' && (
+            <p style={{ fontSize: 11.5, color: 'var(--text-secondary)', fontStyle: 'italic', marginTop: 4 }}>
+              Arsip pengajuan asli tidak dapat diubah oleh siapa pun setelah pengiriman resmi.
+            </p>
+          )}
+
+          {viewMode === 'effective' && acceptedAmendments.length > 0 && (
+            <div style={{ marginTop: 10, padding: 10, borderRadius: 10, background: 'var(--bg-subtle)', border: '1px solid var(--border-default)', color: 'var(--text-primary)' }}>
+              <strong style={{ fontSize: 12 }}>Informasi Tambahan Terverifikasi ({acceptedAmendments.length}):</strong>
+              <ul style={{ margin: '6px 0 0 16px', padding: 0, fontSize: 12, color: 'var(--text-secondary)' }}>
+                {acceptedAmendments.map((am) => (
+                  <li key={am.amendmentId} style={{ marginBottom: 4 }}>
+                    <strong>{am.fieldKey}:</strong>{' '}
+                    {am.textValue || [am.proposedDistrict, am.proposedCity].filter(Boolean).join(', ') || 'Lampiran bukti diterima'}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* Media Thumbnail */}
           <div
             className="sig-detail-thumbnail"
-            onClick={() => setIsViewerOpen(true)}
+            onClick={() => {
+              setViewerImages(report?.image ? [report.image] : ['placeholder']);
+              setIsViewerOpen(true);
+            }}
             role="button"
             tabIndex={0}
-            title="Lihat foto lampiran"
+            title="Lihat foto lampiran asli"
           >
-            {report?.image ? (
-              <img src={report.image} alt="Foto laporan" />
-            ) : (
-              <div className="sig-detail-checkerboard" />
-            )}
-            <span className="sig-detail-thumbnail__hint">Ketuk untuk memperbesar foto</span>
+            {report?.image ? <img src={report.image} alt="Foto bukti asli" /> : <div className="sig-detail-checkerboard" />}
+            <span className="sig-detail-thumbnail__hint">Ketuk untuk memperbesar foto asli</span>
           </div>
 
-          {/* Upvote Urgency Target Meter */}
+          {/* Evidence Gallery from RFI / Resolution */}
+          {effectiveData?.evidence?.length > 1 && (
+            <div style={{ marginTop: 10 }}>
+              <strong style={{ fontSize: 12 }}>Lampiran Tambahan Terverifikasi:</strong>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                {effectiveData.evidence
+                  .filter((ev) => !ev.isOriginal)
+                  .map((ev) => (
+                    <a
+                      key={ev.evidenceId}
+                      href={api.evidenceUrl(report.id, ev.evidenceId)}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        fontSize: 11.5,
+                        padding: '6px 10px',
+                        borderRadius: 8,
+                        border: '1px solid var(--border-default)',
+                        color: 'var(--teal-normal)',
+                        textDecoration: 'none',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {ev.fileName || ev.sourceType}
+                    </a>
+                  ))}
+              </div>
+            </div>
+          )}
+
           <div
             className="sig-detail-upvote-wrap"
             onClick={() => setShowConfirmUpvoteModal(true)}
@@ -221,10 +607,10 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
           >
             <div className="sig-detail-upvote-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <UpvoteIcon size={16} filled color="#069494" />
-                <span className="sig-detail-upvote-count">Total Upvote: {currentUpvotes} / {targetUpvotes}</span>
+                <UpvoteIcon size={16} filled color="var(--teal-normal)" />
+                <span className="sig-detail-upvote-count">Total Upvote: {upvotesCount} / {targetUpvotes}</span>
               </div>
-              <span className="sig-detail-upvote-pct">{progressPercent}%</span>
+              <span className="sig-detail-urgency-hint">Konfirmasi Tetangga: {corroborationCount}</span>
             </div>
             <div className="sig-detail-progress-track">
               <div
@@ -253,285 +639,279 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
               }}
             >
               <UpvoteIcon size={16} filled color="#ffffff" />
-              <span>{hasUpvoted ? 'Laporan Didukung ✓' : 'Dukung & Upvote Laporan Ini'}</span>
+              <span>{viewerUpvoted ? 'Laporan Didukung ✓' : 'Dukung & Upvote Laporan Ini'}</span>
             </button>
           </div>
         </section>
 
-        {/* Catatan / Tanggapan Petugas */}
+        {/* Agency & SLA Policy Box */}
         <section className="sig-detail-officer-box">
-          <div className="sig-detail-officer-badge">Catatan Petugas</div>
+          <div className="sig-detail-officer-badge">
+            {activeSla?.responsibleAgency || report?.agency || 'Dalam Penanganan Sistem'}
+          </div>
           <p className="sig-detail-officer-text">
-            Laporan telah diverifikasi oleh tim dinas terkait. Petugas teknis telah ditugaskan untuk melakukan investigasi fisik dan langkah perbaikan di lokasi.
+            {activeSla
+              ? `Kebijakan ${activeSla.policyCode} (v${activeSla.policyVersion}) — Tahap SLA: ${activeSla.currentStage}. Penanggung jawab: ${activeSla.responsibleAgency || activeSla.responsibleActor}.`
+              : 'Laporan sedang diproses sesuai alur verifikasi dan SLA daerah.'}
           </p>
         </section>
 
-        {/* Log Status Laporan (Interactive Timeline) */}
+        {/* RFI History Section */}
+        {rfis.length > 0 && (
+          <section className="sig-detail-timeline-card">
+            <h2 className="sig-detail-timeline-title">Riwayat Permintaan Informasi (RFI)</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {rfis.map((rfi) => (
+                <div
+                  key={rfi.rfiId}
+                  style={{
+                    padding: 10,
+                    borderRadius: 10,
+                    border: '1px solid var(--border-default)',
+                    fontSize: 12.5,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <strong>RFI #{rfi.sequenceNumber}</strong>
+                    <span style={{ fontWeight: 700, fontSize: 11.5 }}>{RFI_STATUS_LABEL[rfi.status] || rfi.status}</span>
+                  </div>
+                  <p style={{ margin: '4px 0', color: 'var(--text-secondary)' }}>{rfi.reason}</p>
+                  {rfi.reviewNote && (
+                    <p style={{ margin: '4px 0', fontSize: 11.5, color: 'var(--teal-dark)' }}>
+                      Catatan Tinjauan: {rfi.reviewNote}
+                    </p>
+                  )}
+                  {(rfi.responses || []).map((resp) => (
+                    <div key={resp.responseId} style={{ marginTop: 6, paddingTop: 6, borderTop: '1px dashed var(--border-default)', fontSize: 11.5 }}>
+                      <div>
+                        <strong>Jawaban Anda (Percobaan #{resp.attemptNumber})</strong> • {new Date(resp.submittedAt).toLocaleString('id-ID')}
+                      </div>
+                      {resp.summaryNote && <div style={{ color: 'var(--text-secondary)' }}>{resp.summaryNote}</div>}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Unified Audit Timeline */}
         <section className="sig-detail-timeline-card">
-          <h2 className="sig-detail-timeline-title">Log Status Laporan</h2>
+          <h2 className="sig-detail-timeline-title">
+            Linimasa Audit &amp; Status {lifecycleLoading ? '(Memuat...)' : ''}
+          </h2>
           <div className="sig-detail-timeline-list">
-            {timelineUpdates.map((item, idx) => (
+            {(mergedTimeline.length > 0 ? mergedTimeline : trackingSteps.map((s, idx) => ({
+              id: s.key || `step-${idx}`,
+              title: s.label,
+              time: s.state === 'done' ? 'Selesai' : 'Tahap alur',
+              desc: s.desc,
+              status: s.state === 'active' ? 'in_progress' : s.state,
+            }))).map((item, idx, arr) => (
               <div key={item.id || idx} className={`sig-detail-timeline-item is-${item.status}`}>
                 <div className="sig-detail-timeline-track">
                   <div className={`sig-detail-timeline-node is-${item.status}`}>
                     {item.status === 'done' ? (
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
-                    ) : item.status === 'in_progress' ? (
-                      <div className="sig-detail-timeline-pulse" />
                     ) : (
                       <div className="sig-detail-timeline-dot" />
                     )}
                   </div>
-                  {idx !== timelineUpdates.length - 1 && (
-                    <div className="sig-detail-timeline-line" />
-                  )}
+                  {idx !== arr.length - 1 && <div className="sig-detail-timeline-line" />}
                 </div>
-
                 <div className="sig-detail-timeline-body">
                   <div className="sig-detail-timeline-header">
                     <span className="sig-detail-timeline-item-title">{item.title}</span>
                     <span className="sig-detail-timeline-time">{item.time}</span>
                   </div>
                   <p className="sig-detail-timeline-desc">{item.desc}</p>
-                  {item.photo && (
-                    <div className="sig-detail-timeline-photo" onClick={() => setIsViewerOpen(true)}>
-                      <img src={item.photo} alt="Bukti update warga" />
-                    </div>
-                  )}
                 </div>
               </div>
             ))}
           </div>
         </section>
+          </>
+        )}
       </main>
 
-      {/* Floating Bottom Actions */}
-      <div className="sig-detail-bottom-actions">
-        <button
-          type="button"
-          className="sig-button sig-button--secondary"
-          style={{ flex: 1 }}
-          onClick={() => setShowUpdateModal(true)}
-        >
-          Update Data
-        </button>
-        <button
-          type="button"
-          className="sig-button sig-button--primary"
-          style={{ flex: 1.2 }}
-          onClick={() => setShowFeedbackModal(true)}
-        >
-          Hasil & Verifikasi
-        </button>
-      </div>
-
-      {/* Fullscreen Image Viewer Modal */}
       <ImageViewerModal
         isOpen={isViewerOpen}
         onClose={() => setIsViewerOpen(false)}
-        images={report?.image ? [report.image] : ['placeholder']}
+        images={viewerImages}
         initialIndex={0}
-        title={`Dokumentasi: ${category}`}
-        subtitle={locationText}
+        title={`Dokumentasi Asli: ${officialNumber}`}
+        subtitle={displayLocation}
       />
 
-      {/* Modal / Sheet Update Data */}
-      {showUpdateModal && (
-        <div className="sig-modal-backdrop" onClick={() => setShowUpdateModal(false)}>
-          <div className="sig-modal sig-detail-modal" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 className="sig-modal__title" style={{ margin: 0 }}>Update Data Laporan</h3>
-              <button
-                type="button"
-                className="sig-pwa-banner__close"
-                onClick={() => setShowUpdateModal(false)}
-              >
-                <CloseIcon size={16} color="#057676" />
+      {/* Requested-fields-only RFI Response Modal */}
+      {activeRfi && (
+        <div className="sig-modal-backdrop" onClick={() => !rfiSubmitting && setActiveRfi(null)}>
+          <div className="sig-modal sig-detail-modal" style={{ maxHeight: '88vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <h3 className="sig-modal__title" style={{ margin: 0 }}>Jawab RFI #{activeRfi.sequenceNumber}</h3>
+              <button type="button" className="sig-pwa-banner__close" onClick={() => setActiveRfi(null)}>
+                <CloseIcon size={16} color="var(--teal-normal)" />
               </button>
             </div>
 
-            <p style={{ fontSize: '13px', color: '#64748b', marginBottom: 14 }}>
-              Kirimkan keterangan atau foto bukti terbaru terkait kondisi di lokasi laporan Anda:
-            </p>
+            <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginBottom: 10 }}>
+              Hanya kolom yang diminta petugas yang dapat diisi.{' '}
+              <strong>
+                {rfiDraftStatus === 'saving'
+                  ? 'Menyimpan draf respons...'
+                  : rfiDraftStatus === 'saved'
+                    ? 'Draf respons tersimpan'
+                    : rfiDraftStatus === 'offline'
+                      ? 'Offline'
+                      : ''}
+              </strong>
+            </div>
 
-            <form onSubmit={handleSubmitUpdate} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
-                  Keterangan Tambahan
-                </label>
-                <textarea
-                  className="sig-form__textarea"
-                  style={{
-                    width: '100%',
-                    minHeight: 80,
-                    border: '1.5px solid #cbd5e1',
-                    borderRadius: 12,
-                    padding: 10,
-                    marginTop: 6,
-                    fontSize: 13,
-                  }}
-                  placeholder="Contoh: Petugas sudah tiba di lokasi dan sedang mulai pembersihan..."
-                  value={updateNote}
-                  onChange={(e) => setUpdateNote(e.target.value)}
-                />
-              </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {(activeRfi.items || []).map((reqItem) => {
+                const val = rfiDraftValues[reqItem.fieldKey] || {};
+                const isLocation = reqItem.fieldKey === 'incident_location';
+                const isFileField = reqItem.fieldKey === 'additional_photo' || reqItem.fieldKey === 'missing_document';
+                return (
+                  <div key={reqItem.itemId} style={{ padding: 10, borderRadius: 10, border: '1px solid var(--border-default)' }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 700, display: 'block', marginBottom: 4 }}>
+                      {reqItem.label} {reqItem.required && <span style={{ color: '#dc2626' }}>*</span>}
+                    </label>
+                    {reqItem.instructions && (
+                      <p style={{ fontSize: 11.5, color: 'var(--text-secondary)', margin: '0 0 6px' }}>{reqItem.instructions}</p>
+                    )}
 
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
-                  Upload Foto Bukti Terbaru (Opsional)
-                </label>
-                <label className="sig-detail-upload-box">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePhotoSelect}
-                    style={{ display: 'none' }}
-                  />
-                  {updatePhotoPreview ? (
-                    <div style={{ position: 'relative', width: '100%', height: 120 }}>
-                      <img
-                        src={updatePhotoPreview}
-                        alt="Preview"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8 }}
+                    {isLocation ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                        <input
+                          type="text"
+                          placeholder="Kecamatan usulan"
+                          value={val.proposedDistrict || ''}
+                          onChange={(e) => updateRfiField(reqItem.fieldKey, { proposedDistrict: e.target.value })}
+                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5 }}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Kota usulan"
+                          value={val.proposedCity || ''}
+                          onChange={(e) => updateRfiField(reqItem.fieldKey, { proposedCity: e.target.value })}
+                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5 }}
+                        />
+                        <input
+                          type="number"
+                          step="0.000001"
+                          placeholder="Latitude (opsional)"
+                          value={val.proposedLatitude ?? ''}
+                          onChange={(e) => updateRfiField(reqItem.fieldKey, { proposedLatitude: e.target.value ? Number(e.target.value) : null })}
+                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5 }}
+                        />
+                        <input
+                          type="number"
+                          step="0.000001"
+                          placeholder="Longitude (opsional)"
+                          value={val.proposedLongitude ?? ''}
+                          onChange={(e) => updateRfiField(reqItem.fieldKey, { proposedLongitude: e.target.value ? Number(e.target.value) : null })}
+                          style={{ padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5 }}
+                        />
+                      </div>
+                    ) : (
+                      <textarea
+                        rows={3}
+                        placeholder={`Isi ${reqItem.label.toLowerCase()}...`}
+                        value={val.textValue || ''}
+                        onChange={(e) => updateRfiField(reqItem.fieldKey, { textValue: e.target.value })}
+                        style={{ width: '100%', padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5 }}
                       />
-                      <span style={{ fontSize: 11, color: '#069494', fontWeight: 600, display: 'block', marginTop: 4 }}>
-                        Ketuk untuk mengganti foto
-                      </span>
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '16px 0' }}>
-                      <UploadTrayIcon size={24} color="#069494" />
-                      <span style={{ fontSize: 12, fontWeight: 600, color: '#069494' }}>
-                        Pilih foto dari galeri / kamera
-                      </span>
-                    </div>
-                  )}
-                </label>
-              </div>
+                    )}
 
-              <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-                <button
-                  type="button"
-                  className="sig-button sig-button--secondary"
-                  style={{ flex: 1 }}
-                  onClick={() => setShowUpdateModal(false)}
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="sig-button sig-button--primary"
-                  style={{ flex: 1 }}
-                >
-                  Kirim Data
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal / Sheet Hasil Laporan & Verifikasi Solusi */}
-      {showFeedbackModal && (
-        <div className="sig-modal-backdrop" onClick={() => setShowFeedbackModal(false)}>
-          <div className="sig-modal sig-detail-modal" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 className="sig-modal__title" style={{ margin: 0 }}>Hasil & Verifikasi Laporan</h3>
-              <button
-                type="button"
-                className="sig-pwa-banner__close"
-                onClick={() => setShowFeedbackModal(false)}
-              >
-                <CloseIcon size={16} color="#057676" />
-              </button>
-            </div>
-
-            <div className="sig-detail-result-box">
-              <span className="sig-detail-result-tag">Status Tindak Lanjut</span>
-              <p style={{ fontSize: '13px', color: '#1e293b', margin: '4px 0 8px', fontWeight: 600 }}>
-                {report?.status === 'Selesai' ? 'Pekerjaan Selesai Diverifikasi' : 'Tahap Pengerjaan Lapangan'}
-              </p>
-              <p style={{ fontSize: '12px', color: '#475569', lineHeight: 1.5 }}>
-                Petugas telah melakukan perbaikan sesuai standar dinas terkait. Mohon berikan penilaian atas responsivitas dan kualitas penanganan.
-              </p>
-            </div>
-
-            <form onSubmit={handleSubmitFeedback} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
-                  Beri Rating Kepuasan
-                </label>
-                <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setRating(star)}
-                      style={{
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        padding: 4,
-                        color: star <= rating ? '#eab308' : '#cbd5e1',
-                      }}
-                    >
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill={star <= rating ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                      </svg>
-                    </button>
-                  ))}
-                </div>
-              </div>
+                    {isFileField && (
+                      <label className="sig-detail-upload-box" style={{ marginTop: 8 }}>
+                        <input
+                          type="file"
+                          accept="image/*,application/pdf"
+                          style={{ display: 'none' }}
+                          onChange={(e) => handleRfiEvidenceUpload(reqItem.fieldKey, e.target.files?.[0])}
+                        />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center', padding: 8 }}>
+                          <UploadTrayIcon size={18} color="var(--teal-normal)" />
+                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--teal-normal)' }}>
+                            {rfiUploadingField === reqItem.fieldKey
+                              ? 'Mengunggah...'
+                              : val.fileName
+                                ? `Terlampir: ${val.fileName}`
+                                : 'Unggah foto / dokumen PDF'}
+                          </span>
+                        </div>
+                      </label>
+                    )}
+                  </div>
+                );
+              })}
 
               <div>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
-                  Ulasan / Catatan Verifikasi
-                </label>
+                <label style={{ fontSize: 12, fontWeight: 600 }}>Ringkasan Catatan Jawaban (Opsional)</label>
                 <textarea
-                  className="sig-form__textarea"
-                  style={{
-                    width: '100%',
-                    minHeight: 70,
-                    border: '1.5px solid #cbd5e1',
-                    borderRadius: 12,
-                    padding: 10,
-                    marginTop: 6,
-                    fontSize: 13,
+                  rows={2}
+                  value={rfiSummaryNote}
+                  onChange={(e) => {
+                    rfiDirtyRef.current = true;
+                    setRfiSummaryNote(e.target.value);
                   }}
-                  placeholder="Tulis tanggapan atau evaluasi Anda..."
-                  value={feedbackNote}
-                  onChange={(e) => setFeedbackNote(e.target.value)}
+                  placeholder="Ringkasan tambahan untuk petugas..."
+                  style={{ width: '100%', padding: 8, borderRadius: 8, border: '1px solid var(--border-default)', background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 12.5, marginTop: 4 }}
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+              {rfiReferencedMessageIds.length > 0 && (
+                <div style={{ padding: 8, borderRadius: 8, background: 'rgba(13,148,136,0.08)', border: '1px solid var(--teal-normal)', fontSize: 11.5 }}>
+                  <strong>Rujukan Pesan Percakapan ({rfiReferencedMessageIds.length}):</strong>{' '}
+                  {rfiReferencedMessageIds.map((id) => id.slice(0, 8)).join(', ')}
+                </div>
+              )}
+
+              {!rfiConfirmSubmit ? (
                 <button
                   type="button"
-                  className="sig-button sig-button--secondary"
-                  style={{ flex: 1 }}
-                  onClick={() => {
-                    setShowFeedbackModal(false);
-                    onShowToast?.('Permintaan perbaikan solusi diajukan.');
-                  }}
+                  className="sig-button sig-button--primary sig-button--full"
+                  onClick={() => setRfiConfirmSubmit(true)}
                 >
-                  Perbaiki Solusi
+                  Kirim Jawaban RFI
                 </button>
-                <button
-                  type="submit"
-                  className="sig-button sig-button--primary"
-                  style={{ flex: 1.2 }}
-                >
-                  Verifikasi Selesai
-                </button>
-              </div>
-            </form>
+              ) : (
+                <div style={{ padding: 10, borderRadius: 10, background: 'rgba(245,158,11,0.12)', border: '1px solid #d97706' }}>
+                  <p style={{ fontSize: 12, margin: '0 0 8px' }}>
+                    <strong>Konfirmasi:</strong> Jawaban RFI yang sudah dikirim dikunci permanen dan akan ditinjau oleh petugas.
+                  </p>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="sig-button sig-button--secondary"
+                      style={{ flex: 1 }}
+                      disabled={rfiSubmitting}
+                      onClick={() => setRfiConfirmSubmit(false)}
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      className="sig-button sig-button--primary"
+                      style={{ flex: 1 }}
+                      disabled={rfiSubmitting}
+                      onClick={handleSubmitRfiResponse}
+                    >
+                      {rfiSubmitting ? 'Mengirim...' : 'Konfirmasi & Kirim'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Pop-up Konfirmasi Upvote (Matching Gambar Kedua) */}
+      {/* Pop-up Konfirmasi Upvote */}
       {showConfirmUpvoteModal && (
         <div className="sig-modal-backdrop" onClick={() => setShowConfirmUpvoteModal(false)}>
           <div className="sig-confirm-modal" onClick={(e) => e.stopPropagation()}>
@@ -555,7 +935,14 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
               <button
                 type="button"
                 className="sig-confirm-modal__btn"
-                onClick={handleConfirmUpvote}
+                onClick={() => {
+                  setShowConfirmUpvoteModal(false);
+                  if (viewerUpvoted) {
+                    onShowToast?.('Anda sudah memberikan upvote.');
+                  } else {
+                    void handleSheetUpvote(report?.id);
+                  }
+                }}
               >
                 Ya, konfirmasi
               </button>
@@ -564,21 +951,23 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
         </div>
       )}
 
-      {/* Upvote Bottom Sheet (Image 1) */}
+      {/* Upvote Bottom Sheet */}
       <UpvoteBottomSheet
         isOpen={isUpvoteSheetOpen}
         onClose={() => setIsUpvoteSheetOpen(false)}
         report={{
           id: report?.id,
-          category,
-          location: locationText,
-          description,
+          category: report?.category || 'LAPORAN WARGA',
+          location: displayLocation,
+          status: statusLabel(report?.rawStatus, effectiveStage),
+          slaDueAt: report?.slaDueAt,
+          slaSummary: activeSla,
+          description: displayDesc,
           initialUpvotes: upvotesCount,
+          viewerUpvoted,
           images: report?.image ? [report.image] : null,
         }}
-        onUpvote={() => {
-          onShowToast?.('Upvote berhasil diberikan!');
-        }}
+        onUpvote={handleSheetUpvote}
       />
     </div>
   );

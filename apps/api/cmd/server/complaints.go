@@ -34,19 +34,23 @@ type workflow struct {
 	photos         *photoStore
 	inference      *inferenceClient
 	featherless    *featherlessClient
+	kcAdmin        *keycloakAdminClient
 	sla            *slaEngine
+	wsHub          *wsHub
 	municipalityId string
 }
 
 type complaintInput struct {
-	Description    string   `json:"description"`
-	Latitude       *float64 `json:"latitude"`
-	Longitude      *float64 `json:"longitude"`
-	IsPublic       *bool    `json:"isPublic"`
-	District       string   `json:"district"`
-	City           string   `json:"city"`
-	ComplaintType  string   `json:"complaintType"`
-	MunicipalityID string   `json:"municipalityId"`
+	Title           string   `json:"title"`
+	Description     string   `json:"description"`
+	Latitude        *float64 `json:"latitude"`
+	Longitude       *float64 `json:"longitude"`
+	IsPublic        *bool    `json:"isPublic"`
+	District        string   `json:"district"`
+	City            string   `json:"city"`
+	ComplaintType   string   `json:"complaintType"`
+	CitizenCategory *string  `json:"citizenCategory"`
+	MunicipalityID  string   `json:"municipalityId"`
 }
 
 type corroborateInput struct {
@@ -252,9 +256,48 @@ func (w *workflow) createComplaint(rw http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	priorityScore := computePriorityScore(1, 0)
 	slaDueAt := now.Add(baseSLAHours * time.Hour)
+	title := strings.TrimSpace(input.Title)
+	officialNumber, err := nextOfficialNumber(r.Context(), tx, now)
+	if err != nil {
+		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	photoSHA := sha256Hex(photo)
+	contentSHA := computeSubmissionDigest(complaintId, id.Subject, title, input.Description, input.District, input.City, input.Latitude, input.Longitude, photoSHA)
+	assignedOp, _ := pickLeastLoadedOperator(r.Context(), tx, municipalityUUIDToCode(munID), "")
 
 	var inserted string
-	err = tx.QueryRow(r.Context(), `INSERT INTO laksaComplaints(id,citizenSubject,idempotencyKey,requestHash,municipalityId,description,latitude,longitude,incident_location,photoKey,photoMime,isPublic,district,city,complaint_type,upvoteCount,corroborationCount,priorityScore,slaDueAt,createdAt,updatedAt) VALUES($1,$2,$3,$4,$5,$6,$7,$8,CASE WHEN $7::double precision IS NOT NULL AND $8::double precision IS NOT NULL THEN ST_SetSRID(ST_MakePoint($8,$7),4326)::geography ELSE NULL END,$9,$10,$11,$12,$13,$14,1,0,$15,$16,$17,$17) ON CONFLICT(citizenSubject,idempotencyKey) DO NOTHING RETURNING id::text`, complaintId, id.Subject, key, hash, munID, input.Description, input.Latitude, input.Longitude, photoKey, photoMime, isPublic, input.District, input.City, complaintType, priorityScore, slaDueAt, now).Scan(&inserted)
+	err = tx.QueryRow(r.Context(), `
+		INSERT INTO laksaComplaints(
+			id, citizenSubject, idempotencyKey, requestHash, municipalityId,
+			title, official_number, citizen_category, description,
+			latitude, longitude, incident_location, photoKey, photoMime,
+			isPublic, district, city, complaint_type,
+			status, workflow_stage, effective_context_version,
+			effective_title, effective_description, effective_district, effective_city,
+			effective_latitude, effective_longitude, effective_incident_location,
+			upvoteCount, corroborationCount, priorityScore, slaDueAt,
+			assigned_operator_subject, operator_assigned_at,
+			createdAt, updatedAt
+		) VALUES(
+			$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,
+			CASE WHEN $10::double precision IS NOT NULL AND $11::double precision IS NOT NULL
+			     THEN ST_SetSRID(ST_MakePoint($11::double precision,$10::double precision),4326)::geography ELSE NULL END,
+			$12,$13,$14,$15,$16,$17,
+			'pending','pending_verification',1,
+			$6,$9,$15,$16,$10,$11,
+			CASE WHEN $10::double precision IS NOT NULL AND $11::double precision IS NOT NULL
+			     THEN ST_SetSRID(ST_MakePoint($11::double precision,$10::double precision),4326)::geography ELSE NULL END,
+			1,0,$18,$19,
+			$21, CASE WHEN $21::text IS NOT NULL THEN $20 ELSE NULL END,
+			$20,$20
+		) ON CONFLICT(citizenSubject,idempotencyKey) DO NOTHING RETURNING id::text`,
+		complaintId, id.Subject, key, hash, munID,
+		title, officialNumber, input.CitizenCategory, input.Description,
+		input.Latitude, input.Longitude, photoKey, photoMime,
+		isPublic, input.District, input.City, complaintType,
+		priorityScore, slaDueAt, now, assignedOp,
+	).Scan(&inserted)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = tx.QueryRow(r.Context(), "SELECT id::text, requestHash FROM laksaComplaints WHERE citizenSubject=$1 AND idempotencyKey=$2", id.Subject, key).Scan(&previousId, &previousHash)
 		if err != nil {
@@ -272,6 +315,68 @@ func (w *workflow) createComplaint(rw http.ResponseWriter, r *http.Request) {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
+	if _, err = tx.Exec(r.Context(), `
+		INSERT INTO complaint_submissions (
+			complaint_id, official_number, citizen_subject, municipality_id,
+			original_title, original_description, original_district, original_city,
+			original_latitude, original_longitude, original_incident_location,
+			original_citizen_category, original_is_public, original_complaint_type,
+			original_photo_key, original_photo_mime, original_photo_sha256,
+			submission_version, content_sha256, reconstructed_from_legacy, submitted_at
+		) VALUES (
+			$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,
+			CASE WHEN $9::double precision IS NOT NULL AND $10::double precision IS NOT NULL
+			     THEN ST_SetSRID(ST_MakePoint($10::double precision,$9::double precision),4326)::geography ELSE NULL END,
+			$11,$12,$13,$14,$15,$16,1,$17,false,$18
+		)`,
+		inserted, officialNumber, id.Subject, munID, title, input.Description, input.District, input.City,
+		input.Latitude, input.Longitude, input.CitizenCategory, isPublic, complaintType,
+		photoKey, photoMime, photoSHA, contentSHA, now,
+	); err != nil {
+		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if photoKey != nil && photoMime != nil {
+		if _, err = tx.Exec(r.Context(), `
+			INSERT INTO complaint_evidence (
+				complaint_id, source_type, source_ref_id, object_key, file_name,
+				mime_type, size_bytes, sha256_hex, uploaded_by, is_original, is_accepted, created_at
+			) VALUES ($1,'original_submission',$1,$2,'evidence',$3,$4,$5,$6,true,true,$7)`,
+			inserted, *photoKey, *photoMime, int64(len(photo)), photoSHA, id.Subject, now,
+		); err != nil {
+			http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+			return
+		}
+	}
+	ctxSHA := computeContextDigest(inserted, 1, title, input.Description, input.District, input.City, input.Latitude, input.Longitude, []any{})
+	if _, err = tx.Exec(r.Context(), `
+		INSERT INTO complaint_context_versions (
+			complaint_id, version, source_event, source_ref_id,
+			effective_title, effective_description, effective_district, effective_city,
+			effective_latitude, effective_longitude, effective_incident_location,
+			accepted_amendments_json, accepted_evidence_ids, context_sha256, created_by, created_at
+		) VALUES (
+			$1,1,'initial_submission',$1,$2,$3,$4,$5,$6,$7,
+			CASE WHEN $6::double precision IS NOT NULL AND $7::double precision IS NOT NULL
+			     THEN ST_SetSRID(ST_MakePoint($7::double precision,$6::double precision),4326)::geography ELSE NULL END,
+			'[]'::jsonb,'[]'::jsonb,$8,$9,$10
+		)`,
+		inserted, title, input.Description, input.District, input.City, input.Latitude, input.Longitude, ctxSHA, id.Subject, now,
+	); err != nil {
+		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	reqID := uuid.NewString()
+	var jobID string
+	if err = tx.QueryRow(r.Context(), `
+		INSERT INTO complaint_inference_jobs (
+			request_id, complaint_id, context_version, trigger_type, requested_by_subject, status
+		) VALUES ($1,$2,1,'initial_submission',$3,'queued')
+		RETURNING id::text`, reqID, inserted, id.Subject,
+	).Scan(&jobID); err != nil {
+		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
 	if _, err = tx.Exec(r.Context(), "INSERT INTO laksaComplaintUpvotes(complaintId,citizenSubject) VALUES($1,$2) ON CONFLICT DO NOTHING", inserted, id.Subject); err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
@@ -280,6 +385,25 @@ func (w *workflow) createComplaint(rw http.ResponseWriter, r *http.Request) {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
+	if err = recordAuditEvent(r.Context(), tx, inserted, "complaint", &inserted, "complaint_submitted", id.Subject, "citizen", &munID,
+		nil, map[string]any{"complaintId": inserted, "officialNumber": officialNumber, "workflowStage": stagePendingVerification, "contextVersion": 1},
+		map[string]any{"inferenceJobId": jobID, "contentSha256": contentSHA},
+	); err != nil {
+		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	_, _, _ = w.appendMessageTx(r.Context(), tx, appendMessageParams{
+		ComplaintID:       inserted,
+		MunicipalityID:    munID,
+		MessageType:       "statusUpdated",
+		Visibility:        "public_participants",
+		SenderSubject:     "system",
+		SenderRole:        "system",
+		SenderDisplayName: "Sistem SIGMATA",
+		Body:              "Laporan resmi " + officialNumber + " telah diterima dan masuk antrean verifikasi.",
+		StructuredPayload: map[string]any{"workflowStage": stagePendingVerification, "officialNumber": officialNumber},
+		IsSystem:          true,
+	})
 	committed = true
 	if err = tx.Commit(r.Context()); err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
@@ -299,16 +423,22 @@ func (w *workflow) createComplaint(rw http.ResponseWriter, r *http.Request) {
 			_, _ = w.db.Exec(r.Context(), `UPDATE laksaComplaints SET slaDueAt=$2 WHERE id=$1`, inserted, slaDueAt)
 		}
 	}
-	_ = w.enqueue(r.Context(), inserted)
+	if w.redis != nil && jobID != "" {
+		_ = w.enqueueInferenceJob(r.Context(), jobID)
+	}
 	writeJSON(rw, http.StatusAccepted, map[string]any{
-		"complaintId":        inserted,
-		"status":             "pending",
-		"replayed":           false,
-		"slaDueAt":           slaDueAt,
-		"slaSummary":         slaSummary,
-		"upvoteCount":        1,
-		"corroborationCount": 0,
-		"priorityScore":      priorityScore,
+		"complaintId":             inserted,
+		"officialNumber":          officialNumber,
+		"workflowStage":           stagePendingVerification,
+		"effectiveContextVersion": 1,
+		"inferenceJobId":          jobID,
+		"status":                  "pending",
+		"replayed":                false,
+		"slaDueAt":                slaDueAt,
+		"slaSummary":              slaSummary,
+		"upvoteCount":             1,
+		"corroborationCount":      0,
+		"priorityScore":           priorityScore,
 	})
 }
 
@@ -394,29 +524,39 @@ func (w *workflow) getComplaint(rw http.ResponseWriter, r *http.Request) {
 		http.NotFound(rw, r)
 		return
 	}
-	var id, status, description, district, city string
-	var hasPhoto, isPublic, viewerUpvoted, viewerCorroborated bool
+	var id, status, workflowStage, officialNumber, title, description, district, city, effTitle, effDesc, effDist, effCity string
+	var username, authorAvatar string
+	var hasPhoto, isPublic, isOwner, viewerUpvoted, viewerCorroborated bool
 	var category, agency, suggestedCategory, suggestedAgency, reason *string
 	var created, updated, slaDueAt time.Time
 	var operatorStarted, forwarded *time.Time
-	var upvotes, corroborations int
+	var upvotes, corroborations, effCtxVer, activeRfiCnt int
 	var priorityScore float64
 	err := w.db.QueryRow(r.Context(), `
-		SELECT c.id::text, c.status, c.description, c.categoryLabel, a.label,
-		       c.suggestedCategory, c.suggestedAgency, c.reviewReason,
+		SELECT c.id::text, c.status, c.workflow_stage, COALESCE(c.official_number, ''),
+		       c.title, c.description, c.effective_title, c.effective_description,
+		       c.categoryLabel, a.label, c.suggestedCategory, c.suggestedAgency, c.reviewReason,
 		       c.createdAt, c.updatedAt, c.operatorStartedAt, c.forwardedAt,
-		       c.photoKey IS NOT NULL, c.isPublic, c.district, c.city,
+		       c.photoKey IS NOT NULL, c.isPublic, c.district, c.city, c.effective_district, c.effective_city,
 		       c.upvoteCount, c.corroborationCount, c.priorityScore, c.slaDueAt,
+		       c.effective_context_version, c.active_rfi_count,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $2 THEN 'Whistleblower' ELSE COALESCE(NULLIF(BTRIM(cp.full_name), ''), 'Warga') END,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $2 THEN '' ELSE COALESCE(cp.avatar_url, '') END,
+		       (c.citizenSubject = $2),
 		       EXISTS(SELECT 1 FROM laksaComplaintUpvotes u WHERE u.complaintId=c.id AND u.citizenSubject=$2),
 		       EXISTS(SELECT 1 FROM laksaComplaintCorroborations cr WHERE cr.complaintId=c.id AND cr.citizenSubject=$2)
 		FROM laksaComplaints c
 		LEFT JOIN laksaAgencies a ON a.id=c.agencyId
+		LEFT JOIN citizen_profiles cp ON cp.identity_subject=c.citizenSubject
 		WHERE c.id=$1 AND ($2='' OR c.citizenSubject=$2 OR c.isPublic=true)`, r.PathValue("id"), owner).Scan(
-		&id, &status, &description, &category, &agency,
-		&suggestedCategory, &suggestedAgency, &reason,
+		&id, &status, &workflowStage, &officialNumber,
+		&title, &description, &effTitle, &effDesc,
+		&category, &agency, &suggestedCategory, &suggestedAgency, &reason,
 		&created, &updated, &operatorStarted, &forwarded,
-		&hasPhoto, &isPublic, &district, &city,
+		&hasPhoto, &isPublic, &district, &city, &effDist, &effCity,
 		&upvotes, &corroborations, &priorityScore, &slaDueAt,
+		&effCtxVer, &activeRfiCnt,
+		&username, &authorAvatar, &isOwner,
 		&viewerUpvoted, &viewerCorroborated,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -439,33 +579,49 @@ func (w *workflow) getComplaint(rw http.ResponseWriter, r *http.Request) {
 	if w.sla != nil {
 		slaSummary, _ = w.sla.getComplaintSLA(r.Context(), id)
 	}
-	writeJSON(rw, http.StatusOK, map[string]any{
-		"complaintId":        id,
-		"status":             status,
-		"description":        description,
-		"category":           category,
-		"agency":             agency,
-		"suggestedCategory":  suggestedCategory,
-		"suggestedAgency":    suggestedAgency,
-		"reviewReason":       reason,
-		"createdAt":          created,
-		"updatedAt":          updated,
-		"operatorStartedAt":  operatorStarted,
-		"forwardedAt":        forwarded,
-		"hasPhoto":           hasPhoto,
-		"isPublic":           isPublic,
-		"district":           district,
-		"city":               city,
-		"upvoteCount":        upvotes,
-		"corroborationCount": corroborations,
-		"priorityScore":      priorityScore,
-		"slaDueAt":           slaDueAt,
-		"slaSummary":         slaSummary,
-		"viewerUpvoted":      viewerUpvoted,
-		"viewerCorroborated": viewerCorroborated,
-		"events":             events,
-		"corroborations":     corroborationList,
-	})
+	isInternalCaller := r.PathValue("app") == "internal"
+	payload := map[string]any{
+		"complaintId":             id,
+		"officialNumber":          officialNumber,
+		"status":                  status,
+		"workflowStage":           workflowStage,
+		"title":                   title,
+		"description":             description,
+		"effectiveTitle":          effTitle,
+		"effectiveDescription":    effDesc,
+		"effectiveDistrict":       effDist,
+		"effectiveCity":           effCity,
+		"effectiveContextVersion": effCtxVer,
+		"activeRfiCount":          activeRfiCnt,
+		"category":                category,
+		"agency":                  agency,
+		"reviewReason":            reason,
+		"createdAt":               created,
+		"updatedAt":               updated,
+		"operatorStartedAt":       operatorStarted,
+		"forwardedAt":             forwarded,
+		"hasPhoto":                hasPhoto,
+		"isPublic":                isPublic,
+		"isOwner":                 isOwner,
+		"username":                username,
+		"authorAvatarUrl":         authorAvatar,
+		"district":                district,
+		"city":                    city,
+		"upvoteCount":             upvotes,
+		"corroborationCount":      corroborations,
+		"priorityScore":           priorityScore,
+		"slaDueAt":                slaDueAt,
+		"slaSummary":              slaSummary,
+		"viewerUpvoted":           viewerUpvoted,
+		"viewerCorroborated":      viewerCorroborated,
+		"events":                  events,
+		"corroborations":          corroborationList,
+	}
+	if isInternalCaller {
+		payload["suggestedCategory"] = suggestedCategory
+		payload["suggestedAgency"] = suggestedAgency
+	}
+	writeJSON(rw, http.StatusOK, payload)
 }
 
 func (w *workflow) getPhoto(rw http.ResponseWriter, r *http.Request) {
@@ -536,49 +692,64 @@ func (w *workflow) listPendingReview(rw http.ResponseWriter, r *http.Request) {
 	writeJSON(rw, http.StatusOK, map[string]any{"complaintIds": ids, "complaints": items})
 }
 
-func (w *workflow) scanComplaintList(ctx context.Context, rows pgx.Rows, includeDetails bool) ([]map[string]any, error) {
+func (w *workflow) scanComplaintList(ctx context.Context, rows pgx.Rows, includeDetails bool, redactInternal bool) ([]map[string]any, error) {
 	items := []map[string]any{}
 	for rows.Next() {
-		var cid, status, description, district, city string
-		var hasPhoto, isPublic, viewerUpvoted, viewerCorroborated bool
+		var cid, status, workflowStage, officialNumber, title, description, district, city, effDist, effCity string
+		var username, authorAvatar string
+		var hasPhoto, isPublic, isOwner, viewerUpvoted, viewerCorroborated bool
 		var category, agency, suggestedCategory, suggestedAgency, reason *string
 		var created, updated, slaDueAt time.Time
 		var operatorStarted, forwarded *time.Time
-		var upvotes, corroborations int
+		var upvotes, corroborations, effCtxVer, activeRfiCnt int
 		var priorityScore float64
 		if err := rows.Scan(
-			&cid, &status, &description, &category, &agency,
+			&cid, &status, &workflowStage, &officialNumber, &title, &description, &category, &agency,
 			&suggestedCategory, &suggestedAgency, &reason,
 			&created, &updated, &operatorStarted, &forwarded,
-			&hasPhoto, &isPublic, &district, &city,
+			&hasPhoto, &isPublic, &district, &city, &effDist, &effCity,
 			&upvotes, &corroborations, &priorityScore, &slaDueAt,
+			&effCtxVer, &activeRfiCnt,
+			&username, &authorAvatar, &isOwner,
 			&viewerUpvoted, &viewerCorroborated,
 		); err != nil {
 			return nil, err
 		}
 		item := map[string]any{
-			"complaintId":        cid,
-			"status":             status,
-			"description":        description,
-			"category":           category,
-			"agency":             agency,
-			"suggestedCategory":  suggestedCategory,
-			"suggestedAgency":    suggestedAgency,
-			"reviewReason":       reason,
-			"createdAt":          created,
-			"updatedAt":          updated,
-			"operatorStartedAt":  operatorStarted,
-			"forwardedAt":        forwarded,
-			"hasPhoto":           hasPhoto,
-			"isPublic":           isPublic,
-			"district":           district,
-			"city":               city,
-			"upvoteCount":        upvotes,
-			"corroborationCount": corroborations,
-			"priorityScore":      priorityScore,
-			"slaDueAt":           slaDueAt,
-			"viewerUpvoted":      viewerUpvoted,
-			"viewerCorroborated": viewerCorroborated,
+			"complaintId":             cid,
+			"officialNumber":          officialNumber,
+			"status":                  status,
+			"workflowStage":           workflowStage,
+			"title":                   title,
+			"description":             description,
+			"category":                category,
+			"agency":                  agency,
+			"reviewReason":            reason,
+			"createdAt":               created,
+			"updatedAt":               updated,
+			"operatorStartedAt":       operatorStarted,
+			"forwardedAt":             forwarded,
+			"hasPhoto":                hasPhoto,
+			"isPublic":                isPublic,
+			"isOwner":                 isOwner,
+			"username":                username,
+			"authorAvatarUrl":         authorAvatar,
+			"district":                district,
+			"city":                    city,
+			"effectiveDistrict":       effDist,
+			"effectiveCity":           effCity,
+			"effectiveContextVersion": effCtxVer,
+			"activeRfiCount":          activeRfiCnt,
+			"upvoteCount":             upvotes,
+			"corroborationCount":      corroborations,
+			"priorityScore":           priorityScore,
+			"slaDueAt":                slaDueAt,
+			"viewerUpvoted":           viewerUpvoted,
+			"viewerCorroborated":      viewerCorroborated,
+		}
+		if !redactInternal {
+			item["suggestedCategory"] = suggestedCategory
+			item["suggestedAgency"] = suggestedAgency
 		}
 		items = append(items, item)
 	}
@@ -617,15 +788,20 @@ func (w *workflow) listMyComplaints(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := w.db.Query(r.Context(), `
-		SELECT c.id::text, c.status, c.description, c.categoryLabel, a.label,
+		SELECT c.id::text, c.status, c.workflow_stage, COALESCE(c.official_number,''), c.title, c.description, c.categoryLabel, a.label,
 		       c.suggestedCategory, c.suggestedAgency, c.reviewReason,
 		       c.createdAt, c.updatedAt, c.operatorStartedAt, c.forwardedAt,
-		       c.photoKey IS NOT NULL, c.isPublic, c.district, c.city,
+		       c.photoKey IS NOT NULL, c.isPublic, c.district, c.city, c.effective_district, c.effective_city,
 		       c.upvoteCount, c.corroborationCount, c.priorityScore, c.slaDueAt,
+		       c.effective_context_version, c.active_rfi_count,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $1 THEN 'Whistleblower' ELSE COALESCE(NULLIF(BTRIM(cp.full_name), ''), 'Warga') END,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $1 THEN '' ELSE COALESCE(cp.avatar_url, '') END,
+		       (c.citizenSubject = $1),
 		       EXISTS(SELECT 1 FROM laksaComplaintUpvotes u WHERE u.complaintId=c.id AND u.citizenSubject=$1),
 		       EXISTS(SELECT 1 FROM laksaComplaintCorroborations cr WHERE cr.complaintId=c.id AND cr.citizenSubject=$1)
 		FROM laksaComplaints c
 		LEFT JOIN laksaAgencies a ON a.id=c.agencyId
+		LEFT JOIN citizen_profiles cp ON cp.identity_subject=c.citizenSubject
 		WHERE c.citizenSubject=$1
 		ORDER BY c.createdAt DESC
 		LIMIT 100`, id.Subject)
@@ -634,7 +810,7 @@ func (w *workflow) listMyComplaints(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-	items, err := w.scanComplaintList(r.Context(), rows, true)
+	items, err := w.scanComplaintList(r.Context(), rows, true, true)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
@@ -656,15 +832,20 @@ func (w *workflow) listPublicFeed(rw http.ResponseWriter, r *http.Request) {
 		orderBy = "c.createdAt ASC"
 	}
 	rows, err := w.db.Query(r.Context(), `
-		SELECT c.id::text, c.status, c.description, c.categoryLabel, a.label,
+		SELECT c.id::text, c.status, c.workflow_stage, COALESCE(c.official_number,''), c.title, c.description, c.categoryLabel, a.label,
 		       c.suggestedCategory, c.suggestedAgency, c.reviewReason,
 		       c.createdAt, c.updatedAt, c.operatorStartedAt, c.forwardedAt,
-		       c.photoKey IS NOT NULL, c.isPublic, c.district, c.city,
+		       c.photoKey IS NOT NULL, c.isPublic, c.district, c.city, c.effective_district, c.effective_city,
 		       c.upvoteCount, c.corroborationCount, c.priorityScore, c.slaDueAt,
+		       c.effective_context_version, c.active_rfi_count,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $1 THEN 'Whistleblower' ELSE COALESCE(NULLIF(BTRIM(cp.full_name), ''), 'Warga') END,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $1 THEN '' ELSE COALESCE(cp.avatar_url, '') END,
+		       (c.citizenSubject = $1),
 		       EXISTS(SELECT 1 FROM laksaComplaintUpvotes u WHERE u.complaintId=c.id AND u.citizenSubject=$1),
 		       EXISTS(SELECT 1 FROM laksaComplaintCorroborations cr WHERE cr.complaintId=c.id AND cr.citizenSubject=$1)
 		FROM laksaComplaints c
 		LEFT JOIN laksaAgencies a ON a.id=c.agencyId
+		LEFT JOIN citizen_profiles cp ON cp.identity_subject=c.citizenSubject
 		WHERE c.isPublic=true
 		ORDER BY `+orderBy+`
 		LIMIT 100`, id.Subject)
@@ -673,7 +854,7 @@ func (w *workflow) listPublicFeed(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-	items, err := w.scanComplaintList(r.Context(), rows, true)
+	items, err := w.scanComplaintList(r.Context(), rows, true, true)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
@@ -803,6 +984,10 @@ func (w *workflow) corroborateComplaint(rw http.ResponseWriter, r *http.Request)
 	}
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if ownerSubject == id.Subject {
+		http.Error(rw, "complaint author cannot corroborate own complaint", http.StatusForbidden)
 		return
 	}
 

@@ -80,6 +80,7 @@ services:
     volumes:
       - keycloak_data:/opt/keycloak/data
       - ./infra/keycloak/sigmata-realm.json:/opt/keycloak/data/import/sigmata-realm.json:ro
+      - ./infra/keycloak/sigmata-internal-realm.json:/opt/keycloak/data/import/sigmata-internal-realm.json:ro
       - ./infra/keycloak/themes/sigmata:/opt/keycloak/themes/sigmata:ro
 
   inference:
@@ -129,9 +130,16 @@ services:
       OIDC_JWKS_URL: http://keycloak:8080/realms/sigmata/protocol/openid-connect/certs
       OIDC_AUDIENCE: sigmata-api
       OIDC_TOKEN_URL: http://keycloak:8080/realms/sigmata/protocol/openid-connect/token
+      OIDC_INTERNAL_ISSUER: http://localhost:8081/realms/sigmata-internal
+      OIDC_INTERNAL_JWKS_URL: http://keycloak:8080/realms/sigmata-internal/protocol/openid-connect/certs
+      OIDC_INTERNAL_TOKEN_URL: http://keycloak:8080/realms/sigmata-internal/protocol/openid-connect/token
       CITIZEN_ORIGIN: http://localhost:5173
       INTERNAL_ORIGIN: http://localhost:5174
       SESSION_COOKIE_SECURE: "false"
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      KEYCLOAK_REALM: sigmata-internal
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env}
     ports:
       - '127.0.0.1:8080:8080'
     depends_on:

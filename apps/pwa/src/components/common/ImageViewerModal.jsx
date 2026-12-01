@@ -12,6 +12,7 @@ export function ImageViewerModal({
   const [prevConfig, setPrevConfig] = useState({ initialIndex, isOpen });
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [touchStartX, setTouchStartX] = useState(null);
+  const [failedSrc, setFailedSrc] = useState(null);
 
   const imageList = Array.isArray(images)
     ? images
@@ -87,9 +88,12 @@ export function ImageViewerModal({
   const currentImage = imageList[currentIndex];
   const isRealImage =
     typeof currentImage === 'string' &&
-    (currentImage.startsWith('http') ||
+    currentImage !== 'placeholder' &&
+    (currentImage.startsWith('/') ||
+      currentImage.startsWith('http') ||
       currentImage.startsWith('blob:') ||
       currentImage.startsWith('data:'));
+  const hasLoadError = failedSrc === currentImage;
 
   return (
     <div
@@ -133,11 +137,12 @@ export function ImageViewerModal({
         className="sig-image-viewer-body"
         onClick={(e) => e.stopPropagation()}
       >
-        {isRealImage ? (
+        {isRealImage && !hasLoadError ? (
           <img
             src={currentImage}
             alt={`Lampiran dokumentasi ${currentIndex + 1}`}
             className="sig-image-viewer-img"
+            onError={() => setFailedSrc(currentImage)}
           />
         ) : (
           <div className="sig-image-viewer-placeholder">
@@ -157,8 +162,12 @@ export function ImageViewerModal({
                 <circle cx="8.5" cy="8.5" r="1.5" />
                 <polyline points="21 15 16 10 5 21" />
               </svg>
-              <span>Dokumentasi Foto Pengaduan #{currentIndex + 1}</span>
-              <small>Pratinjau Layar Penuh Lampiran</small>
+              <span>
+                {hasLoadError ? 'Foto tidak dapat dimuat' : `Dokumentasi Foto Pengaduan #${currentIndex + 1}`}
+              </span>
+              <small>
+                {hasLoadError ? 'Periksa koneksi atau coba muat ulang halaman' : 'Pratinjau Layar Penuh Lampiran'}
+              </small>
             </div>
           </div>
         )}

@@ -2,6 +2,32 @@ import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseIcon, LocationPinIconSolid } from '../icons/Icons';
 import { ImageViewerModal } from './ImageViewerModal';
+import { formatSlaCountdown } from '../../api';
+
+function normalizeSheetItem(item) {
+  const currentUpvotes =
+    typeof item?.initialUpvotes === 'number'
+      ? item.initialUpvotes
+      : typeof item?.currentUpvotes === 'number'
+        ? item.currentUpvotes
+        : typeof item?.numericUpvotes === 'number'
+          ? item.numericUpvotes
+          : parseInt(String(item?.upvotes ?? '1').replace(/\D/g, ''), 10) || 1;
+  const targetUpvotes = item?.targetUpvotes ?? Math.max(25, Math.ceil((currentUpvotes + 10) / 25) * 25);
+  const slaInfo = formatSlaCountdown(item?.slaDueAt || null, item?.status || 'Dalam Proses', Date.now(), item?.slaSummary || null);
+  return {
+    id: item?.id,
+    category: item?.category || 'LAPORAN WARGA',
+    location: item?.location || ([item?.district, item?.city].filter(Boolean).join(', ') || 'Lokasi Warga'),
+    status: item?.status || 'Dalam Proses',
+    slaLabel: slaInfo.text,
+    description: item?.description || '',
+    currentUpvotes,
+    targetUpvotes,
+    viewerUpvoted: Boolean(item?.viewerUpvoted),
+    image: item?.images?.[0] || item?.image || null,
+  };
+}
 
 export function UpvoteBottomSheet({
   isOpen,
@@ -16,50 +42,14 @@ export function UpvoteBottomSheet({
   const [isClosing, setIsClosing] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
 
-  // Recommendations carousel items (matching Image 1)
   const items = useMemo(() => {
-    if (reports && reports.length > 0) return reports;
-    return [
-      {
-        id: report?.id || 1,
-        category: report?.category || '[Kategori/Kata Kunci]',
-        location: report?.location || 'Lokasi',
-        status: report?.status || '[Status laporan]',
-        daysLeft: 'X',
-        description:
-          report?.description ||
-          'Lorem ipsum dolor sit amet consectetur. Ideu iaculis ultricies eget imperdiet. Id nunc odio ornare d...Lihat semua',
-        currentUpvotes: report?.initialUpvotes ?? report?.upvotes ?? 'XXX',
-        targetUpvotes: report?.targetUpvotes ?? 'XXX',
-        image: report?.images?.[0] || report?.image || null,
-      },
-      {
-        id: 2,
-        category: 'INFRASTRUKTUR JALAN',
-        location: 'Kec. Cicendo, Kota Bandung',
-        status: 'Dalam Peninjauan',
-        daysLeft: 3,
-        description:
-          'Perbaikan lampu penerangan jalan umum dan marka jalan belum tuntas sejak pekan lalu. Warga mengharapkan penanganan segera.',
-        currentUpvotes: 180,
-        targetUpvotes: 250,
-        image:
-          'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80',
-      },
-      {
-        id: 3,
-        category: 'PENERANGAN UMUM',
-        location: 'Kec. Cipondoh, Tangerang',
-        status: 'Menunggu Tindakan',
-        daysLeft: 5,
-        description:
-          'Lampu PJU padam di sepanjang jalan lingkar barat, sangat gelap dan rawan kecelakaan di malam hari.',
-        currentUpvotes: 95,
-        targetUpvotes: 150,
-        image:
-          'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=800&q=80',
-      },
-    ];
+    const source = [];
+    if (report) source.push(report);
+    for (const r of reports) {
+      if (!r || (report?.id && r.id === report.id)) continue;
+      source.push(r);
+    }
+    return source.map(normalizeSheetItem);
   }, [reports, report]);
 
   // Reset/sync currentIndex ONLY when sheet is opened or target report changes
@@ -68,13 +58,8 @@ export function UpvoteBottomSheet({
       setIsClosing(false);
       setExpandedDesc(false);
       setIsViewerOpen(false);
-      if (report?.id) {
-        const foundIdx = items.findIndex((it) => it.id === report.id);
-        setCurrentIndex(foundIdx !== -1 ? foundIdx : 0);
-      } else {
-        setCurrentIndex(0);
-      }
-      // Lock body scroll while modal is active
+      setUpvotedIds(new Set());
+      setCurrentIndex(0);
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -83,40 +68,46 @@ export function UpvoteBottomSheet({
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isOpen, report?.id]); // Note: DO NOT include items to prevent resetting currentIndex on re-renders
+  }, [isOpen, report?.id]);
 
-  if (!isOpen && !isClosing) return null;
+  if ((!isOpen && !isClosing) || items.length === 0) return null;
   if (typeof document === 'undefined') return null;
 
   const currentItem = items[currentIndex % items.length] || items[0];
-  const isItemUpvoted = upvotedIds.has(currentItem.id);
+  const locallyUpvoted = upvotedIds.has(currentItem.id);
+  const isItemUpvoted = Boolean(currentItem.viewerUpvoted) || locallyUpvoted;
   const numericCurrent =
-    typeof currentItem.currentUpvotes === 'number'
-      ? currentItem.currentUpvotes + (isItemUpvoted ? 1 : 0)
-      : currentItem.currentUpvotes;
-  const targetLabel = currentItem.targetUpvotes || 'XXX';
+    currentItem.currentUpvotes + (!currentItem.viewerUpvoted && locallyUpvoted ? 1 : 0);
+  const targetLabel = currentItem.targetUpvotes;
 
   const handleSmoothClose = () => {
     setIsClosing(true);
     setTimeout(() => {
       setIsClosing(false);
       onClose?.();
-    }, 280);
+    }, 260);
   };
 
   const handleNext = () => {
+    if (items.length <= 1) {
+      handleSmoothClose();
+      return;
+    }
     setExpandedDesc(false);
     setCurrentIndex((prev) => (prev + 1) % items.length);
   };
 
   const handleUpvoteClick = () => {
-    if (!isItemUpvoted) {
-      setUpvotedIds((prev) => new Set(prev).add(currentItem.id));
-      onUpvote?.(currentItem.id);
-    }
+    if (isItemUpvoted) return;
+    setUpvotedIds((prev) => new Set(prev).add(currentItem.id));
+    onUpvote?.(currentItem.id);
     setTimeout(() => {
-      handleNext();
-    }, 350);
+      if (items.length <= 1) {
+        handleSmoothClose();
+      } else {
+        handleNext();
+      }
+    }, 320);
   };
 
   const viewerImages = currentItem.image
@@ -124,6 +115,13 @@ export function UpvoteBottomSheet({
       ? currentItem.image
       : [currentItem.image]
     : ['placeholder'];
+
+  const hasRenderablePhoto =
+    typeof currentItem.image === 'string' &&
+    (currentItem.image.startsWith('http') ||
+      currentItem.image.startsWith('blob:') ||
+      currentItem.image.startsWith('data:') ||
+      currentItem.image.startsWith('/api/'));
 
   const sheetContent = (
     <div
@@ -137,30 +135,26 @@ export function UpvoteBottomSheet({
         aria-modal="true"
         aria-label="Bantu Orang di Sekitarmu Mendapatkan Perhatian"
       >
-        {/* Top Close Button (X in top right matching Image 1) */}
         <button
           type="button"
           className="sig-upvote-sheet__close-btn"
           onClick={handleSmoothClose}
           aria-label="Tutup popup"
         >
-          <CloseIcon size={22} color="#64748b" />
+          <CloseIcon size={22} color="var(--text-secondary)" />
         </button>
 
-        {/* Header Text */}
         <div className="sig-upvote-sheet__header">
           <h2 className="sig-upvote-sheet__title">
             Bantu Orang di Sekitarmu<br />
             Mendapatkan Perhatian
           </h2>
           <p className="sig-upvote-sheet__subtitle">
-            Kami memilih berdasarkan lokasimu saat ini
+            Dukung laporan publik sekitar agar mendapat prioritas penanganan
           </p>
         </div>
 
-        {/* Central White Card (Exact replica of Image 1) */}
         <div className="sig-upvote-sheet__card">
-          {/* Media / Checkerboard Transparent Container (Clickable -> Fullscreen) */}
           <div
             className="sig-upvote-sheet__media-box"
             onClick={(e) => {
@@ -178,11 +172,7 @@ export function UpvoteBottomSheet({
               }
             }}
           >
-            {currentItem.image &&
-            typeof currentItem.image === 'string' &&
-            (currentItem.image.startsWith('http') ||
-              currentItem.image.startsWith('blob:') ||
-              currentItem.image.startsWith('data:')) ? (
+            {hasRenderablePhoto ? (
               <img
                 src={currentItem.image}
                 alt="Lampiran laporan"
@@ -192,7 +182,6 @@ export function UpvoteBottomSheet({
               <div className="sig-upvote-sheet__checkerboard" />
             )}
 
-            {/* Tap to expand hint badge */}
             <div className="sig-upvote-sheet__media-zoom-badge">
               <svg
                 width="14"
@@ -213,29 +202,26 @@ export function UpvoteBottomSheet({
             </div>
           </div>
 
-          {/* Category & Time Remaining */}
           <div className="sig-upvote-sheet__row-category">
             <span className="sig-upvote-sheet__category-text">
-              [{currentItem.category || 'Kategori/Kata Kunci'}]
+              [{currentItem.category}]
             </span>
             <span className="sig-upvote-sheet__countdown">
-              {currentItem.daysLeft || 'X'} hari lagi
+              {currentItem.slaLabel}
             </span>
           </div>
 
-          {/* Location & Status Pill */}
           <div className="sig-upvote-sheet__row-meta">
             <div className="sig-upvote-sheet__location-chip">
-              <LocationPinIconSolid size={14} color="#069494" />
-              <span>{currentItem.location || 'Lokasi'}</span>
+              <LocationPinIconSolid size={14} color="var(--teal-normal)" />
+              <span>{currentItem.location}</span>
             </div>
             <div className="sig-upvote-sheet__status-badge">
               <span className="sig-upvote-sheet__status-dot" />
-              <span>{currentItem.status || '[Status laporan]'}</span>
+              <span>{currentItem.status}</span>
             </div>
           </div>
 
-          {/* Description */}
           <p className="sig-upvote-sheet__desc">
             {expandedDesc ? (
               <>
@@ -250,10 +236,10 @@ export function UpvoteBottomSheet({
               </>
             ) : (
               <>
-                {currentItem.description?.length > 115
+                {currentItem.description.length > 115
                   ? `${currentItem.description.slice(0, 115)}...`
                   : currentItem.description}
-                {currentItem.description?.length > 115 && (
+                {currentItem.description.length > 115 && (
                   <button
                     type="button"
                     className="sig-upvote-sheet__more-link"
@@ -266,20 +252,12 @@ export function UpvoteBottomSheet({
             )}
           </p>
 
-          {/* Progress Bar Urgensi */}
           <div className="sig-upvote-sheet__progress-wrap">
             <div className="sig-upvote-sheet__progress-track">
               <div
                 className="sig-upvote-sheet__progress-fill"
                 style={{
-                  width:
-                    typeof numericCurrent === 'number' &&
-                    typeof targetLabel === 'number'
-                      ? `${Math.min(
-                          100,
-                          Math.round((numericCurrent / targetLabel) * 100)
-                        )}%`
-                      : '54%',
+                  width: `${Math.min(100, Math.round((numericCurrent / targetLabel) * 100))}%`,
                 }}
               />
             </div>
@@ -291,59 +269,59 @@ export function UpvoteBottomSheet({
               <div className="sig-upvote-sheet__progress-col sig-upvote-sheet__progress-col--right">
                 <span className="sig-upvote-sheet__metric-num">{targetLabel}</span>
                 <span className="sig-upvote-sheet__metric-label">
-                  Target urgensi menjadi <strong>Important</strong>
+                  Target dukungan tahap berikutnya
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Carousel Indicators (Pill + Dots matching items length) */}
-        <div className="sig-upvote-sheet__indicators">
-          {items.map((_, idx) => (
-            <button
-              key={idx}
-              type="button"
-              className={`sig-upvote-sheet__dot ${
-                (currentIndex % items.length) === idx ? 'is-active' : ''
-              }`}
-              onClick={() => {
-                setExpandedDesc(false);
-                setCurrentIndex(idx);
-              }}
-              aria-label={`Pindah ke rekomendasi ${idx + 1}`}
-            />
-          ))}
-        </div>
+        {items.length > 1 && (
+          <div className="sig-upvote-sheet__indicators">
+            {items.map((item, idx) => (
+              <button
+                key={item.id || idx}
+                type="button"
+                className={`sig-upvote-sheet__dot ${
+                  currentIndex % items.length === idx ? 'is-active' : ''
+                }`}
+                onClick={() => {
+                  setExpandedDesc(false);
+                  setCurrentIndex(idx);
+                }}
+                aria-label={`Pindah ke laporan ${idx + 1}`}
+              />
+            ))}
+          </div>
+        )}
 
-        {/* Action Buttons: Lewati & Upvote! */}
         <div className="sig-upvote-sheet__actions">
           <button
             type="button"
             className="sig-upvote-sheet__btn-skip"
             onClick={handleNext}
           >
-            Lewati
+            {items.length > 1 ? 'Lewati' : 'Tutup'}
           </button>
           <button
             type="button"
             className={`sig-upvote-sheet__btn-upvote ${
               isItemUpvoted ? 'is-upvoted' : ''
             }`}
+            disabled={isItemUpvoted}
             onClick={handleUpvoteClick}
           >
-            {isItemUpvoted ? 'Upvoted!' : 'Upvote!'}
+            {isItemUpvoted ? 'Sudah Di-upvote!' : 'Upvote!'}
           </button>
         </div>
       </div>
 
-      {/* Fullscreen Photo Modal */}
       <ImageViewerModal
         isOpen={isViewerOpen}
         onClose={() => setIsViewerOpen(false)}
         images={viewerImages}
-        title={currentItem.category ? `Dokumentasi: ${currentItem.category}` : 'Dokumentasi Laporan'}
-        subtitle={currentItem.location || ''}
+        title={`Dokumentasi: ${currentItem.category}`}
+        subtitle={currentItem.location}
       />
     </div>
   );

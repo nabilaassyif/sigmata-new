@@ -14,13 +14,6 @@ import { Button } from '../common/Button';
 import { ThemeToggleButton } from '../common/ThemeToggleButton';
 import { api } from '../../api';
 
-const FALLBACK_TOPICS = [
-  'INFRASTRUKTUR JALAN',
-  'KEBERSIHAN LINGKUNGAN',
-  'DRAINASE & BANJIR',
-  'LAMPU PENERANGAN JALAN',
-];
-
 const MUNICIPALITY_POLICY_INFO = {
   '36.71': {
     name: 'Kota Tangerang',
@@ -233,18 +226,10 @@ export function DesktopRightRail({
       counts.set(label, (counts.get(label) || 0) + 1);
     }
 
-    const fromReports = Array.from(counts.entries())
+    return Array.from(counts.entries())
       .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
       .map(([label, count]) => ({ label, count }));
-
-    const merged = [...fromReports];
-    for (const fallback of FALLBACK_TOPICS) {
-      if (merged.length >= 4) break;
-      if (!merged.some((entry) => entry.label === fallback)) {
-        merged.push({ label: fallback, count: 0 });
-      }
-    }
-    return merged.slice(0, 4);
   }, [reports]);
 
   const handleQuickSearch = (e) => {
@@ -293,26 +278,35 @@ export function DesktopRightRail({
         <div className="sig-widget-card__head">
           <h3 className="sig-widget-card__title">Ramai Dibicarakan</h3>
         </div>
-        <div className="sig-trending-list">
-          {trendingTopics.map((topic) => (
-            <button
-              key={topic.label}
-              type="button"
-              className="sig-trending-item"
-              onClick={() => onSearchKeyword?.(topic.label)}
-            >
-              <span className="sig-trending-item__icon">
-                <TrendingUpIcon size={15} color="var(--teal-normal)" />
-              </span>
-              <span className="sig-trending-item__meta">
-                <strong>{topic.label}</strong>
-                <small>
-                  {topic.count > 0 ? `${topic.count} laporan publik` : 'Pantauan kategori aktif'}
-                </small>
-              </span>
-            </button>
-          ))}
-        </div>
+        {trendingTopics.length === 0 ? (
+          <div className="sig-mascot-empty">
+            <img
+              src="/mascot-sad.webp"
+              alt="Ramai dibicarakan lagi kosong"
+              className="sig-mascot-empty__img"
+            />
+            <p className="sig-mascot-empty__text">Lagi kosong nih...</p>
+          </div>
+        ) : (
+          <div className="sig-trending-list">
+            {trendingTopics.map((topic) => (
+              <button
+                key={topic.label}
+                type="button"
+                className="sig-trending-item"
+                onClick={() => onSearchKeyword?.(topic.label)}
+              >
+                <span className="sig-trending-item__icon">
+                  <TrendingUpIcon size={15} color="var(--teal-normal)" />
+                </span>
+                <span className="sig-trending-item__meta">
+                  <strong>{topic.label}</strong>
+                  <small>{topic.count} laporan publik</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="sig-widget-card sig-widget-card--soft">
