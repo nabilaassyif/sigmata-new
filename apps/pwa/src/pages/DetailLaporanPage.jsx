@@ -9,12 +9,18 @@ import {
 } from '../components/icons/Icons';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { UpvoteBottomSheet } from '../components/common/UpvoteBottomSheet';
+import { api } from '../api';
 
 export function DetailLaporanPage({ report, onBack, onShowToast }) {
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [isUpvoteSheetOpen, setIsUpvoteSheetOpen] = useState(false);
+  const [showConfirmUpvoteModal, setShowConfirmUpvoteModal] = useState(false);
+  const [hasUpvoted, setHasUpvoted] = useState(Boolean(report?.viewerUpvoted));
+  const [currentUpvotes, setCurrentUpvotes] = useState(
+    report?.numericUpvotes || report?.initialUpvotes || report?.upvoteCount || (typeof report?.upvotes === 'number' ? report.upvotes : 852)
+  );
 
   // Update Data form state
   const [updateNote, setUpdateNote] = useState('');
@@ -64,9 +70,26 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
     ? `${report.district}, ${report.city}`
     : report?.location || 'Kota Tangerang';
   const description = report?.description || 'Lorem ipsum dolor sit amet consectetur. Ideu iaculis ultricies eget imperdiet. Id nunc odio ornare dolor.';
-  const upvotesCount = report?.numericUpvotes || parseInt((report?.upvotes || '1234').replace(/\D/g, ''), 10) || 852;
   const targetUpvotes = 1000;
-  const progressPercent = Math.min(100, Math.round((upvotesCount / targetUpvotes) * 100));
+  const progressPercent = Math.min(100, Math.round((currentUpvotes / targetUpvotes) * 100));
+
+  const handleConfirmUpvote = async () => {
+    setShowConfirmUpvoteModal(false);
+    if (!hasUpvoted) {
+      setHasUpvoted(true);
+      setCurrentUpvotes((prev) => prev + 1);
+      try {
+        if (report?.id) {
+          await api.toggleUpvote(report.id);
+        }
+      } catch {
+        // fallback
+      }
+      onShowToast?.('Upvote berhasil diberikan!');
+    } else {
+      onShowToast?.('Anda sudah memberikan upvote.');
+    }
+  };
 
   const handleShare = () => {
     if (navigator.share) {
@@ -131,7 +154,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
         >
           <ArrowLeftIcon size={20} color="#069494" />
         </button>
-        <h1 className="sig-detail-header__title">Detail Laporan</h1>
+        <h1 className="sig-detail-header__title">Detail Post</h1>
         <button
           type="button"
           className="sig-detail-header__btn"
@@ -190,16 +213,16 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
           {/* Upvote Urgency Target Meter */}
           <div
             className="sig-detail-upvote-wrap"
-            onClick={() => setIsUpvoteSheetOpen(true)}
+            onClick={() => setShowConfirmUpvoteModal(true)}
             role="button"
             tabIndex={0}
-            title="Ketuk untuk melihat rekomendasi & upvote"
+            title="Ketuk untuk konfirmasi upvote"
             style={{ cursor: 'pointer' }}
           >
             <div className="sig-detail-upvote-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <UpvoteIcon size={16} filled color="#069494" />
-                <span className="sig-detail-upvote-count">Total Upvote: {upvotesCount} / {targetUpvotes}</span>
+                <span className="sig-detail-upvote-count">Total Upvote: {currentUpvotes} / {targetUpvotes}</span>
               </div>
               <span className="sig-detail-upvote-pct">{progressPercent}%</span>
             </div>
@@ -226,11 +249,11 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
               }}
               onClick={(e) => {
                 e.stopPropagation();
-                setIsUpvoteSheetOpen(true);
+                setShowConfirmUpvoteModal(true);
               }}
             >
               <UpvoteIcon size={16} filled color="#ffffff" />
-              <span>Dukung & Upvote Laporan Ini</span>
+              <span>{hasUpvoted ? 'Laporan Didukung ✓' : 'Dukung & Upvote Laporan Ini'}</span>
             </button>
           </div>
         </section>
@@ -504,6 +527,39 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Pop-up Konfirmasi Upvote (Matching Gambar Kedua) */}
+      {showConfirmUpvoteModal && (
+        <div className="sig-modal-backdrop" onClick={() => setShowConfirmUpvoteModal(false)}>
+          <div className="sig-confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="sig-confirm-modal__header">
+              <h3 className="sig-confirm-modal__title">
+                Apakah Anda benar mengalami keluhan ini?
+              </h3>
+              <button
+                type="button"
+                className="sig-confirm-modal__close"
+                onClick={() => setShowConfirmUpvoteModal(false)}
+                aria-label="Tutup"
+              >
+                <CloseIcon size={16} color="var(--text-muted)" />
+              </button>
+            </div>
+            <p className="sig-confirm-modal__body">
+              Pastikan laporan ini benar terjadi di lokasi yang dilaporkan.
+            </p>
+            <div className="sig-confirm-modal__actions">
+              <button
+                type="button"
+                className="sig-confirm-modal__btn"
+                onClick={handleConfirmUpvote}
+              >
+                Ya, konfirmasi
+              </button>
+            </div>
           </div>
         </div>
       )}

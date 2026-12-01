@@ -1,45 +1,81 @@
 @import "tailwindcss";
-
-@theme inline {
-  --color-background: var(--background);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-}
-:root {
-  --background: #fff; --foreground: #171717; --primary: #171717;
-  --card: #fff; --card-foreground: #171717; --popover: #fff; --popover-foreground: #171717;
-  --primary-foreground: #fafafa; --secondary: #f5f5f5; --secondary-foreground: #171717;
-  --muted: #f5f5f5; --muted-foreground: #737373; --accent-foreground: #171717;
-  --destructive: #dc2626; --input: #e5e5e5; --ring: #a3a3a3; --radius: 0.625rem;
-}
-
+@import "leaflet/dist/leaflet.css";
 
 :root {
-  font-family: Arial, sans-serif;
-  color: #000;
-  background: #fff;
+  /* Teal Palette (Primary Brand - Mobile Sigmata Token System) */
+  --teal-light: #e6f7f7;
+  --teal-light-hover: #daf2f2;
+  --teal-light-active: #b2dede;
+  --teal-normal: #069494;
+  --teal-normal-hover: #058585;
+  --teal-normal-active: #057676;
+  --teal-dark: #045959;
+  --teal-dark-hover: #034343;
+  --teal-dark-active: #023434;
+  --teal-darker: #022222;
+
+  /* Blue Palette */
+  --blue-light: #e8f8fb;
+  --blue-light-hover: #ddf5f9;
+  --blue-light-active: #b9eaf2;
+  --blue-normal: #1cbad6;
+  --blue-normal-hover: #19a7c1;
+  --blue-normal-active: #1695ab;
+  --blue-dark: #117080;
+  --blue-dark-hover: #0d5460;
+  --blue-dark-active: #0a414b;
+  --blue-darker: #072c33;
+
+  /* Neutral & Functional Colors */
+  --bg-app: #f4f8f8;
+  --bg-card: #ffffff;
+  --bg-subtle: #f0f6f6;
+  --bg-canvas: #b8dede;
+  --border-light: #e2eeee;
+  --border-default: #d1e5e5;
+  --border-focus: #069494;
+
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --text-teal: #069494;
+  --text-white: #ffffff;
+
+  font-family: 'Open Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text-primary);
+  background-color: var(--bg-app);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Animation utilities */
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(1.15); }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2.5s infinite ease-in-out;
 }

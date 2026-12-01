@@ -9,11 +9,8 @@ import {
   UserIcon,
 } from '../icons/Icons';
 import { ImageViewerModal } from '../common/ImageViewerModal';
-<<<<<<< HEAD
 import { UpvoteBottomSheet } from '../common/UpvoteBottomSheet';
-=======
 import { api, formatSlaCountdown, getPriorityMeta, statusLabel } from '../../api';
->>>>>>> origin/main
 
 export function FeedCard({
   id,
@@ -36,6 +33,7 @@ export function FeedCard({
   onShare,
   onMore,
   onMetricsUpdated,
+  onClick,
 }) {
   const [upvoted, setUpvoted] = useState(initialViewerUpvoted);
   const [upvoteCount, setUpvoteCount] = useState(initialUpvotes);
@@ -66,17 +64,12 @@ export function FeedCard({
   const slaInfo = formatSlaCountdown(slaDueAt, statusLabel(status), nowMs, slaSummary);
   const priorityInfo = getPriorityMeta(priorityScore, upvoteCount, corroborationCount);
 
-  const handleUpvote = async (e) => {
+  const handleUpvote = (e) => {
     e.stopPropagation();
-<<<<<<< HEAD
     setIsUpvoteSheetOpen(true);
   };
 
-  const handleUpvoteConfirm = () => {
-    if (!upvoted) {
-      setUpvoteCount((prev) => prev + 1);
-      setUpvoted(true);
-=======
+  const handleUpvoteConfirm = async () => {
     if (upvoteBusy) return;
     setUpvoteBusy(true);
     try {
@@ -148,7 +141,6 @@ export function FeedCard({
       setCorrobError(err?.message || 'Gagal mengirim konfirmasi warga sekitar.');
     } finally {
       setCorrobBusy(false);
->>>>>>> origin/main
     }
   };
 
@@ -170,7 +162,8 @@ export function FeedCard({
     }
   };
 
-  const handleMoreClick = () => {
+  const handleMoreClick = (e) => {
+    e.stopPropagation();
     setShowMenu(!showMenu);
     onMore?.();
   };
@@ -187,7 +180,11 @@ export function FeedCard({
     : [];
 
   return (
-    <article className="sig-feed-card">
+    <article
+      className="sig-feed-card"
+      onClick={onClick}
+      style={{ cursor: onClick ? 'pointer' : 'default' }}
+    >
       <div className="sig-feed-card__header">
         <div className="sig-feed-card__location-tag">
           {solidPin ? (
@@ -211,11 +208,12 @@ export function FeedCard({
           </button>
 
           {showMenu && (
-            <div className="sig-feed-card__menu-dropdown">
+            <div className="sig-feed-card__menu-dropdown" onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
                 className="sig-feed-card__menu-item"
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   navigator.clipboard?.writeText(window.location.href);
                   alert('Tautan disalin!');
                   setShowMenu(false);
@@ -226,7 +224,8 @@ export function FeedCard({
               <button
                 type="button"
                 className="sig-feed-card__menu-item"
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   alert('Laporan berhasil disimpan');
                   setShowMenu(false);
                 }}
@@ -236,7 +235,8 @@ export function FeedCard({
               <button
                 type="button"
                 className="sig-feed-card__menu-item sig-feed-card__menu-item--danger"
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   alert('Laporan telah dikirim ke admin.');
                   setShowMenu(false);
                 }}
@@ -278,7 +278,8 @@ export function FeedCard({
             <div
               key={idx}
               className="sig-feed-card__media-tile"
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 setSelectedImageIndex(idx);
                 setIsViewerOpen(true);
               }}
@@ -287,6 +288,7 @@ export function FeedCard({
               title="Ketuk untuk melihat ukuran penuh"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
+                  e.stopPropagation();
                   setSelectedImageIndex(idx);
                   setIsViewerOpen(true);
                 }
@@ -364,8 +366,7 @@ export function FeedCard({
         </div>
       </div>
 
-<<<<<<< HEAD
-      {/* Upvote Bottom Sheet (Image 2 - Transisi Muncul dari Bawah) */}
+      {/* Upvote Bottom Sheet */}
       <UpvoteBottomSheet
         isOpen={isUpvoteSheetOpen}
         onClose={() => setIsUpvoteSheetOpen(false)}
@@ -379,7 +380,7 @@ export function FeedCard({
         }}
         onUpvote={handleUpvoteConfirm}
       />
-=======
+
       {showCorrobModal && (
         <div className="sig-modal-backdrop" onClick={() => setShowCorrobModal(false)}>
           <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
@@ -451,7 +452,6 @@ export function FeedCard({
           </div>
         </div>
       )}
->>>>>>> origin/main
     </article>
   );
 }

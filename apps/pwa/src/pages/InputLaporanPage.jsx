@@ -34,7 +34,6 @@ export function InputLaporanPage({
   const reportTypes = [
     { value: 'whistleblower', label: 'Whistleblower' },
     { value: 'terbuka', label: 'Terbuka (Publik)' },
-    { value: 'anonim', label: 'Anonim' },
   ];
 
   const maxChars = 5000;
@@ -109,7 +108,7 @@ export function InputLaporanPage({
       district: editDistrict,
       city: editCity,
       description: description.trim(),
-      username: reportType === 'whistleblower' ? 'Whistleblower' : reportType === 'anonim' ? 'Anonymous' : '@username12543',
+      username: reportType === 'whistleblower' ? 'Whistleblower' : '@username12543',
       date: 'Baru saja',
       timestamp: Date.now(),
       initialUpvotes: created.upvoteCount ?? 1,
