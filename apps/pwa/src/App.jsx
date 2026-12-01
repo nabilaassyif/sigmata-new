@@ -313,6 +313,7 @@ function AppShell() {
             onRefreshFeed={() => void refreshFeed()}
             username={displayName}
             avatarUrl={avatarUrl}
+            onShowToast={showToast}
           />
         );
     }

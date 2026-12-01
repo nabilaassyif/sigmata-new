@@ -46,6 +46,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [viewerImages, setViewerImages] = useState(() => (report?.image ? [report.image] : ['placeholder']));
   const [isUpvoteSheetOpen, setIsUpvoteSheetOpen] = useState(false);
+  const [showConfirmUpvoteModal, setShowConfirmUpvoteModal] = useState(false);
 
   const [liveSla, setLiveSla] = useState(report?.slaSummary || null);
   const [originalData, setOriginalData] = useState(null);
@@ -117,6 +118,8 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
   const corroborationCount = report?.corroborationCount ?? 0;
   const priorityInfo = getPriorityMeta(priorityScore, upvotesCount, corroborationCount);
   const effectiveStage = effectiveData?.workflowStage || report?.workflowStage || 'pending_verification';
+  const targetUpvotes = 1000;
+  const progressPercent = Math.min(100, Math.round((upvotesCount / targetUpvotes) * 100));
 
   const trackingSteps = buildTrackingSteps({
     rawStatus: report?.rawStatus,
@@ -596,18 +599,48 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
 
           <div
             className="sig-detail-upvote-wrap"
-            onClick={() => setIsUpvoteSheetOpen(true)}
+            onClick={() => setShowConfirmUpvoteModal(true)}
             role="button"
             tabIndex={0}
+            title="Ketuk untuk konfirmasi upvote"
             style={{ cursor: 'pointer' }}
           >
             <div className="sig-detail-upvote-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <UpvoteIcon size={16} filled color="var(--teal-normal)" />
-                <span className="sig-detail-upvote-count">Total Upvote: {upvotesCount}</span>
+                <span className="sig-detail-upvote-count">Total Upvote: {upvotesCount} / {targetUpvotes}</span>
               </div>
               <span className="sig-detail-urgency-hint">Konfirmasi Tetangga: {corroborationCount}</span>
             </div>
+            <div className="sig-detail-progress-track">
+              <div
+                className="sig-detail-progress-fill"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+            <span className="sig-detail-urgency-hint">
+              Target urgensi menjadi <strong>Important ({targetUpvotes} upvote)</strong>
+            </span>
+            <button
+              type="button"
+              className="sig-button sig-button--primary"
+              style={{
+                marginTop: 8,
+                width: '100%',
+                height: 38,
+                fontSize: 13,
+                borderRadius: 999,
+                fontWeight: 700,
+                gap: 6,
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowConfirmUpvoteModal(true);
+              }}
+            >
+              <UpvoteIcon size={16} filled color="#ffffff" />
+              <span>{viewerUpvoted ? 'Laporan Didukung ✓' : 'Dukung & Upvote Laporan Ini'}</span>
+            </button>
           </div>
         </section>
 
@@ -878,6 +911,47 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
         </div>
       )}
 
+      {/* Pop-up Konfirmasi Upvote */}
+      {showConfirmUpvoteModal && (
+        <div className="sig-modal-backdrop" onClick={() => setShowConfirmUpvoteModal(false)}>
+          <div className="sig-confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="sig-confirm-modal__header">
+              <h3 className="sig-confirm-modal__title">
+                Apakah Anda benar mengalami keluhan ini?
+              </h3>
+              <button
+                type="button"
+                className="sig-confirm-modal__close"
+                onClick={() => setShowConfirmUpvoteModal(false)}
+                aria-label="Tutup"
+              >
+                <CloseIcon size={16} color="var(--text-muted)" />
+              </button>
+            </div>
+            <p className="sig-confirm-modal__body">
+              Pastikan laporan ini benar terjadi di lokasi yang dilaporkan.
+            </p>
+            <div className="sig-confirm-modal__actions">
+              <button
+                type="button"
+                className="sig-confirm-modal__btn"
+                onClick={() => {
+                  setShowConfirmUpvoteModal(false);
+                  if (viewerUpvoted) {
+                    onShowToast?.('Anda sudah memberikan upvote.');
+                  } else {
+                    void handleSheetUpvote(report?.id);
+                  }
+                }}
+              >
+                Ya, konfirmasi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Upvote Bottom Sheet */}
       <UpvoteBottomSheet
         isOpen={isUpvoteSheetOpen}
         onClose={() => setIsUpvoteSheetOpen(false)}

@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { Navbar } from '../components/common/Navbar';
 import { BerandaLocationBar } from '../components/common/FilterBar';
 import { FeedCard } from '../components/cards/FeedCard';
+import { DetailLaporanPage } from './DetailLaporanPage';
 import { FAB } from '../components/common/FAB';
 import { PlusIcon, UserIcon } from '../components/icons/Icons';
 
@@ -14,7 +15,9 @@ export function BerandaPage({
   onRefreshFeed,
   username = 'Warga',
   avatarUrl = null,
+  onShowToast,
 }) {
+  const [selectedReport, setSelectedReport] = useState(null);
   const [locationFilter, setLocationFilter] = useState('semua');
   const [sort, setSort] = useState('prioritas');
   const [period, setPeriod] = useState('bulanan');
@@ -69,6 +72,16 @@ export function BerandaPage({
 
     return list;
   }, [reports, locationFilter, period, sort, filterNowMs]);
+
+  if (selectedReport) {
+    return (
+      <DetailLaporanPage
+        report={selectedReport}
+        onBack={() => setSelectedReport(null)}
+        onShowToast={onShowToast}
+      />
+    );
+  }
 
   return (
     <div className="sig-page sig-page--beranda">
@@ -168,6 +181,7 @@ export function BerandaPage({
                 images={item.images}
                 relatedReports={displayList}
                 onMetricsUpdated={() => onRefreshFeed?.()}
+                onClick={() => setSelectedReport(item)}
               />
             ))
           )}
