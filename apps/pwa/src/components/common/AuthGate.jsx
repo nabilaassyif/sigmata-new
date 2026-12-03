@@ -5,63 +5,111 @@ import {
   ClockHistoryIcon,
   LocationPinIconSolid,
   SigmataLogo,
-  TrendingUpIcon,
   UpvoteIcon,
 } from '../icons/Icons';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
-const PILLARS = [
-  {
-    code: '01',
-    title: 'Bukti Foto Wajib & Lokasi Akurat',
-    desc: 'Setiap aduan dilengkapi bukti foto terverifikasi dan koordinat presisi untuk mencegah laporan fiktif.',
-  },
-  {
-    code: '02',
-    title: 'Validasi Tetangga 5 km',
-    desc: 'Warga sekitar dapat mendukung dan mengonfirmasi kejadian di lapangan guna menaikkan skor prioritas antrean.',
-  },
-  {
-    code: '03',
-    title: 'Klasifikasi AI Otomatis',
-    desc: 'AI mengklasifikasikan kategori aduan dan memetakannya ke OPD terkait secara otomatis.',
-  },
-  {
-    code: '04',
-    title: 'SLA Regulasi Perwali',
-    desc: 'Batas waktu respon dan penyelesaian dihitung secara resmi berdasarkan regulasi daerah di zona Asia/Jakarta.',
-  },
+const FACTS = [
+  { value: '2 daerah', label: 'Perwali Tangerang & Yogyakarta' },
+  { value: 'Radius 5 km', label: 'Validasi warga sekitar lokasi' },
+  { value: 'Asia/Jakarta', label: 'Jam kerja & hari libur resmi' },
 ];
 
 const WORKFLOW_STEPS = [
   {
-    step: '01',
-    title: 'Lapor + Foto',
+    step: '1',
+    title: 'Lapor + foto',
     desc: 'Ambil foto kondisi lapangan, tandai lokasi atau GPS, lalu kirim aduan sebagai laporan publik atau privat.',
   },
   {
-    step: '02',
-    title: 'Verifikasi & AI Disposisi',
-    desc: 'Sistem memvalidasi kelengkapan dan merutekan laporan ke perangkat daerah berwenang atau operator peninjau.',
+    step: '2',
+    title: 'Verifikasi & disposisi AI',
+    desc: 'Sistem memeriksa kelengkapan lalu merutekan laporan ke perangkat daerah berwenang atau operator peninjau.',
   },
   {
-    step: '03',
+    step: '3',
     title: 'Penanganan OPD',
-    desc: 'Dinas menindaklanjuti laporan dengan jam SLA respon dan jam SLA penyelesaian yang dipantau terpisah.',
+    desc: 'Dinas menindaklanjuti dengan SLA respon dan SLA penyelesaian yang dipantau secara terpisah.',
   },
   {
-    step: '04',
-    title: 'Tuntas Substantif',
-    desc: 'Laporan tidak pernah ditutup otomatis hanya karena lewat tenggat — setiap tahap tercatat di log audit.',
+    step: '4',
+    title: 'Tuntas substantif',
+    desc: 'Laporan tidak pernah ditutup otomatis hanya karena lewat tenggat. Setiap tahap tercatat di log audit.',
   },
 ];
+
+const REGULATIONS = [
+  {
+    badge: 'TNG-PERWALI-40-2025',
+    title: 'Kota Tangerang',
+    law: 'Perwali No. 40 Tahun 2025',
+    rows: [
+      ['Verifikasi aduan', 'Ps. 17 ayat 2', '3 hari kerja'],
+      ['Respon OPD non-pengawasan', 'Ps. 21 ayat 3', '14 hari kerja'],
+      ['Tanggapan tindak lanjut pelapor', 'Ps. 21 ayat 6-7', '10 hari kerja'],
+      ['Aduan pengawasan APIP', 'Ps. 22 ayat 3', '60 hari kerja'],
+    ],
+  },
+  {
+    badge: 'JOG-PERWALI-79-2023',
+    title: 'Kota Yogyakarta',
+    law: 'Perwali No. 79 Tahun 2023',
+    rows: [
+      ['Respon awal pengaduan', 'Ps. 6 ayat 2', '24 jam'],
+      ['Verifikasi & SP4N-LAPOR', 'Ps. 7 & Ps. 15', '3 hari kalender'],
+      ['Koordinasi lintas OPD', 'Ps. 19 ayat 1', '144 jam'],
+      ['Penyelesaian berjenjang', 'Ps. 20', '2 / 6 / 14 s.d. 60 hari kalender'],
+    ],
+  },
+];
+
+function Glyph({ size = 16, children }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+const CheckGlyph = (props) => (
+  <Glyph {...props}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Glyph>
+);
+
+const SparkGlyph = (props) => (
+  <Glyph {...props}>
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" />
+  </Glyph>
+);
+
+function RoadPhoto({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 240 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="240" height="130" fill="#cfe5e5" />
+      <rect y="0" width="240" height="48" fill="#e3f1f1" />
+      <polygon points="96,48 144,48 238,130 2,130" fill="#587070" />
+      <path d="M120 52v8M120 68v12M120 88v16M120 112v18" stroke="#e8f3f3" strokeWidth="3" strokeLinecap="round" />
+      <ellipse cx="150" cy="104" rx="26" ry="9" fill="#2c3f3f" />
+      <ellipse cx="150" cy="102" rx="20" ry="6" fill="#1d2b2b" />
+    </svg>
+  );
+}
 
 // Blocks the app until a citizen session exists (always signed in when running against the mock API).
 export function AuthGate({ children }) {
   const [state, setState] = useState('loading'); // loading | signedIn | signedOut | error
-  const landingRef = useRef(null);
-  const rafRef = useRef(0);
-  const coordsRef = useRef({ px: 0, py: 0, sy: 0 });
+  const stageRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,349 +122,420 @@ export function AuthGate({ children }) {
     };
   }, []);
 
+  // Subtle pointer depth on the hero cards only: fine pointers, no reduced motion.
   useEffect(() => {
     if (state === 'signedIn' || state === 'loading') return undefined;
+    const el = stageRef.current;
+    if (!el || !window.matchMedia) return undefined;
+    const allowed = window.matchMedia(
+      '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
+    );
+    if (!allowed.matches) return undefined;
 
-    const flushVars = () => {
-      rafRef.current = 0;
-      const el = landingRef.current;
-      if (!el) return;
-      const { px, py, sy } = coordsRef.current;
-      el.style.setProperty('--px', px.toFixed(4));
-      el.style.setProperty('--py', py.toFixed(4));
-      el.style.setProperty('--sy', `${sy.toFixed(1)}px`);
+    let raf = 0;
+    const apply = (x, y) => {
+      raf = 0;
+      el.style.setProperty('--px', x.toFixed(3));
+      el.style.setProperty('--py', y.toFixed(3));
+    };
+    const onMove = (e) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+      const y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+      if (raf) window.cancelAnimationFrame(raf);
+      raf = window.requestAnimationFrame(() => apply(x, y));
+    };
+    const onLeave = () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      apply(0, 0);
     };
 
-    const scheduleFlush = () => {
-      if (!rafRef.current) {
-        rafRef.current = window.requestAnimationFrame(flushVars);
-      }
-    };
-
-    const handleScroll = () => {
-      coordsRef.current.sy = Math.min(window.scrollY || 0, 1200);
-      scheduleFlush();
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
     return () => {
-      window.removeEventListener('scroll', handleScroll);
-      if (rafRef.current) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = 0;
-      }
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+      if (raf) window.cancelAnimationFrame(raf);
     };
   }, [state]);
-
-  const handlePointerMove = (e) => {
-    const el = landingRef.current;
-    if (!el || !window.innerWidth || !window.innerHeight) return;
-    const px = (e.clientX / window.innerWidth - 0.5) * 2;
-    const py = (e.clientY / window.innerHeight - 0.5) * 2;
-    coordsRef.current.px = px;
-    coordsRef.current.py = py;
-    if (!rafRef.current) {
-      rafRef.current = window.requestAnimationFrame(() => {
-        rafRef.current = 0;
-        const target = landingRef.current;
-        if (!target) return;
-        target.style.setProperty('--px', coordsRef.current.px.toFixed(4));
-        target.style.setProperty('--py', coordsRef.current.py.toFixed(4));
-        target.style.setProperty('--sy', `${coordsRef.current.sy.toFixed(1)}px`);
-      });
-    }
-  };
 
   if (state === 'signedIn') return children;
 
   if (state === 'loading') {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 14,
-          background: 'var(--bg-app)',
-          color: 'var(--text-primary)',
-          padding: 24,
-        }}
-      >
+      <div className="sig-lp sig-lp-loading" role="status" aria-live="polite">
         <SigmataLogo size={42} />
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            fontSize: 13,
-            fontWeight: 600,
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <span className="sig-parallax-pulse-dot" />
+        <div className="sig-lp-loading__text">
+          <span className="sig-lp-pulse" />
           <span>Memeriksa sesi akunmu...</span>
         </div>
       </div>
     );
   }
 
+  const showAuthCtas = true;
+
   return (
-    <div
-      ref={landingRef}
-      className="sig-parallax-landing"
-      onMouseMove={handlePointerMove}
-    >
-      {/* Multi-layer ambient background that responds to scroll and pointer depth */}
-      <div className="sig-parallax-bg" aria-hidden="true">
-        <div className="sig-parallax-grid" />
-        <div className="sig-parallax-orb sig-parallax-orb--1" />
-        <div className="sig-parallax-orb sig-parallax-orb--2" />
-        <div className="sig-parallax-orb sig-parallax-orb--3" />
-      </div>
+    <div className="sig-lp">
+      <div className="sig-lp-top">
+        <header className="sig-lp-nav">
+          <div className="sig-lp-nav__pill">
+            <a href="#top" className="sig-lp-brand" aria-label="SIGMATA-LAKSA, ke atas">
+              <SigmataLogo size={30} />
+              <span className="sig-lp-brand__text">
+                <strong>SIGMATA-LAKSA</strong>
+                <small>Civic AI &amp; Statutory SLA</small>
+              </span>
+            </a>
 
-      {/* Top Glass Header */}
-      <header className="sig-parallax-nav">
-        <div className="sig-parallax-nav__inner">
-          <a href="#top" className="sig-parallax-brand">
-            <SigmataLogo size={34} />
-            <div className="sig-parallax-brand__text">
-              <strong>SIGMATA-LAKSA</strong>
-              <span>Civic AI &amp; Statutory SLA</span>
+            <nav className="sig-lp-links" aria-label="Navigasi landing page">
+              <a href="#fitur">Fitur</a>
+              <a href="#alur">Alur SLA</a>
+              <a href="#regulasi">Regulasi</a>
+            </nav>
+
+            <div className="sig-lp-nav__actions">
+              <ThemeToggleButton variant="icon" />
+              {showAuthCtas && (
+                <>
+                  <a className="sig-button sig-button--secondary sig-button--sm sig-lp-nav__secondary" href={api.registerUrl()}>
+                    Daftar
+                  </a>
+                  <a className="sig-button sig-button--primary sig-button--sm" href={api.loginUrl()}>
+                    Masuk
+                  </a>
+                </>
+              )}
             </div>
-          </a>
-
-          <nav className="sig-parallax-links" aria-label="Navigasi landing page">
-            <a href="#fitur">Fitur</a>
-            <a href="#alur">Alur SLA</a>
-            <a href="#regulasi">Regulasi</a>
-          </nav>
-
-          <div className="sig-parallax-nav__actions">
-            <ThemeToggleButton variant="icon" />
-            {!IS_MOCK && (
-              <>
-                <a className="sig-button sig-button--secondary sig-button--sm sig-parallax-nav__btn" href={api.loginUrl()}>
-                  Masuk
-                </a>
-                <a className="sig-button sig-button--primary sig-button--sm" href={api.registerUrl()}>
-                  Daftar
-                </a>
-              </>
-            )}
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main id="top" className="sig-parallax-main">
-        {/* Hero Section */}
-        <section className="sig-parallax-hero">
-          <div className="sig-parallax-hero__copy">
-            <span className="sig-parallax-eyebrow">
-              LAYANAN ASPIRASI &amp; ADUAN PUBLIK TERVERIFIKASI
-            </span>
+        <main id="top">
+          <section className="sig-lp-hero">
+            <div className="sig-lp-hero__copy">
+              <span className="sig-lp-eyebrow">
+                <i aria-hidden="true" />
+                Layanan aspirasi &amp; aduan publik terverifikasi
+              </span>
 
-            <h1 className="sig-parallax-title">
-              Laporkan Masalah Kota. <span>Kawal Batas Waktu SLA</span> Secara Real-Time.
-            </h1>
+              <h1 className="sig-lp-title">
+                Laporkan masalah kota. <span>Kawal batas waktu SLA secara real-time.</span>
+              </h1>
 
-            <p className="sig-parallax-subtitle">
-              Platform pelaporan warga berbasis bukti foto wajib, validasi tetangga radius 5 km, perutean AI otomatis, serta penghitungan tenggat resmi sesuai Peraturan Wali Kota.
-            </p>
+              <p className="sig-lp-subtitle">
+                Platform pelaporan warga berbasis bukti foto wajib, validasi tetangga radius 5 km, perutean AI otomatis,
+                serta penghitungan tenggat resmi sesuai Peraturan Wali Kota.
+              </p>
 
-            {state === 'error' && (
-              <div className="sig-parallax-error-box">
-                <p className="sig-auth-error" style={{ marginBottom: '10px' }}>
-                  Tidak dapat terhubung ke layanan. Silakan coba beberapa saat lagi.
-                </p>
-                <div className="sig-parallax-cta-row">
-                  <button
-                    type="button"
-                    className="sig-button sig-button--primary sig-button--md"
-                    onClick={() => window.location.reload()}
-                  >
-                    Coba Lagi
-                  </button>
-                  {!IS_MOCK && (
-                    <>
-                      <a className="sig-button sig-button--secondary sig-button--md" href={api.loginUrl()}>
-                        Masuk ke Akun
-                      </a>
-                      <a className="sig-button sig-button--secondary sig-button--md" href={api.registerUrl()}>
-                        Daftar Warga Baru
-                      </a>
-                    </>
-                  )}
+              {state === 'error' && (
+                <div className="sig-lp-error">
+                  <p className="sig-auth-error">Tidak dapat terhubung ke layanan. Silakan coba beberapa saat lagi.</p>
+                  <div className="sig-lp-cta-row">
+                    <button
+                      type="button"
+                      className="sig-button sig-button--primary sig-button--lg"
+                      onClick={() => window.location.reload()}
+                    >
+                      Coba lagi
+                    </button>
+                    {showAuthCtas && (
+                      <>
+                        <a className="sig-button sig-button--secondary sig-button--lg" href={api.loginUrl()}>
+                          Masuk ke akun
+                        </a>
+                        <a className="sig-button sig-button--secondary sig-button--lg" href={api.registerUrl()}>
+                          Daftar warga baru
+                        </a>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {state === 'signedOut' && showAuthCtas && (
+                <div className="sig-lp-cta-row">
+                  <a className="sig-button sig-button--primary sig-button--lg" href={api.loginUrl()}>
+                    <span>Masuk ke akun warga</span>
+                    <ArrowRightIcon size={17} color="#ffffff" />
+                  </a>
+                  <a className="sig-button sig-button--secondary sig-button--lg" href={api.registerUrl()}>
+                    Daftar warga baru
+                  </a>
+                </div>
+              )}
+            </div>
+
+            {/* Product preview: one phone, three supporting cards */}
+            <div className="sig-lp-stage" ref={stageRef} aria-hidden="true">
+              <div className="sig-lp-phone-crop">
+                <div className="sig-lp-phone">
+                  <div className="sig-lp-phone__bar">
+                    <span>Detail laporan</span>
+                    <em>Diproses</em>
+                  </div>
+                  <RoadPhoto className="sig-lp-phone__photo" />
+                  <div className="sig-lp-phone__row">
+                    <strong>Infrastruktur jalan</strong>
+                    <span className="sig-lp-phone__sla">13 hari kerja</span>
+                  </div>
+                  <div className="sig-lp-phone__loc">
+                    <LocationPinIconSolid size={13} color="currentColor" />
+                    <span>Kec. Cipondoh, Kota Tangerang</span>
+                  </div>
+                  <div className="sig-lp-phone__steps">
+                    {['Dikirim', 'Diverifikasi', 'Ditangani', 'Tuntas'].map((label, i) => (
+                      <div key={label} className={i < 2 ? 'is-done' : i === 2 ? 'is-active' : ''}>
+                        <i />
+                        <span>{label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="sig-lp-phone__support">
+                    <UpvoteIcon size={14} filled color="currentColor" />
+                    <span>24 warga mendukung</span>
+                  </div>
                 </div>
               </div>
-            )}
 
-            {state === 'signedOut' && !IS_MOCK && (
-              <div className="sig-parallax-cta-row">
-                <a className="sig-button sig-button--primary sig-button--lg sig-parallax-cta" href={api.loginUrl()}>
-                  <span>Masuk ke Akun Warga</span>
-                  <ArrowRightIcon size={17} color="#ffffff" />
-                </a>
-                <a className="sig-button sig-button--secondary sig-button--lg sig-parallax-cta" href={api.registerUrl()}>
-                  Daftar Warga Baru
-                </a>
+              <div className="sig-lp-float sig-lp-float--sla">
+                <span className="sig-lp-float__label">
+                  <ClockHistoryIcon size={14} color="currentColor" />
+                  SLA respon OPD
+                </span>
+                <strong>13 hari kerja tersisa</strong>
+                <div className="sig-lp-bar">
+                  <span style={{ width: '93%' }} />
+                </div>
+                <small>Dinas PUPR. Perwali Kota Tangerang No. 40/2025, Ps. 21 ayat 3.</small>
               </div>
-            )}
 
-            <div className="sig-parallax-metrics">
-              <div>
-                <strong>2 Daerah</strong>
-                <span>Perwali Tangerang &amp; Yogyakarta</span>
+              <div className="sig-lp-float sig-lp-float--ai">
+                <span className="sig-lp-float__label">
+                  <SparkGlyph size={14} />
+                  Klasifikasi AI otomatis
+                </span>
+                <strong>Infrastruktur jalan</strong>
+                <small>Yakin 94,2%. Diteruskan ke OPD berwenang.</small>
               </div>
-              <div>
-                <strong>5 km GPS</strong>
-                <span>Validasi warga sekitar</span>
-              </div>
-              <div>
-                <strong>Asia/Jakarta</strong>
-                <span>Jam kerja &amp; hari libur resmi</span>
+
+              <div className="sig-lp-float sig-lp-float--community">
+                <span className="sig-lp-float__label">
+                  <LocationPinIconSolid size={14} color="currentColor" />
+                  Kolaborasi warga
+                </span>
+                <div className="sig-lp-avatars">
+                  <i>A</i>
+                  <i>R</i>
+                  <i>S</i>
+                  <i>D</i>
+                  <span className="sig-lp-avatars__score">
+                    <UpvoteIcon size={12} filled color="currentColor" />
+                    +3,5 skor
+                  </span>
+                </div>
+                <strong>8 warga radius &lt; 500 m mengonfirmasi</strong>
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Interactive 3D Floating Parallax Showcase Stack */}
-          <div className="sig-parallax-stage" aria-hidden="true">
-            <div className="sig-parallax-card sig-parallax-card--sla">
-              <div className="sig-parallax-card__head">
-                <span className="sig-parallax-chip sig-parallax-chip--teal">
-                  <ClockHistoryIcon size={13} color="currentColor" />
-                  <span>SLA COMPLIANCE</span>
-                </span>
-                <span className="sig-parallax-badge">TNG-PERWALI-40-2025</span>
+          <section className="sig-lp-facts" aria-label="Ringkasan layanan">
+            {FACTS.map((f) => (
+              <div key={f.value}>
+                <strong>{f.value}</strong>
+                <span>{f.label}</span>
               </div>
-              <strong>Respon OPD • Dinas PUPR</strong>
-              <p>Ps. 21(3) Perwali Kota Tangerang No. 40 Tahun 2025 — Batas respon 14 hari kerja.</p>
-              <div className="sig-parallax-countdown">
-                <span>13 Hari Kerja Tersisa</span>
-                <small>Terjadwal Zona Asia/Jakarta</small>
-              </div>
+            ))}
+          </section>
+
+          {/* Fitur */}
+          <section id="fitur" className="sig-lp-section">
+            <div className="sig-lp-head">
+              <span className="sig-lp-kicker">Keunggulan platform</span>
+              <h2>Akuntabilitas publik yang bisa diukur</h2>
+              <p>
+                Prioritas suara warga dipisahkan dari tenggat hukum instansi, sehingga setiap laporan diproses adil dan
+                transparan.
+              </p>
             </div>
 
-            <div className="sig-parallax-card sig-parallax-card--ai">
-              <div className="sig-parallax-card__head">
-                <span className="sig-parallax-chip sig-parallax-chip--blue">
-                  <TrendingUpIcon size={13} color="currentColor" />
-                  <span>KLASIFIKASI AI OTOMATIS</span>
-                </span>
-                <span className="sig-parallax-conf">94.2%</span>
-              </div>
-              <strong>Klasifikasi AI Otomatis</strong>
-              <p>Kategori terdeteksi: <b>INFRASTRUKTUR JALAN</b> — diteruskan otomatis ke OPD berwenang.</p>
-              <div className="sig-parallax-mini-bar">
-                <span style={{ width: '94%' }} />
-              </div>
-            </div>
-
-            <div className="sig-parallax-card sig-parallax-card--community">
-              <div className="sig-parallax-card__head">
-                <span className="sig-parallax-chip sig-parallax-chip--emerald">
-                  <LocationPinIconSolid size={13} color="#059669" />
-                  <span>KOROBORASI WARGA</span>
-                </span>
-                <span className="sig-parallax-upvote-pill">
-                  <UpvoteIcon size={13} filled color="var(--teal-normal)" />
-                  <span>+3.5 Skor</span>
-                </span>
-              </div>
-              <strong>8 Warga Radius &lt; 500m Mengonfirmasi</strong>
-              <p>Foto bukti jalan berlubang terverifikasi di Kecamatan Cipondoh.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 1: 4 Pillars */}
-        <section id="fitur" className="sig-parallax-section">
-          <div className="sig-parallax-section__head">
-            <span className="sig-parallax-section__eyebrow">KEUNGGULAN PLATFORM</span>
-            <h2>Dirancang untuk Akuntabilitas Publik yang Terukur</h2>
-            <p>
-              Memisahkan prioritas suara warga dari tenggat hukum instansi agar setiap laporan diproses adil dan transparan.
-            </p>
-          </div>
-
-          <div className="sig-parallax-pillars">
-            {PILLARS.map((item) => (
-              <article key={item.code} className="sig-parallax-pillar-card">
-                <span className="sig-parallax-pillar-card__num">{item.code}</span>
-                <h3>{item.title}</h3>
-                <p>{item.desc}</p>
+            <div className="sig-lp-bento">
+              <article className="sig-lp-card sig-lp-card--wide">
+                <div className="sig-lp-card__text">
+                  <h3>Bukti foto wajib &amp; lokasi akurat</h3>
+                  <p>Setiap aduan dilengkapi bukti foto terverifikasi dan koordinat presisi untuk mencegah laporan fiktif.</p>
+                </div>
+                <div className="sig-lp-viz sig-lp-viz--proof" aria-hidden="true">
+                  <RoadPhoto className="sig-lp-viz__thumb" />
+                  <div className="sig-lp-viz__lines">
+                    <strong>Jalan berlubang di Jl. Raya Cipondoh</strong>
+                    <div>
+                      <span className="sig-lp-chip">
+                        <LocationPinIconSolid size={12} color="currentColor" />
+                        Koordinat terkunci
+                      </span>
+                      <span className="sig-lp-chip">
+                        <CheckGlyph size={12} />
+                        2 foto
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </article>
-            ))}
-          </div>
-        </section>
 
-        {/* Section 2: Workflow Timeline */}
-        <section id="alur" className="sig-parallax-section">
-          <div className="sig-parallax-section__head">
-            <span className="sig-parallax-section__eyebrow">ALUR PENANGANAN</span>
-            <h2>Dari Foto Laporan Hingga Tuntas Substantif</h2>
-          </div>
+              <article className="sig-lp-card sig-lp-card--narrow">
+                <div className="sig-lp-card__text">
+                  <h3>Validasi tetangga 5 km</h3>
+                  <p>Warga sekitar mendukung dan mengonfirmasi kejadian untuk menaikkan skor prioritas antrean.</p>
+                </div>
+                <div className="sig-lp-viz sig-lp-viz--radius" aria-hidden="true">
+                  <svg viewBox="0 0 200 120" role="presentation">
+                    <circle cx="100" cy="60" r="52" className="ring" />
+                    <circle cx="100" cy="60" r="34" className="ring" />
+                    <circle cx="100" cy="60" r="16" className="ring ring--solid" />
+                    <circle cx="100" cy="60" r="4.5" className="dot dot--main" />
+                    <circle cx="72" cy="44" r="3.5" className="dot" />
+                    <circle cx="128" cy="50" r="3.5" className="dot" />
+                    <circle cx="116" cy="82" r="3.5" className="dot" />
+                    <circle cx="146" cy="76" r="3.5" className="dot dot--far" />
+                    <circle cx="58" cy="78" r="3.5" className="dot dot--far" />
+                    <text x="152" y="18" className="label">5 km</text>
+                  </svg>
+                </div>
+              </article>
 
-          <div className="sig-parallax-flow">
-            {WORKFLOW_STEPS.map((item) => (
-              <div key={item.step} className="sig-parallax-flow__step">
-                <div className="sig-parallax-flow__badge">{item.step}</div>
-                <h3>{item.title}</h3>
-                <p>{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+              <article className="sig-lp-card sig-lp-card--narrow">
+                <div className="sig-lp-card__text">
+                  <h3>Klasifikasi AI otomatis</h3>
+                  <p>AI menentukan kategori aduan dan memetakannya ke OPD terkait tanpa input manual.</p>
+                </div>
+                <div className="sig-lp-viz sig-lp-viz--ai" aria-hidden="true">
+                  <div className="sig-lp-route">
+                    <span className="sig-lp-chip sig-lp-chip--solid">Infrastruktur jalan</span>
+                    <ArrowRightIcon size={14} color="currentColor" />
+                    <span className="sig-lp-chip">Dinas PUPR</span>
+                  </div>
+                  <div className="sig-lp-conf">
+                    <span>Tingkat keyakinan</span>
+                    <strong>94,2%</strong>
+                  </div>
+                  <div className="sig-lp-bar">
+                    <span style={{ width: '94%' }} />
+                  </div>
+                </div>
+              </article>
 
-        {/* Section 3: Regulatory Grounding & Bottom CTA */}
-        <section id="regulasi" className="sig-parallax-section sig-parallax-regulasi">
-          <div className="sig-parallax-reg-grid">
-            <article className="sig-parallax-reg-card">
-              <span className="sig-parallax-badge">TNG-PERWALI-40-2025</span>
-              <h3>Kota Tangerang — Perwali No. 40 Tahun 2025</h3>
-              <ul>
-                <li>Verifikasi aduan: 3 hari kerja (Ps. 17 ayat 2)</li>
-                <li>Respon OPD non-pengawasan: 14 hari kerja (Ps. 21 ayat 3)</li>
-                <li>Tanggapan tindak lanjut pelapor: 10 hari kerja (Ps. 21 ayat 6–7)</li>
-                <li>Aduan pengawasan APIP: 60 hari kerja (Ps. 22 ayat 3)</li>
-              </ul>
-            </article>
-
-            <article className="sig-parallax-reg-card">
-              <span className="sig-parallax-badge">JOG-PERWALI-79-2023</span>
-              <h3>Kota Yogyakarta — Perwali No. 79 Tahun 2023</h3>
-              <ul>
-                <li>Respon awal pengaduan: 24 jam (Ps. 6 ayat 2)</li>
-                <li>Verifikasi &amp; SP4N-LAPOR: 3 hari kalender (Ps. 7 &amp; Ps. 15)</li>
-                <li>Koordinasi lintas OPD: 144 jam (Ps. 19 ayat 1)</li>
-                <li>Penyelesaian berjenjang: 2 / 6 / 14 s.d. 60 hari kalender (Ps. 20)</li>
-              </ul>
-            </article>
-          </div>
-
-          {!IS_MOCK && (
-            <div className="sig-parallax-bottom-cta">
-              <div>
-                <h3>Siap Melapor dan Mengawal Kota Anda?</h3>
-                <p>Masuk atau daftar sebagai warga untuk mulai mengirim aduan dengan bukti foto.</p>
-              </div>
-              <div className="sig-parallax-cta-row">
-                <a className="sig-button sig-button--primary sig-button--md" href={api.loginUrl()}>
-                  Masuk Sekarang
-                </a>
-                <a className="sig-button sig-button--secondary sig-button--md" href={api.registerUrl()}>
-                  Daftar Warga Baru
-                </a>
-              </div>
+              <article className="sig-lp-card sig-lp-card--wide">
+                <div className="sig-lp-card__text">
+                  <h3>SLA sesuai regulasi Perwali</h3>
+                  <p>
+                    Batas waktu respon dan penyelesaian dihitung resmi berdasarkan regulasi daerah di zona Asia/Jakarta,
+                    dengan hari libur dikecualikan.
+                  </p>
+                </div>
+                <div className="sig-lp-viz sig-lp-viz--sla" aria-hidden="true">
+                  <div className="sig-lp-sla-row is-done">
+                    <div>
+                      <span>Verifikasi aduan</span>
+                      <strong>3 hari kerja</strong>
+                    </div>
+                    <div className="sig-lp-bar">
+                      <span style={{ width: '100%' }} />
+                    </div>
+                    <small>
+                      <CheckGlyph size={12} /> Selesai tepat waktu
+                    </small>
+                  </div>
+                  <div className="sig-lp-sla-row">
+                    <div>
+                      <span>Respon OPD</span>
+                      <strong>14 hari kerja</strong>
+                    </div>
+                    <div className="sig-lp-bar">
+                      <span style={{ width: '93%' }} />
+                    </div>
+                    <small>13 hari kerja tersisa</small>
+                  </div>
+                </div>
+              </article>
             </div>
+          </section>
+
+          {/* Alur */}
+          <section id="alur" className="sig-lp-section">
+            <div className="sig-lp-head">
+              <span className="sig-lp-kicker">Alur penanganan</span>
+              <h2>Dari foto laporan hingga tuntas substantif</h2>
+            </div>
+
+            <ol className="sig-lp-steps">
+              {WORKFLOW_STEPS.map((item, i) => (
+                <li key={item.step} className={i === WORKFLOW_STEPS.length - 1 ? 'is-last' : ''}>
+                  <span className="sig-lp-steps__node">{item.step}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {/* Regulasi */}
+          <section id="regulasi" className="sig-lp-section">
+            <div className="sig-lp-head">
+              <span className="sig-lp-kicker">Dasar hukum</span>
+              <h2>Tenggat yang dihitung dari peraturan, bukan perkiraan</h2>
+            </div>
+
+            <div className="sig-lp-reg">
+              {REGULATIONS.map((reg) => (
+                <article key={reg.badge} className="sig-lp-reg__card">
+                  <header>
+                    <span className="sig-lp-chip">{reg.badge}</span>
+                    <h3>{reg.title}</h3>
+                    <p>{reg.law}</p>
+                  </header>
+                  <dl>
+                    {reg.rows.map(([label, pasal, value]) => (
+                      <div key={label}>
+                        <dt>
+                          {label}
+                          <small>{pasal}</small>
+                        </dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {showAuthCtas && (
+            <section className="sig-lp-band-wrap">
+              <div className="sig-lp-band">
+                <h2>Siap melapor dan mengawal kotamu?</h2>
+                <p>Masuk atau daftar sebagai warga untuk mulai mengirim aduan dengan bukti foto.</p>
+                <div className="sig-lp-cta-row sig-lp-cta-row--center">
+                  <a className="sig-button sig-button--lg sig-lp-btn-light" href={api.loginUrl()}>
+                    Masuk sekarang
+                  </a>
+                  <a className="sig-button sig-button--lg sig-lp-btn-ghost" href={api.registerUrl()}>
+                    Daftar warga baru
+                  </a>
+                </div>
+              </div>
+            </section>
           )}
-        </section>
-      </main>
+        </main>
+
+        <footer className="sig-lp-footer">
+          <div className="sig-lp-footer__brand">
+            <SigmataLogo size={24} />
+            <span>SIGMATA-LAKSA</span>
+          </div>
+          <p>Layanan aspirasi &amp; aduan publik. Perwali Tangerang dan Yogyakarta.</p>
+        </footer>
+      </div>
     </div>
   );
 }

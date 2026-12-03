@@ -10,13 +10,15 @@ export function RiwayatPage({
   onOpenSearch,
   myReports = [],
   drafts = [],
+  initialSelectedReport = null,
+  onClearInitialReport,
   onResumeDraft,
   onDeleteDraft,
   onShowToast,
   onRefresh,
   loading = false,
 }) {
-  const [selectedReport, setSelectedReport] = useState(null);
+  const [selectedReport, setSelectedReport] = useState(() => initialSelectedReport);
   const [sort, setSort] = useState('terbaru');
   const [status, setStatus] = useState('semua');
   const [showFilterModal, setShowFilterModal] = useState(false);
@@ -135,6 +137,7 @@ export function RiwayatPage({
         report={selectedReport}
         onBack={() => {
           setSelectedReport(null);
+          onClearInitialReport?.();
           void refreshConversations();
         }}
         onShowToast={onShowToast}

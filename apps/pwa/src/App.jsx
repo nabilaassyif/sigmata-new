@@ -7,6 +7,7 @@ import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 import { BerandaPage } from './pages/BerandaPage';
 import { RiwayatPage } from './pages/RiwayatPage';
 import { InputLaporanPage } from './pages/InputLaporanPage';
+import { TerimaKasihPage } from './pages/TerimaKasihPage';
 import { PencarianPage } from './pages/PencarianPage';
 import { OnboardingProfilePage } from './pages/OnboardingProfilePage';
 import { AuthTestPage } from './pages/AuthTestPage';
@@ -79,6 +80,8 @@ function AppShell() {
   const [feedReports, setFeedReports] = useState([]);
   const [drafts, setDrafts] = useState([]);
   const [activeDraft, setActiveDraft] = useState(null);
+  const [lastSubmittedReport, setLastSubmittedReport] = useState(null);
+  const [riwayatInitialReport, setRiwayatInitialReport] = useState(null);
   const { items: myReports, loading: myLoading, refresh: refreshMyReports } = useMyComplaints();
   const [toastMessage, setToastMessage] = useState('');
   const [searchKeyword, setSearchKeyword] = useState('');
@@ -139,6 +142,7 @@ function AppShell() {
   const navigateTo = (page) => {
     setPrevPage(activePage);
     if (page !== 'input') setActiveDraft(null);
+    if (page !== 'riwayat') setRiwayatInitialReport(null);
     setActivePage(page);
     setIsDrawerOpen(false);
     if (page === 'riwayat') {
@@ -159,12 +163,12 @@ function AppShell() {
   const handleReportSubmitted = (newReport, isPublic) => {
     if (isPublic) {
       setFeedReports((prev) => [newReport, ...prev]);
-      showToast('Laporan berhasil diposting ke publik!');
-      navigateTo('beranda');
-    } else {
-      showToast('Laporan berhasil disimpan secara privat!');
-      navigateTo('riwayat');
     }
+    setActiveDraft(null);
+    setLastSubmittedReport(newReport);
+    setPrevPage('beranda');
+    setActivePage('terimakasih');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
     void refreshMyReports();
     void refreshFeed();
@@ -242,10 +246,13 @@ function AppShell() {
       case 'riwayat':
         return (
           <RiwayatPage
+            key={riwayatInitialReport?.id || 'riwayat-list'}
             onOpenMenu={() => setIsDrawerOpen(true)}
             onOpenSearch={() => handleJumpToSearch('')}
             myReports={myReports}
             drafts={drafts}
+            initialSelectedReport={riwayatInitialReport}
+            onClearInitialReport={() => setRiwayatInitialReport(null)}
             onResumeDraft={(draft) => {
               setActiveDraft(draft);
               setPrevPage('riwayat');
@@ -263,6 +270,18 @@ function AppShell() {
               void refreshMyReports();
               void refreshDrafts();
             }}
+          />
+        );
+      case 'terimakasih':
+        return (
+          <TerimaKasihPage
+            onViewReport={() => {
+              setRiwayatInitialReport(lastSubmittedReport);
+              setActivePage('riwayat');
+              void refreshMyReports();
+              void refreshDrafts();
+            }}
+            onBackHome={() => navigateTo('beranda')}
           />
         );
       case 'input':
@@ -348,7 +367,7 @@ function AppShell() {
 
         {renderCurrentPage()}
 
-        {showDesktopShell && <PwaInstallBanner />}
+        {showDesktopShell && activePage !== 'input' && activePage !== 'terimakasih' && <PwaInstallBanner />}
 
         {toastMessage && (
           <div className="sig-toast">
