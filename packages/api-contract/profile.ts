@@ -37,13 +37,22 @@ export interface CitizenComplaintStats {
   totalCorroborationsGiven: number;
 }
 
+export interface OperatorNotificationPreferences {
+  inApp: boolean;
+  slaAlerts: boolean;
+  rfiAlerts: boolean;
+  chatAlerts: boolean;
+  opdReturnAlerts: boolean;
+}
+
 export interface GovernmentOperatorProfile {
   id: string;
   identitySubject: string;
   fullName: string;
   email: string;
   employeeNumber: string | null;
-  agencyId: string;
+  staffRole?: string;
+  agencyId: string | null;
   agencyLabel: string | null;
   municipalityCode: string;
   departmentId: string | null;
@@ -52,6 +61,9 @@ export interface GovernmentOperatorProfile {
   officialPhoneNumber: string | null;
   avatarUrl: string | null;
   accountStatus: AccountStatus;
+  isAvailable: boolean;
+  availabilityUpdatedAt: string;
+  notificationPreferences: OperatorNotificationPreferences;
   createdAt: string;
   updatedAt: string;
 }

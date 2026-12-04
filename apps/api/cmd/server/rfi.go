@@ -1295,13 +1295,18 @@ func (w *workflow) cancelRFIHandler(rw http.ResponseWriter, r *http.Request) {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	_, _ = tx.Exec(r.Context(), `
+	var remainingActiveRFIs int
+	if err = tx.QueryRow(r.Context(), `
 		UPDATE laksaComplaints
 		SET active_rfi_count = (
 			SELECT COUNT(*) FROM complaint_rfis
 			WHERE complaint_id = $1 AND status IN ('open', 'responded', 'under_review', 'follow_up_required')
 		), updatedAt=now()
-		WHERE id=$1`, complaintID)
+		WHERE id=$1
+		RETURNING active_rfi_count`, complaintID).Scan(&remainingActiveRFIs); err != nil {
+		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
 
 	_ = recordAuditEvent(r.Context(), tx, complaintID, "rfi", &rfiID, "rfi_cancelled",
 		viewer.Identity.Subject, viewer.StaffScope.PrimaryRole, &munID,
@@ -1311,6 +1316,15 @@ func (w *workflow) cancelRFIHandler(rw http.ResponseWriter, r *http.Request) {
 	if err = tx.Commit(r.Context()); err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
+	}
+
+	if w.sla != nil && remainingActiveRFIs == 0 {
+		_, _, _ = w.sla.applyAction(r.Context(), complaintID, slaActionRequest{
+			Action:         "cancel_citizen_info",
+			Reason:         reason,
+			Actor:          viewer.Identity.Subject,
+			IdempotencyKey: "rfi_cancel:" + rfiID,
+		})
 	}
 	writeJSON(rw, http.StatusOK, map[string]any{"rfiId": rfiID, "status": "cancelled"})
 }

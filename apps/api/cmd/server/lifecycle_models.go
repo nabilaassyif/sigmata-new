@@ -310,23 +310,51 @@ type contextVersionDTO struct {
 	CreatedAt            time.Time      `json:"createdAt"`
 }
 
+type reporterInfoDTO struct {
+	DisplayName      string  `json:"displayName"`
+	Email            *string `json:"email,omitempty"`
+	PhoneNumber      *string `json:"phoneNumber,omitempty"`
+	MunicipalityCode *string `json:"municipalityCode,omitempty"`
+	DistrictCode     *string `json:"districtCode,omitempty"`
+	AccountStatus    *string `json:"accountStatus,omitempty"`
+	IsConfidential   bool    `json:"isConfidential"`
+	Redacted         bool    `json:"redacted"`
+}
+
 type effectiveContextResponseDTO struct {
-	ComplaintID          string                `json:"complaintId"`
-	OfficialNumber       string                `json:"officialNumber"`
-	WorkflowStage        string                `json:"workflowStage"`
-	ContextVersion       int                   `json:"contextVersion"`
-	Original             originalSubmissionDTO `json:"original"`
-	EffectiveTitle       string                `json:"effectiveTitle"`
-	EffectiveDescription string                `json:"effectiveDescription"`
-	EffectiveDistrict    string                `json:"effectiveDistrict"`
-	EffectiveCity        string                `json:"effectiveCity"`
-	EffectiveLatitude    *float64              `json:"effectiveLatitude"`
-	EffectiveLongitude   *float64              `json:"effectiveLongitude"`
-	AcceptedAmendments   []amendmentDTO        `json:"acceptedAmendments"`
-	RejectedAmendments   []amendmentDTO        `json:"rejectedAmendments,omitempty"`
-	PendingProposals     []map[string]any      `json:"pendingProposals,omitempty"`
-	Evidence             []evidenceDTO         `json:"evidence"`
-	Versions             []contextVersionDTO   `json:"versions"`
+	ComplaintID             string                `json:"complaintId"`
+	OfficialNumber          string                `json:"officialNumber"`
+	WorkflowStage           string                `json:"workflowStage"`
+	ContextVersion          int                   `json:"contextVersion"`
+	Original                originalSubmissionDTO `json:"original"`
+	EffectiveTitle          string                `json:"effectiveTitle"`
+	EffectiveDescription    string                `json:"effectiveDescription"`
+	EffectiveDistrict       string                `json:"effectiveDistrict"`
+	EffectiveCity           string                `json:"effectiveCity"`
+	EffectiveLatitude       *float64              `json:"effectiveLatitude"`
+	EffectiveLongitude      *float64              `json:"effectiveLongitude"`
+	Category                *string               `json:"category,omitempty"`
+	AgencyID                *string               `json:"agencyId,omitempty"`
+	Agency                  *string               `json:"agency,omitempty"`
+	UpvoteCount             int                   `json:"upvoteCount"`
+	CorroborationCount      int                   `json:"corroborationCount"`
+	PriorityScore           float64               `json:"priorityScore"`
+	AssignedOperatorSubject *string               `json:"assignedOperatorSubject,omitempty"`
+	AssignedOperatorName    *string               `json:"assignedOperatorName,omitempty"`
+	AssignedOpdStaffSubject *string               `json:"assignedOpdStaffSubject,omitempty"`
+	AssignedOpdStaffName    *string               `json:"assignedOpdStaffName,omitempty"`
+	RejectedReason          *string               `json:"rejectedReason,omitempty"`
+	VerifiedAt              *time.Time            `json:"verifiedAt,omitempty"`
+	ForwardedAt             *time.Time            `json:"forwardedAt,omitempty"`
+	ResolvedAt              *time.Time            `json:"resolvedAt,omitempty"`
+	ClosedAt                *time.Time            `json:"closedAt,omitempty"`
+	UpdatedAt               time.Time             `json:"updatedAt"`
+	Reporter                *reporterInfoDTO      `json:"reporter,omitempty"`
+	AcceptedAmendments      []amendmentDTO        `json:"acceptedAmendments"`
+	RejectedAmendments      []amendmentDTO        `json:"rejectedAmendments,omitempty"`
+	PendingProposals        []map[string]any      `json:"pendingProposals,omitempty"`
+	Evidence                []evidenceDTO         `json:"evidence"`
+	Versions                []contextVersionDTO   `json:"versions"`
 }
 
 type rfiItemDTO struct {

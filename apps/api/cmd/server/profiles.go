@@ -82,37 +82,59 @@ type citizenComplaintStats struct {
 	TotalCorroborationsGiven int `json:"totalCorroborationsGiven"`
 }
 
+type operatorNotificationPreferences struct {
+	InApp           bool `json:"inApp"`
+	SLAAlerts       bool `json:"slaAlerts"`
+	RFIAlerts       bool `json:"rfiAlerts"`
+	ChatAlerts      bool `json:"chatAlerts"`
+	OPDReturnAlerts bool `json:"opdReturnAlerts"`
+}
+
+func defaultOperatorNotificationPreferences() operatorNotificationPreferences {
+	return operatorNotificationPreferences{
+		InApp:           true,
+		SLAAlerts:       true,
+		RFIAlerts:       true,
+		ChatAlerts:      true,
+		OPDReturnAlerts: true,
+	}
+}
+
 type governmentOperatorProfile struct {
-	ID                  string    `json:"id"`
-	IdentitySubject     string    `json:"identitySubject"`
-	FullName            string    `json:"fullName"`
-	Email               string    `json:"email"`
-	EmployeeNumber      *string   `json:"employeeNumber"`
-	StaffRole           string    `json:"staffRole"`
-	AgencyID            *string   `json:"agencyId"`
-	AgencyLabel         *string   `json:"agencyLabel"`
-	MunicipalityCode    string    `json:"municipalityCode"`
-	DepartmentID        *string   `json:"departmentId"`
-	DepartmentName      *string   `json:"departmentName"`
-	Position            *string   `json:"position"`
-	OfficialPhoneNumber *string   `json:"officialPhoneNumber"`
-	AvatarURL           *string   `json:"avatarUrl"`
-	AccountStatus       string    `json:"accountStatus"`
-	CreatedAt           time.Time `json:"createdAt"`
-	UpdatedAt           time.Time `json:"updatedAt"`
+	ID                      string                          `json:"id"`
+	IdentitySubject         string                          `json:"identitySubject"`
+	FullName                string                          `json:"fullName"`
+	Email                   string                          `json:"email"`
+	EmployeeNumber          *string                         `json:"employeeNumber"`
+	StaffRole               string                          `json:"staffRole"`
+	AgencyID                *string                         `json:"agencyId"`
+	AgencyLabel             *string                         `json:"agencyLabel"`
+	MunicipalityCode        string                          `json:"municipalityCode"`
+	DepartmentID            *string                         `json:"departmentId"`
+	DepartmentName          *string                         `json:"departmentName"`
+	Position                *string                         `json:"position"`
+	OfficialPhoneNumber     *string                         `json:"officialPhoneNumber"`
+	AvatarURL               *string                         `json:"avatarUrl"`
+	AccountStatus           string                          `json:"accountStatus"`
+	IsAvailable             bool                            `json:"isAvailable"`
+	AvailabilityUpdatedAt   time.Time                       `json:"availabilityUpdatedAt"`
+	NotificationPreferences operatorNotificationPreferences `json:"notificationPreferences"`
+	CreatedAt               time.Time                       `json:"createdAt"`
+	UpdatedAt               time.Time                       `json:"updatedAt"`
 }
 
 type operatorProfileInput struct {
-	FullName            string  `json:"fullName"`
-	Email               string  `json:"email"`
-	EmployeeNumber      *string `json:"employeeNumber"`
-	AgencyID            string  `json:"agencyId"`
-	MunicipalityCode    string  `json:"municipalityCode"`
-	DepartmentID        *string `json:"departmentId"`
-	Position            *string `json:"position"`
-	OfficialPhoneNumber *string `json:"officialPhoneNumber"`
-	AvatarURL           *string `json:"avatarUrl"`
-	AccountStatus       string  `json:"accountStatus"`
+	FullName                string                           `json:"fullName"`
+	Email                   string                           `json:"email"`
+	EmployeeNumber          *string                          `json:"employeeNumber"`
+	AgencyID                string                           `json:"agencyId"`
+	MunicipalityCode        string                           `json:"municipalityCode"`
+	DepartmentID            *string                          `json:"departmentId"`
+	Position                *string                          `json:"position"`
+	OfficialPhoneNumber     *string                          `json:"officialPhoneNumber"`
+	AvatarURL               *string                          `json:"avatarUrl"`
+	AccountStatus           string                           `json:"accountStatus"`
+	NotificationPreferences *operatorNotificationPreferences `json:"notificationPreferences"`
 }
 
 type operatorComplaintStats struct {
@@ -241,7 +263,7 @@ func hasAnyRole(roles []string, targets ...string) bool {
 }
 
 func resolvePrimaryStaffRole(roles []string) string {
-	for _, preferred := range []string{"admin", "operator", "opdStaff"} {
+	for _, preferred := range []string{"admin", "sectionHead", "operator", "opdStaff"} {
 		if hasAnyRole(roles, preferred) {
 			return preferred
 		}
@@ -272,9 +294,9 @@ func validateOperatorProfileInput(in operatorProfileInput, id *identity) (operat
 	if in.EmployeeNumber, err = normalizeOptionalString(in.EmployeeNumber, 64); err != nil {
 		return in, err
 	}
-	// Conditional requirement: NIP or internal identifier required for operator/opdStaff roles (not admin).
-	if primaryRole != "admin" && hasAnyRole(roles, "operator", "opdStaff") && in.EmployeeNumber == nil {
-		return in, errors.New("employeeNumber (NIP or internal identifier) is required for operator and opdStaff roles")
+	// Conditional requirement: NIP or internal identifier required for operator/sectionHead/opdStaff roles (not admin).
+	if primaryRole != "admin" && hasAnyRole(roles, "operator", "sectionHead", "opdStaff") && in.EmployeeNumber == nil {
+		return in, errors.New("employeeNumber (NIP or internal identifier) is required for operator, sectionHead, and opdStaff roles")
 	}
 	in.AgencyID = strings.TrimSpace(in.AgencyID)
 	if primaryRole == "opdStaff" && in.AgencyID == "" {
@@ -517,9 +539,25 @@ func (w *workflow) getInternalOrganizations(rw http.ResponseWriter, r *http.Requ
 		departments = append(departments, map[string]any{"id": id, "agencyId": agencyID, "code": code, "name": name})
 	}
 
-	municipalities := []map[string]any{
-		{"code": "36.71", "name": "Kota Tangerang", "municipalityId": "00000000-0000-0000-0000-000000000001"},
-		{"code": "34.71", "name": "Kota Yogyakarta", "municipalityId": "00000000-0000-0000-0000-000000000002"},
+	municipalities := []map[string]any{}
+	if munRows, merr := w.db.Query(r.Context(), `SELECT code, name, municipality_id::text FROM municipalities WHERE is_active = true ORDER BY name ASC`); merr == nil {
+		defer munRows.Close()
+		for munRows.Next() {
+			var code, name, munID string
+			if munRows.Scan(&code, &name, &munID) == nil {
+				municipalities = append(municipalities, map[string]any{
+					"code":           code,
+					"name":           name,
+					"municipalityId": munID,
+				})
+			}
+		}
+	}
+	if len(municipalities) == 0 {
+		municipalities = []map[string]any{
+			{"code": "36.71", "name": "Kota Tangerang", "municipalityId": "00000000-0000-0000-0000-000000000001"},
+			{"code": "34.71", "name": "Kota Yogyakarta", "municipalityId": "00000000-0000-0000-0000-000000000002"},
+		}
 	}
 
 	writeJSON(rw, http.StatusOK, map[string]any{
@@ -536,11 +574,13 @@ func (w *workflow) getOperatorProfile(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var p governmentOperatorProfile
+	var prefsBytes []byte
 	err := w.db.QueryRow(r.Context(), `
 		SELECT op.id::text, op.identity_subject, op.full_name, op.email, op.employee_number,
 		       op.staff_role, op.agency_id::text, a.label, op.municipality_code, op.department_id::text,
 		       gd.name, op.position, op.official_phone_number, op.avatar_url,
-		       op.account_status, op.created_at, op.updated_at
+		       op.account_status, op.is_available, op.availability_updated_at, op.notification_preferences,
+		       op.created_at, op.updated_at
 		FROM government_operator_profiles op
 		LEFT JOIN laksaAgencies a ON a.id = op.agency_id
 		LEFT JOIN government_departments gd ON gd.id = op.department_id
@@ -548,7 +588,8 @@ func (w *workflow) getOperatorProfile(rw http.ResponseWriter, r *http.Request) {
 		&p.ID, &p.IdentitySubject, &p.FullName, &p.Email, &p.EmployeeNumber,
 		&p.StaffRole, &p.AgencyID, &p.AgencyLabel, &p.MunicipalityCode, &p.DepartmentID,
 		&p.DepartmentName, &p.Position, &p.OfficialPhoneNumber, &p.AvatarURL,
-		&p.AccountStatus, &p.CreatedAt, &p.UpdatedAt,
+		&p.AccountStatus, &p.IsAvailable, &p.AvailabilityUpdatedAt, &prefsBytes,
+		&p.CreatedAt, &p.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeJSON(rw, http.StatusOK, map[string]any{
@@ -563,6 +604,10 @@ func (w *workflow) getOperatorProfile(rw http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
+	}
+	p.NotificationPreferences = defaultOperatorNotificationPreferences()
+	if len(prefsBytes) > 0 {
+		_ = json.Unmarshal(prefsBytes, &p.NotificationPreferences)
 	}
 	stats := w.loadOperatorStatistics(r, id.Subject, p.AgencyID)
 	writeJSON(rw, http.StatusOK, map[string]any{
@@ -618,40 +663,80 @@ func (w *workflow) upsertOperatorProfile(rw http.ResponseWriter, r *http.Request
 		in.DepartmentID = nil
 	}
 
+	prefs := defaultOperatorNotificationPreferences()
+	if in.NotificationPreferences != nil {
+		prefs = *in.NotificationPreferences
+	}
+	prefsJSON, _ := json.Marshal(prefs)
+
+	isAdmin := hasAnyRole(id.RealmAccess.Roles, "admin")
 	var p governmentOperatorProfile
+	var prefsOut []byte
 	err = w.db.QueryRow(r.Context(), `
 		INSERT INTO government_operator_profiles (
 			identity_subject, full_name, email, employee_number, staff_role, agency_id,
 			municipality_code, department_id, position, official_phone_number,
-			avatar_url, account_status
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+			avatar_url, account_status, notification_preferences
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb)
 		ON CONFLICT (identity_subject) DO UPDATE SET
 			full_name = EXCLUDED.full_name,
 			email = EXCLUDED.email,
-			employee_number = EXCLUDED.employee_number,
+			employee_number = CASE
+				WHEN $14 OR government_operator_profiles.account_status = 'pending_onboarding' OR government_operator_profiles.employee_number IS NULL
+				THEN EXCLUDED.employee_number
+				ELSE government_operator_profiles.employee_number
+			END,
 			staff_role = EXCLUDED.staff_role,
-			agency_id = EXCLUDED.agency_id,
-			municipality_code = EXCLUDED.municipality_code,
-			department_id = EXCLUDED.department_id,
+			agency_id = CASE
+				WHEN $14 OR government_operator_profiles.account_status = 'pending_onboarding'
+				THEN EXCLUDED.agency_id
+				ELSE government_operator_profiles.agency_id
+			END,
+			municipality_code = CASE
+				WHEN $14 OR government_operator_profiles.account_status = 'pending_onboarding'
+				THEN EXCLUDED.municipality_code
+				ELSE government_operator_profiles.municipality_code
+			END,
+			department_id = CASE
+				WHEN $14 OR government_operator_profiles.account_status = 'pending_onboarding'
+				THEN EXCLUDED.department_id
+				ELSE government_operator_profiles.department_id
+			END,
 			position = EXCLUDED.position,
 			official_phone_number = EXCLUDED.official_phone_number,
-			avatar_url = EXCLUDED.avatar_url,
-			account_status = CASE WHEN government_operator_profiles.account_status = 'suspended' THEN 'suspended' ELSE EXCLUDED.account_status END,
+			avatar_url = COALESCE(EXCLUDED.avatar_url, government_operator_profiles.avatar_url),
+			account_status = CASE
+				WHEN government_operator_profiles.account_status IN ('suspended', 'deactivated') THEN government_operator_profiles.account_status
+				WHEN NOT $14 AND government_operator_profiles.account_status = 'active' THEN 'active'
+				ELSE EXCLUDED.account_status
+			END,
+			notification_preferences = CASE
+				WHEN $15 THEN EXCLUDED.notification_preferences
+				ELSE government_operator_profiles.notification_preferences
+			END,
 			updated_at = now()
 		RETURNING id::text, identity_subject, full_name, email, employee_number,
 		          staff_role, agency_id::text, municipality_code, department_id::text,
-		          position, official_phone_number, avatar_url, account_status, created_at, updated_at`,
+		          position, official_phone_number, avatar_url, account_status,
+		          is_available, availability_updated_at, notification_preferences,
+		          created_at, updated_at`,
 		id.Subject, in.FullName, in.Email, in.EmployeeNumber, staffRole, agencyPtr,
 		in.MunicipalityCode, in.DepartmentID, in.Position, in.OfficialPhoneNumber,
-		in.AvatarURL, in.AccountStatus,
+		in.AvatarURL, in.AccountStatus, string(prefsJSON), isAdmin, in.NotificationPreferences != nil,
 	).Scan(
 		&p.ID, &p.IdentitySubject, &p.FullName, &p.Email, &p.EmployeeNumber,
 		&p.StaffRole, &p.AgencyID, &p.MunicipalityCode, &p.DepartmentID,
-		&p.Position, &p.OfficialPhoneNumber, &p.AvatarURL, &p.AccountStatus, &p.CreatedAt, &p.UpdatedAt,
+		&p.Position, &p.OfficialPhoneNumber, &p.AvatarURL, &p.AccountStatus,
+		&p.IsAvailable, &p.AvailabilityUpdatedAt, &prefsOut,
+		&p.CreatedAt, &p.UpdatedAt,
 	)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
+	}
+	p.NotificationPreferences = defaultOperatorNotificationPreferences()
+	if len(prefsOut) > 0 {
+		_ = json.Unmarshal(prefsOut, &p.NotificationPreferences)
 	}
 	if p.AgencyID != nil {
 		_ = w.db.QueryRow(r.Context(), `SELECT label FROM laksaAgencies WHERE id=$1`, *p.AgencyID).Scan(&p.AgencyLabel)
@@ -666,6 +751,80 @@ func (w *workflow) upsertOperatorProfile(rw http.ResponseWriter, r *http.Request
 		"profile":       p,
 		"statistics":    stats,
 		"sourceOfTruth": sourceOfTruthBoundaries,
+	})
+}
+
+type availabilityUpdateInput struct {
+	IsAvailable *bool `json:"isAvailable"`
+}
+
+func validateAvailabilityInput(raw availabilityUpdateInput) (bool, error) {
+	if raw.IsAvailable == nil {
+		return false, errors.New("isAvailable boolean is required")
+	}
+	return *raw.IsAvailable, nil
+}
+
+func (w *workflow) updateOperatorAvailability(rw http.ResponseWriter, r *http.Request) {
+	id, ok := r.Context().Value(identityKey{}).(*identity)
+	if !ok || id.AuthorizedParty != "internalWeb" {
+		http.Error(rw, "forbidden", http.StatusForbidden)
+		return
+	}
+	var raw availabilityUpdateInput
+	dec := json.NewDecoder(http.MaxBytesReader(rw, r.Body, 2048))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&raw); err != nil {
+		http.Error(rw, "invalid availability payload", http.StatusBadRequest)
+		return
+	}
+	var extra any
+	if dec.Decode(&extra) != io.EOF {
+		http.Error(rw, "invalid availability payload", http.StatusBadRequest)
+		return
+	}
+	isAvailable, err := validateAvailabilityInput(raw)
+	if err != nil {
+		http.Error(rw, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	var updatedAvail bool
+	var updatedAt time.Time
+	var accStatus string
+	err = w.db.QueryRow(r.Context(), `
+		UPDATE government_operator_profiles
+		SET is_available = $2,
+		    availability_updated_at = now(),
+		    updated_at = now()
+		WHERE identity_subject = $1
+		RETURNING is_available, availability_updated_at, account_status`,
+		id.Subject, isAvailable,
+	).Scan(&updatedAvail, &updatedAt, &accStatus)
+	if errors.Is(err, pgx.ErrNoRows) {
+		http.Error(rw, "staff profile onboarding required before updating availability", http.StatusConflict)
+		return
+	}
+	if err != nil {
+		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if accStatus != "active" && accStatus != "pending_onboarding" {
+		http.Error(rw, "staff account is not active", http.StatusForbidden)
+		return
+	}
+
+	var activeTickets int
+	_ = w.db.QueryRow(r.Context(), `
+		SELECT COUNT(*)::int
+		FROM laksaComplaints
+		WHERE assigned_operator_subject = $1
+		  AND workflow_stage NOT IN ('resolved', 'closed', 'rejected')`, id.Subject).Scan(&activeTickets)
+
+	writeJSON(rw, http.StatusOK, map[string]any{
+		"isAvailable":           updatedAvail,
+		"availabilityUpdatedAt": updatedAt,
+		"activeTicketCount":     activeTickets,
 	})
 }
 

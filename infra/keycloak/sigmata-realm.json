@@ -20,13 +20,20 @@
         "name": "citizen"
       },
       {
-        "name": "operator"
+        "name": "operator",
+        "description": "Operator (OPR) - Operational Execution"
       },
       {
-        "name": "opdStaff"
+        "name": "sectionHead",
+        "description": "Section Head (Kasi) - Tactical Management"
       },
       {
-        "name": "admin"
+        "name": "opdStaff",
+        "description": "OPD - Operational Execution"
+      },
+      {
+        "name": "admin",
+        "description": "Administrator (ADM) - System Administration"
       }
     ]
   },

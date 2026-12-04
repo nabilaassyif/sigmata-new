@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   BarChart2,
   BarChart3,
@@ -12,14 +12,39 @@ import {
   User,
   Users,
 } from 'lucide-react'
-import { AdminCatalogPanel } from './components/admin/AdminCatalogPanel'
-import { AdminKpiPanel } from './components/admin/AdminKpiPanel'
-import { AdminStaffPanel } from './components/admin/AdminStaffPanel'
-import { ComplaintQueue } from './components/complaints/ComplaintQueue'
-import { ComplaintWorkbench } from './components/complaints/ComplaintWorkbench'
-import { DashboardOverview } from './components/dashboard/DashboardOverview'
-import { OperationalTimeline } from './components/dashboard/OperationalTimeline'
+import type { GovernmentOperatorProfile, OperatorNotificationPreferences } from './api/operator'
 import type { StaffActorScope } from './api/lifecycle'
+
+const AdminCatalogPanel = lazy(() =>
+  import('./components/admin/AdminCatalogPanel').then((m) => ({ default: m.AdminCatalogPanel }))
+)
+const AdminKpiPanel = lazy(() =>
+  import('./components/admin/AdminKpiPanel').then((m) => ({ default: m.AdminKpiPanel }))
+)
+const AdminStaffPanel = lazy(() =>
+  import('./components/admin/AdminStaffPanel').then((m) => ({ default: m.AdminStaffPanel }))
+)
+const AdminPortalApp = lazy(() =>
+  import('./components/admin/AdminPortalApp').then((m) => ({ default: m.AdminPortalApp }))
+)
+const KasiPortalApp = lazy(() =>
+  import('./components/kasi/KasiPortalApp').then((m) => ({ default: m.KasiPortalApp }))
+)
+const ComplaintQueue = lazy(() =>
+  import('./components/complaints/ComplaintQueue').then((m) => ({ default: m.ComplaintQueue }))
+)
+const ComplaintWorkbench = lazy(() =>
+  import('./components/complaints/ComplaintWorkbench').then((m) => ({ default: m.ComplaintWorkbench }))
+)
+const DashboardOverview = lazy(() =>
+  import('./components/dashboard/DashboardOverview').then((m) => ({ default: m.DashboardOverview }))
+)
+const OperationalTimeline = lazy(() =>
+  import('./components/dashboard/OperationalTimeline').then((m) => ({ default: m.OperationalTimeline }))
+)
+const OperatorPortalApp = lazy(() =>
+  import('./components/operator/OperatorPortalApp').then((m) => ({ default: m.OperatorPortalApp }))
+)
 
 type Session = {
   subject: string
@@ -35,23 +60,11 @@ type Agency = { id: string; label: string }
 type Department = { id: string; agencyId: string; code: string; name: string }
 type Municipality = { code: string; name: string; municipalityId: string }
 
-type OperatorProfile = {
-  id: string
-  identitySubject: string
-  fullName: string
-  email: string
-  employeeNumber: string | null
-  agencyId: string
-  agencyLabel: string | null
-  municipalityCode: string
-  departmentId: string | null
-  departmentName: string | null
-  position: string | null
-  officialPhoneNumber: string | null
-  avatarUrl: string | null
-  accountStatus: string
-  createdAt: string
-  updatedAt: string
+type OperatorProfile = Omit<GovernmentOperatorProfile, 'agencyId' | 'isAvailable' | 'availabilityUpdatedAt' | 'notificationPreferences'> & {
+  agencyId: string | null
+  isAvailable?: boolean
+  availabilityUpdatedAt?: string
+  notificationPreferences?: OperatorNotificationPreferences
 }
 
 type OperatorStats = {
@@ -112,6 +125,7 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const profileMenuRef = useRef<HTMLDivElement | null>(null)
+  const workbenchWrapperRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -167,7 +181,7 @@ function App() {
       if (!response.ok) throw new Error('Session request failed')
       const data: Session = await response.json()
       const isStaff = Boolean(
-        data.roles?.some((r) => r === 'operator' || r === 'opdStaff' || r === 'admin')
+        data.roles?.some((r) => r === 'operator' || r === 'opdStaff' || r === 'sectionHead' || r === 'admin')
       )
       if (!isStaff) {
         setSession(null)
@@ -208,7 +222,7 @@ function App() {
   )
 
   const requiresEmployeeNumber = Boolean(
-    session?.roles?.some((r) => r === 'operator' || r === 'opdStaff')
+    session?.roles?.some((r) => r === 'operator' || r === 'opdStaff' || r === 'sectionHead')
   )
 
   const activeMunicipalityName = useMemo(() => {
@@ -218,7 +232,13 @@ function App() {
 
   const actorScope: StaffActorScope = useMemo(() => {
     const roles = session?.roles || []
-    const primaryRole = roles.includes('admin') ? 'admin' : roles.includes('operator') ? 'operator' : 'opdStaff'
+    const primaryRole = roles.includes('admin')
+      ? 'admin'
+      : roles.includes('sectionHead')
+        ? 'sectionHead'
+        : roles.includes('operator')
+          ? 'operator'
+          : 'opdStaff'
     const matchedMun = municipalities.find((m) => m.code === (profileRes?.profile?.municipalityCode || municipalityCode))
     return {
       primaryRole,
@@ -301,6 +321,63 @@ function App() {
     setActiveTab('laporan')
   }
 
+  useEffect(() => {
+    document.documentElement.lang = 'id'
+    if (status === 'loading') {
+      document.title = 'Memeriksa Sesi — SIGMATA-LAKSA'
+      return
+    }
+    if (status !== 'signedIn' || !session) {
+      document.title = 'Masuk Portal Petugas — SIGMATA-LAKSA'
+      return
+    }
+    if (profileRes && !profileRes.onboarded) {
+      document.title = 'Onboarding Profil Petugas — SIGMATA-LAKSA'
+      return
+    }
+    switch (actorScope.primaryRole) {
+      case 'admin':
+        document.title = 'Portal Administrator — SIGMATA-LAKSA'
+        break
+      case 'sectionHead':
+        document.title = 'Portal Kepala Seksi (Kasi) — SIGMATA-LAKSA'
+        break
+      case 'operator':
+        document.title = 'Portal Operator Pusat — SIGMATA-LAKSA'
+        break
+      default: {
+        const viewLabel = selectedComplaintId
+          ? 'Meja Kerja Pengaduan'
+          : activeTab === 'laporan'
+            ? 'Laporan'
+            : activeTab === 'timeline'
+              ? 'Timeline'
+              : activeTab === 'profile'
+                ? 'Profil & Instansi'
+                : 'Dashboard'
+        document.title = `${viewLabel} — Portal Staf OPD | SIGMATA-LAKSA`
+      }
+    }
+  }, [status, session, profileRes, actorScope.primaryRole, activeTab, selectedComplaintId])
+
+  useEffect(() => {
+    if (!selectedComplaintId || activeTab !== 'laporan') return
+    const root = workbenchWrapperRef.current
+    if (!root) return
+    const makeScrollableRegionsAccessible = () => {
+      const regions = root.querySelectorAll<HTMLElement>('.max-h-56')
+      regions.forEach((el) => {
+        if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0')
+        if (!el.hasAttribute('role')) el.setAttribute('role', 'region')
+        if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Linimasa Audit Pengaduan')
+      })
+    }
+    makeScrollableRegionsAccessible()
+    const observer = new MutationObserver(makeScrollableRegionsAccessible)
+    observer.observe(root, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [selectedComplaintId, activeTab])
+
   // Clean minimal splash while verifying session (prevents landing/onboarding flash)
   if (status === 'loading') {
     return (
@@ -337,8 +414,8 @@ function App() {
                 <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs leading-relaxed text-red-800">
                   <p className="font-bold text-red-900">Akses Ditolak — Bukan Akun Petugas</p>
                   <p className="mt-1">
-                    Akun yang digunakan tidak memiliki peran staf (<code>operator</code>, <code>opdStaff</code>, atau{' '}
-                    <code>admin</code>). Portal web ini khusus petugas pemerintah (berbeda dari akun warga).
+                    Akun yang digunakan tidak memiliki peran staf (<code>operator</code>, <code>sectionHead</code>,{' '}
+                    <code>opdStaff</code>, atau <code>admin</code>). Portal web ini khusus petugas pemerintah (berbeda dari akun warga).
                     Silakan klik <strong>Masuk ke Portal</strong> untuk login menggunakan akun petugas.
                   </p>
                 </div>
@@ -347,7 +424,7 @@ function App() {
               <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
                 <h2 className="text-sm font-bold text-neutral-900">Autentikasi Diperlukan</h2>
                 <p className="mt-1 text-xs leading-relaxed text-neutral-600">
-                  Masuk menggunakan akun petugas (peran <code>operator</code>, <code>opdStaff</code>, atau <code>admin</code>)
+                  Masuk menggunakan akun petugas (peran <code>operator</code>, <code>sectionHead</code>, <code>opdStaff</code>, atau <code>admin</code>)
                   untuk mengakses dasbor pemantauan laporan, disposisi OPD, RFI, dan percakapan warga.
                 </p>
               </div>
@@ -378,6 +455,116 @@ function App() {
   const needsOnboarding = Boolean(profileRes && !profileRes.onboarded)
 
   const isAdmin = actorScope.primaryRole === 'admin'
+  const isSectionHead = actorScope.primaryRole === 'sectionHead'
+
+  const normalizeStaffProfile = (): GovernmentOperatorProfile | null =>
+    profileRes?.profile
+      ? {
+          id: profileRes.profile.id,
+          identitySubject: profileRes.profile.identitySubject,
+          fullName: profileRes.profile.fullName,
+          email: profileRes.profile.email,
+          employeeNumber: profileRes.profile.employeeNumber,
+          staffRole: profileRes.profile.staffRole || actorScope.primaryRole,
+          agencyId: profileRes.profile.agencyId,
+          agencyLabel: profileRes.profile.agencyLabel,
+          municipalityCode: profileRes.profile.municipalityCode,
+          departmentId: profileRes.profile.departmentId,
+          departmentName: profileRes.profile.departmentName,
+          position: profileRes.profile.position,
+          officialPhoneNumber: profileRes.profile.officialPhoneNumber,
+          avatarUrl: profileRes.profile.avatarUrl,
+          accountStatus: (profileRes.profile.accountStatus as GovernmentOperatorProfile['accountStatus']) || 'active',
+          isAvailable: profileRes.profile.isAvailable ?? true,
+          availabilityUpdatedAt: profileRes.profile.availabilityUpdatedAt || profileRes.profile.updatedAt,
+          notificationPreferences: profileRes.profile.notificationPreferences || {
+            inApp: true,
+            slaAlerts: true,
+            rfiAlerts: true,
+            chatAlerts: true,
+            opdReturnAlerts: true,
+          },
+          createdAt: profileRes.profile.createdAt,
+          updatedAt: profileRes.profile.updatedAt,
+        }
+      : null
+
+  const portalFallback = (
+    <div className="min-h-screen bg-[#f4f7f8] p-6">
+      <div className="mx-auto max-w-6xl space-y-4">
+        <div className="h-14 animate-pulse rounded-xl bg-neutral-200" />
+        <div className="h-64 animate-pulse rounded-xl bg-neutral-200" />
+      </div>
+    </div>
+  )
+
+  // Dedicated Administrator (ADM) portal when onboarded with primaryRole === 'admin'
+  if (!needsOnboarding && actorScope.primaryRole === 'admin' && profileRes) {
+    return (
+      <Suspense fallback={portalFallback}>
+        <AdminPortalApp
+          actorScope={actorScope}
+          profile={normalizeStaffProfile()}
+          identity={{
+            subject: profileRes.identity.subject,
+            email: profileRes.identity.email,
+            emailVerified: profileRes.identity.emailVerified,
+            name: profileRes.identity.name,
+            preferredUsername: profileRes.identity.preferredUsername,
+            roles: profileRes.identity.roles,
+          }}
+          municipalityName={activeMunicipalityName}
+          onRefreshContext={() => loadOperatorContext()}
+        />
+      </Suspense>
+    )
+  }
+
+  // Dedicated Section Head (Kasi) tactical supervision portal when onboarded with primaryRole === 'sectionHead'
+  if (!needsOnboarding && actorScope.primaryRole === 'sectionHead' && profileRes) {
+    return (
+      <Suspense fallback={portalFallback}>
+        <KasiPortalApp
+          actorScope={actorScope}
+          profile={normalizeStaffProfile()}
+          identity={{
+            subject: profileRes.identity.subject,
+            email: profileRes.identity.email,
+            emailVerified: profileRes.identity.emailVerified,
+            name: profileRes.identity.name,
+            preferredUsername: profileRes.identity.preferredUsername,
+            roles: profileRes.identity.roles,
+          }}
+          municipalityName={activeMunicipalityName}
+          onRefreshContext={() => loadOperatorContext()}
+        />
+      </Suspense>
+    )
+  }
+
+  // Dedicated Operator (OPR) operational portal when onboarded with primaryRole === 'operator'
+  if (!needsOnboarding && actorScope.primaryRole === 'operator' && profileRes) {
+    return (
+      <Suspense fallback={portalFallback}>
+        <OperatorPortalApp
+          actorScope={actorScope}
+          profile={normalizeStaffProfile()}
+          identity={{
+            subject: profileRes.identity.subject,
+            email: profileRes.identity.email,
+            emailVerified: profileRes.identity.emailVerified,
+            name: profileRes.identity.name,
+            preferredUsername: profileRes.identity.preferredUsername,
+            roles: profileRes.identity.roles,
+          }}
+          statistics={profileRes.statistics}
+          municipalityName={activeMunicipalityName}
+          municipalities={municipalities}
+          onRefreshContext={() => loadOperatorContext()}
+        />
+      </Suspense>
+    )
+  }
 
   const pageTitle = needsOnboarding
     ? 'Onboarding Profil Petugas'
@@ -389,7 +576,7 @@ function App() {
           ? 'Laporan'
           : activeTab === 'timeline'
             ? 'Timeline'
-            : activeTab === 'kpi' && isAdmin
+            : activeTab === 'kpi' && (isAdmin || isSectionHead)
               ? 'KPI & SLA/SLO'
               : activeTab === 'staff' && isAdmin
                 ? 'Akun Petugas'
@@ -424,7 +611,9 @@ function App() {
         { key: 'staff', label: 'Akun Petugas', Icon: Users },
         { key: 'catalog', label: 'Kategori & OPD', Icon: FolderKanban },
       ]
-    : []
+    : isSectionHead
+      ? [{ key: 'kpi', label: 'KPI & SLA/SLO', Icon: BarChart3 }]
+      : []
 
   return (
     <div className="flex min-h-screen bg-[#f4f7f8] text-neutral-900">
@@ -533,17 +722,21 @@ function App() {
             <div className="font-semibold text-neutral-700">
               {actorScope.primaryRole === 'admin'
                 ? 'Administrator Sistem'
-                : actorScope.primaryRole === 'operator'
-                  ? 'Operator Pusat'
-                  : actorScope.agencyLabel || 'Staf OPD'}
+                : actorScope.primaryRole === 'sectionHead'
+                  ? 'Kepala Seksi (Kasi)'
+                  : actorScope.primaryRole === 'operator'
+                    ? 'Operator Pusat'
+                    : actorScope.agencyLabel || 'Staf OPD'}
             </div>
             <div className="mt-0.5 truncate">
               Peran:{' '}
               {actorScope.primaryRole === 'admin'
                 ? 'Admin'
-                : actorScope.primaryRole === 'operator'
-                  ? 'Operator'
-                  : 'Staf OPD'}
+                : actorScope.primaryRole === 'sectionHead'
+                  ? 'Kasi (Section Head)'
+                  : actorScope.primaryRole === 'operator'
+                    ? 'Operator'
+                    : 'Staf OPD'}
             </div>
           </div>
         )}
@@ -611,41 +804,45 @@ function App() {
 
         {/* Active Page Canvas */}
         <main className="flex-1 p-5 lg:p-6">
-          {!needsOnboarding && activeTab === 'dashboard' && (
-            <DashboardOverview
-              actorScope={actorScope}
-              municipalityName={activeMunicipalityName}
-              onSelectComplaint={openComplaint}
-              onNavigateTab={(tab) => {
-                setSelectedComplaintId(null)
-                setActiveTab(tab)
-              }}
-            />
-          )}
-
-          {!needsOnboarding && activeTab === 'laporan' && (
-            selectedComplaintId ? (
-              <ComplaintWorkbench
-                complaintId={selectedComplaintId}
+          <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-neutral-200" />}>
+            {!needsOnboarding && activeTab === 'dashboard' && (
+              <DashboardOverview
                 actorScope={actorScope}
-                onBack={() => setSelectedComplaintId(null)}
+                municipalityName={activeMunicipalityName}
+                onSelectComplaint={openComplaint}
+                onNavigateTab={(tab) => {
+                  setSelectedComplaintId(null)
+                  setActiveTab(tab)
+                }}
               />
-            ) : (
-              <ComplaintQueue onSelectComplaint={(cid) => setSelectedComplaintId(cid)} />
-            )
-          )}
+            )}
 
-          {!needsOnboarding && activeTab === 'timeline' && (
-            <OperationalTimeline onSelectComplaint={openComplaint} />
-          )}
+            {!needsOnboarding && activeTab === 'laporan' && (
+              selectedComplaintId ? (
+                <div ref={workbenchWrapperRef}>
+                  <ComplaintWorkbench
+                    complaintId={selectedComplaintId}
+                    actorScope={actorScope}
+                    onBack={() => setSelectedComplaintId(null)}
+                  />
+                </div>
+              ) : (
+                <ComplaintQueue onSelectComplaint={(cid) => setSelectedComplaintId(cid)} />
+              )
+            )}
 
-          {!needsOnboarding && isAdmin && activeTab === 'kpi' && <AdminKpiPanel />}
+            {!needsOnboarding && activeTab === 'timeline' && (
+              <OperationalTimeline onSelectComplaint={openComplaint} />
+            )}
 
-          {!needsOnboarding && isAdmin && activeTab === 'staff' && (
-            <AdminStaffPanel currentUserId={session.subject} />
-          )}
+            {!needsOnboarding && (isAdmin || isSectionHead) && activeTab === 'kpi' && <AdminKpiPanel />}
 
-          {!needsOnboarding && isAdmin && activeTab === 'catalog' && <AdminCatalogPanel />}
+            {!needsOnboarding && isAdmin && activeTab === 'staff' && (
+              <AdminStaffPanel currentUserId={session.subject} />
+            )}
+
+            {!needsOnboarding && isAdmin && activeTab === 'catalog' && <AdminCatalogPanel />}
+          </Suspense>
 
           {(needsOnboarding || activeTab === 'profile') && (
             <div className="grid gap-6 md:grid-cols-3">
@@ -655,16 +852,20 @@ function App() {
                     <div className="mb-1 inline-block rounded-full bg-amber-200/70 px-2.5 py-0.5 text-[11px] font-bold text-amber-950">
                       {actorScope.primaryRole === 'admin'
                         ? 'Onboarding Administrator Sistem'
-                        : actorScope.primaryRole === 'operator'
-                          ? 'Onboarding Operator Pusat'
-                          : 'Onboarding Staf OPD'}
+                        : actorScope.primaryRole === 'sectionHead'
+                          ? 'Onboarding Kepala Seksi (Kasi)'
+                          : actorScope.primaryRole === 'operator'
+                            ? 'Onboarding Operator Pusat'
+                            : 'Onboarding Staf OPD'}
                     </div>
                     <p>
                       {actorScope.primaryRole === 'admin'
                         ? 'Lengkapi nama lengkap dan wilayah pemerintah daerah Anda untuk mulai mengelola akun petugas, katalog kategori & OPD, serta metrik KPI/SLO.'
-                        : actorScope.primaryRole === 'operator'
-                          ? 'Lengkapi NIP / ID pegawai dan wilayah tugas Anda untuk memverifikasi pengaduan, menerbitkan RFI, dan mengelola tiket lintas OPD.'
-                          : 'Lengkapi NIP / ID pegawai serta afiliasi OPD/instansi Anda agar tiket pengaduan untuk dinas Anda dapat ditindaklanjuti.'}
+                        : actorScope.primaryRole === 'sectionHead'
+                          ? 'Lengkapi NIP / ID pegawai dan wilayah manajemen taktis Anda untuk memantau kinerja OPD/operator, kepatuhan SLA, dan penyeimbangan beban tiket.'
+                          : actorScope.primaryRole === 'operator'
+                            ? 'Lengkapi NIP / ID pegawai dan wilayah tugas Anda untuk memverifikasi pengaduan, menerbitkan RFI, dan mengelola tiket lintas OPD.'
+                            : 'Lengkapi NIP / ID pegawai serta afiliasi OPD/instansi Anda agar tiket pengaduan untuk dinas Anda dapat ditindaklanjuti.'}
                     </p>
                   </div>
                 )}
@@ -674,16 +875,20 @@ function App() {
                     <h2 className="text-lg font-semibold">
                       {actorScope.primaryRole === 'admin'
                         ? 'Profil Administrator Sistem'
-                        : actorScope.primaryRole === 'operator'
-                          ? 'Profil Operator Pusat'
-                          : 'Profil Staf Instansi / OPD'}
+                        : actorScope.primaryRole === 'sectionHead'
+                          ? 'Profil Kepala Seksi (Kasi)'
+                          : actorScope.primaryRole === 'operator'
+                            ? 'Profil Operator Pusat'
+                            : 'Profil Staf Instansi / OPD'}
                     </h2>
                     <span className="rounded-full bg-[#e6f5f5] px-2.5 py-1 text-[11px] font-bold text-[#007a7a]">
                       {actorScope.primaryRole === 'admin'
                         ? 'Admin'
-                        : actorScope.primaryRole === 'operator'
-                          ? 'Operator'
-                          : 'Staf OPD'}
+                        : actorScope.primaryRole === 'sectionHead'
+                          ? 'Kasi (Section Head)'
+                          : actorScope.primaryRole === 'operator'
+                            ? 'Operator'
+                            : 'Staf OPD'}
                     </span>
                   </div>
 
@@ -792,9 +997,11 @@ function App() {
                         placeholder={
                           actorScope.primaryRole === 'admin'
                             ? 'Contoh: Administrator Sistem'
-                            : actorScope.primaryRole === 'operator'
-                              ? 'Contoh: Operator Verifikator'
-                              : 'Contoh: Pejabat Penghubung OPD'
+                            : actorScope.primaryRole === 'sectionHead'
+                              ? 'Contoh: Kepala Seksi Layanan Publik'
+                              : actorScope.primaryRole === 'operator'
+                                ? 'Contoh: Operator Verifikator'
+                                : 'Contoh: Pejabat Penghubung OPD'
                         }
                       />
                     </label>
@@ -811,7 +1018,9 @@ function App() {
                     </label>
 
                     <div className="block text-xs font-semibold text-neutral-700 sm:col-span-2">
-                      Foto Avatar (JPG/PNG, maks 5 MB)
+                      <label htmlFor="staff-profile-avatar-upload" className="block">
+                        Foto Avatar (JPG/PNG, maks 5 MB)
+                      </label>
                       <div className="mt-2 flex items-center gap-4">
                         <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-neutral-300 bg-neutral-100 text-xs font-bold text-neutral-500">
                           {avatarUrl ? (
@@ -821,6 +1030,7 @@ function App() {
                           )}
                         </div>
                         <input
+                          id="staff-profile-avatar-upload"
                           type="file"
                           accept="image/png, image/jpeg, image/jpg"
                           disabled={uploadingAvatar}

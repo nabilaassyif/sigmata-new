@@ -226,3 +226,17 @@ docs/.cache/
 research
 .agent/
 .agents/
+docs/
+qa/
+eval/
+usability/
+temp-delete/
+/apps/api/server
+/apps/api/cmd/server/server
+/scripts/*fixture*.sql
+/scripts/*usability*
+/scripts/*qa*
+/scripts/*eval*
+*.tar
+*.tar.gz
+*.tgz

@@ -289,7 +289,7 @@ func (w *workflow) createComplaint(rw http.ResponseWriter, r *http.Request) {
 			CASE WHEN $10::double precision IS NOT NULL AND $11::double precision IS NOT NULL
 			     THEN ST_SetSRID(ST_MakePoint($11::double precision,$10::double precision),4326)::geography ELSE NULL END,
 			1,0,$18,$19,
-			$21, CASE WHEN $21::text IS NOT NULL THEN $20 ELSE NULL END,
+			$21, CASE WHEN $21::text IS NOT NULL THEN $20::timestamptz ELSE NULL END,
 			$20,$20
 		) ON CONFLICT(citizenSubject,idempotencyKey) DO NOTHING RETURNING id::text`,
 		complaintId, id.Subject, key, hash, munID,
@@ -524,6 +524,12 @@ func (w *workflow) getComplaint(rw http.ResponseWriter, r *http.Request) {
 		http.NotFound(rw, r)
 		return
 	}
+	if actor, ok := r.Context().Value(identityKey{}).(*identity); ok && actor.AuthorizedParty == "internalWeb" {
+		if _, _, _, _, vErr := w.authorizeComplaintViewer(r.Context(), r, r.PathValue("id")); vErr != nil {
+			http.Error(rw, "forbidden", http.StatusForbidden)
+			return
+		}
+	}
 	var id, status, workflowStage, officialNumber, title, description, district, city, effTitle, effDesc, effDist, effCity string
 	var username, authorAvatar string
 	var hasPhoto, isPublic, isOwner, viewerUpvoted, viewerCorroborated bool
@@ -660,7 +666,13 @@ func (w *workflow) getPhoto(rw http.ResponseWriter, r *http.Request) {
 }
 
 func (w *workflow) listPendingReview(rw http.ResponseWriter, r *http.Request) {
-	rows, err := w.db.Query(r.Context(), "SELECT id::text, priorityScore, upvoteCount, corroborationCount, slaDueAt FROM laksaComplaints WHERE status='awaitingOperator' ORDER BY priorityScore DESC, slaDueAt ASC, operatorStartedAt ASC LIMIT 100")
+	actor, _ := r.Context().Value(identityKey{}).(*identity)
+	scope, scopeErr := w.loadStaffScope(r.Context(), actor)
+	if scopeErr != nil {
+		http.Error(rw, "forbidden", http.StatusForbidden)
+		return
+	}
+	rows, err := w.db.Query(r.Context(), "SELECT id::text, priorityScore, upvoteCount, corroborationCount, slaDueAt FROM laksaComplaints WHERE status='awaitingOperator' AND municipalityId::text = $1 ORDER BY priorityScore DESC, slaDueAt ASC, operatorStartedAt ASC LIMIT 100", scope.MunicipalityID)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return

@@ -22,10 +22,16 @@ const maxAttempts = 3
 var enqueueScript = redis.NewScript(`if redis.call('SET', KEYS[1], '1', 'NX', 'EX', 120) then return redis.call('LPUSH', KEYS[2], ARGV[1]) else return 0 end`)
 
 func (w *workflow) enqueue(ctx context.Context, id string) error {
+	if w.redis == nil {
+		return nil
+	}
 	return enqueueScript.Run(ctx, w.redis, []string{"laksa:queued:" + id, queueKey}, id).Err()
 }
 
 func (w *workflow) enqueueInferenceJob(ctx context.Context, jobID string) error {
+	if w.redis == nil {
+		return nil
+	}
 	return enqueueScript.Run(ctx, w.redis, []string{"laksa:job_queued:" + jobID, inferenceJobQueueKey}, jobID).Err()
 }
 
@@ -64,14 +70,14 @@ func (w *workflow) claimInferenceJob(ctx context.Context, jobID, lease string) (
 		query = `
 			SELECT id::text, request_id, complaint_id::text, context_version, trigger_type, attempts, max_attempts
 			FROM complaint_inference_jobs
-			WHERE id = $1 AND status IN ('queued','retrying') AND next_run_at <= now()
+			WHERE id = $1 AND status IN ('queued','retrying') AND attempts < max_attempts AND next_run_at <= now()
 			FOR UPDATE SKIP LOCKED`
 		args = []any{jobID}
 	} else {
 		query = `
 			SELECT id::text, request_id, complaint_id::text, context_version, trigger_type, attempts, max_attempts
 			FROM complaint_inference_jobs
-			WHERE status IN ('queued','retrying') AND next_run_at <= now()
+			WHERE status IN ('queued','retrying') AND attempts < max_attempts AND next_run_at <= now()
 			ORDER BY next_run_at ASC, created_at ASC
 			LIMIT 1
 			FOR UPDATE SKIP LOCKED`
@@ -111,6 +117,28 @@ func (w *workflow) claimInferenceJob(ctx context.Context, jobID, lease string) (
 		return nil, err
 	}
 	return &j, nil
+}
+
+func normalizeRoutingLabel(label string) string {
+	return strings.Join(strings.Fields(strings.TrimSpace(label)), " ")
+}
+
+func reconcileCatalogLabel(predicted *string, catalog []string) *string {
+	if predicted == nil {
+		return nil
+	}
+	normPred := normalizeRoutingLabel(*predicted)
+	if normPred == "" {
+		return nil
+	}
+	for _, item := range catalog {
+		if normalizeRoutingLabel(item) == normPred {
+			canonical := item
+			return &canonical
+		}
+	}
+	trimmed := strings.TrimSpace(*predicted)
+	return &trimmed
 }
 
 func (w *workflow) catalog(ctx context.Context) ([]string, []string, error) {
@@ -233,6 +261,11 @@ func (w *workflow) processInferenceJob(ctx context.Context, j *claimedInferenceJ
 		return graceErr
 	}
 
+	if categories, agencies, catErr := w.catalog(ctx); catErr == nil {
+		predCat = reconcileCatalogLabel(predCat, categories)
+		predAg = reconcileCatalogLabel(predAg, agencies)
+	}
+
 	tx, err := w.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -246,10 +279,35 @@ func (w *workflow) processInferenceJob(ctx context.Context, j *claimedInferenceJ
 		return err
 	}
 
-	isStale := j.contextVersion < currentCtxVersion
+	var dbJobStatus string
+	var dbLeaseID, dbJobPredID *string
+	err = tx.QueryRow(ctx, `
+		SELECT status, lease_id::text, prediction_id::text
+		FROM complaint_inference_jobs
+		WHERE id = $1
+		FOR UPDATE`, j.jobID).Scan(&dbJobStatus, &dbLeaseID, &dbJobPredID)
+	if err != nil {
+		return err
+	}
+	if dbLeaseID == nil || *dbLeaseID != lease || dbJobPredID != nil || (dbJobStatus != "running" && dbJobStatus != "stale") {
+		return nil
+	}
+
+	var hasNewerPrediction bool
+	if err = tx.QueryRow(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM complaint_predictions
+			WHERE complaint_id = $1 AND context_version > $2 AND execution_status = 'succeeded' AND is_stale = false
+		)`, j.complaintID, j.contextVersion).Scan(&hasNewerPrediction); err != nil {
+		return err
+	}
+
+	isStale := j.contextVersion < currentCtxVersion || hasNewerPrediction || dbJobStatus == "stale"
 	jobStatus := "succeeded"
 	if isStale {
 		jobStatus = "stale"
+	} else if execStatus != "succeeded" {
+		jobStatus = "failed"
 	}
 
 	altBytes, _ := json.Marshal(graceResp.Alternatives)
@@ -310,17 +368,27 @@ func (w *workflow) processInferenceJob(ctx context.Context, j *claimedInferenceJ
 		return err
 	}
 
-	_, err = tx.Exec(ctx, `
+	cmdTag, err := tx.Exec(ctx, `
 		UPDATE complaint_inference_jobs
 		SET status=$3, prediction_id=$4, lease_id=NULL, lease_until=NULL, updated_at=now()
-		WHERE id=$1 AND lease_id=$2`, j.jobID, lease, jobStatus, predID)
+		WHERE id=$1 AND lease_id=$2 AND status IN ('running','stale') AND prediction_id IS NULL`, j.jobID, lease, jobStatus, predID)
 	if err != nil {
 		return err
 	}
+	if cmdTag.RowsAffected() == 0 {
+		return nil
+	}
 
-	// Only update advisory recommendation columns when prediction matches active contextVersion.
+	// Only update advisory recommendation columns when prediction matches active contextVersion and succeeded.
 	// NEVER set categoryLabel, agencyId, or forwarded autonomously!
-	if !isStale {
+	if !isStale && execStatus == "succeeded" {
+		if _, err = tx.Exec(ctx, `
+			UPDATE complaint_predictions
+			SET is_stale = true, stale_marked_at = COALESCE(stale_marked_at, now())
+			WHERE complaint_id = $1 AND id <> $2::uuid AND is_stale = false`,
+			j.complaintID, predID); err != nil {
+			return err
+		}
 		reviewReason := "Rekomendasi AI tersedia; menunggu verifikasi dan keputusan petugas."
 		_, err = tx.Exec(ctx, `
 			UPDATE laksaComplaints
@@ -448,6 +516,9 @@ func (w *workflow) recoverInferenceJobs(ctx context.Context) error {
 func (w *workflow) runWorker(ctx context.Context, logger *slog.Logger) {
 	nextRecovery := time.Time{}
 	for ctx.Err() == nil {
+		if w.redis != nil {
+			_ = w.redis.Set(ctx, "laksa:worker:heartbeat", time.Now().UTC().Format(time.RFC3339), 45*time.Second).Err()
+		}
 		if time.Now().After(nextRecovery) {
 			if err := w.recoverInferenceJobs(ctx); err != nil {
 				logger.Error("inference outbox recovery failed", "error", err)

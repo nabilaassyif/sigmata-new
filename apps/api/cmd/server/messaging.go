@@ -178,6 +178,44 @@ func (w *workflow) appendMessageTx(ctx context.Context, tx pgx.Tx, p appendMessa
 
 	nextSeq := curSeq + 1
 	msgID := uuid.NewString()
+	displayName := strings.TrimSpace(p.SenderDisplayName)
+	if displayName == "" {
+		if p.SenderSubject != "" && p.SenderSubject != "system" && p.SenderRole != "citizen" {
+			var profileName *string
+			if qErr := tx.QueryRow(ctx, `
+				SELECT NULLIF(BTRIM(full_name), '')
+				FROM government_operator_profiles
+				WHERE identity_subject = $1`, p.SenderSubject).Scan(&profileName); qErr == nil && profileName != nil {
+				displayName = *profileName
+			}
+		}
+		if displayName == "" && p.SenderAgencyLabel != nil {
+			displayName = strings.TrimSpace(*p.SenderAgencyLabel)
+		}
+		if displayName == "" {
+			switch p.SenderRole {
+			case "operator":
+				displayName = "Operator Pusat"
+			case "sectionHead":
+				displayName = "Kepala Seksi"
+			case "opdStaff":
+				displayName = "Petugas OPD"
+			case "admin":
+				displayName = "Administrator"
+			case "citizen":
+				displayName = "Warga Pelapor"
+			case "system":
+				displayName = "Sistem SIGMATA"
+			default:
+				if p.IsSystem {
+					displayName = "Sistem SIGMATA"
+				} else {
+					displayName = "Petugas Pemerintah"
+				}
+			}
+		}
+	}
+
 	var locJSON *string
 	if p.LocationPayload != nil {
 		b, _ := json.Marshal(p.LocationPayload)
@@ -204,7 +242,7 @@ func (w *workflow) appendMessageTx(ctx context.Context, tx pgx.Tx, p appendMessa
 			$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15::jsonb,$16,$17,$18,$19::jsonb,$20,$21
 		)`,
 		msgID, convID, p.ComplaintID, nextSeq, p.IdempotencyKey,
-		p.MessageType, p.Visibility, p.SenderSubject, p.SenderRole, p.SenderDisplayName,
+		p.MessageType, p.Visibility, p.SenderSubject, p.SenderRole, displayName,
 		p.SenderAgencyID, p.SenderAgencyLabel, p.Body, locJSON, string(structBytes),
 		p.RFIID, p.RFIResponseID, p.ReplyToMessageID, string(refBytes), p.IsSystem, now,
 	); err != nil {
@@ -567,7 +605,7 @@ func (w *workflow) listConversationsHandler(rw http.ResponseWriter, r *http.Requ
 			args = append(args, scope.MunicipalityID)
 			argIdx++
 		}
-		if scope.Roles["opdStaff"] && !scope.hasAnyRole("operator", "admin") {
+		if scope.Roles["opdStaff"] && !scope.hasAnyRole("operator", "sectionHead", "admin") {
 			if scope.AgencyID == "" {
 				writeJSON(rw, http.StatusOK, map[string]any{"conversations": []any{}})
 				return
@@ -900,12 +938,14 @@ func (w *workflow) postMessageHandler(rw http.ResponseWriter, r *http.Request) {
 	var senderAgencyID, senderAgencyLabel *string
 	if viewer.IsStaff && viewer.StaffScope != nil {
 		senderRole = viewer.StaffScope.PrimaryRole
+		// Leave staff displayName empty when JWT lacks a Name claim so appendMessageTx resolves from profile/agency/role
+		displayName = strings.TrimSpace(viewer.Identity.Name)
 		if viewer.StaffScope.AgencyID != "" {
 			senderAgencyID = &viewer.StaffScope.AgencyID
 		}
 		if viewer.StaffScope.AgencyLabel != "" {
 			senderAgencyLabel = &viewer.StaffScope.AgencyLabel
-		} else {
+		} else if senderRole == "operator" {
 			lbl := "Operator Pusat"
 			senderAgencyLabel = &lbl
 		}
@@ -1209,11 +1249,22 @@ func (w *workflow) redactMessageHandler(rw http.ResponseWriter, r *http.Request)
 		http.NotFound(rw, r)
 		return
 	}
-	viewer, munID, _, _, err := w.authorizeComplaintViewer(r.Context(), r, complaintID)
-	if err != nil || !viewer.IsStaff || !viewer.StaffScope.Roles["admin"] {
+	actor, _ := r.Context().Value(identityKey{}).(*identity)
+	scope, scopeErr := w.loadStaffScope(r.Context(), actor)
+	if scopeErr != nil || scope == nil || !scope.Roles["admin"] {
 		http.Error(rw, "forbidden", http.StatusForbidden)
 		return
 	}
+	var munID string
+	if qErr := w.db.QueryRow(r.Context(), `SELECT municipalityId::text FROM laksaComplaints WHERE id = $1`, complaintID).Scan(&munID); qErr != nil {
+		http.NotFound(rw, r)
+		return
+	}
+	if scope.MunicipalityID != "" && scope.MunicipalityID != munID {
+		http.Error(rw, "forbidden", http.StatusForbidden)
+		return
+	}
+	viewer := &complaintViewer{Identity: actor, IsStaff: true, StaffScope: scope}
 	var input struct {
 		Reason string `json:"reason"`
 	}

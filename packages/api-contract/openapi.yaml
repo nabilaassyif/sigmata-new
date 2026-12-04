@@ -202,6 +202,388 @@ components:
         isSystem: { type: boolean }
         isRedacted: { type: boolean }
         createdAt: { type: string, format: date-time }
+    KasiImbalanceStatus:
+      type: string
+      enum: [overload, seimbang, kapasitas_tersedia]
+    KasiLabelCountItem:
+      type: object
+      required: [label, count]
+      properties:
+        label: { type: string }
+        count: { type: integer }
+    KasiDashboardResponse:
+      type: object
+      required:
+        - refreshedAt
+        - municipality
+        - period
+        - kpis
+        - stageCounts
+        - bottlenecks
+        - topCategories
+        - topDistricts
+        - alerts
+        - recentInterventions
+        - filterOptions
+      properties:
+        refreshedAt: { type: string, format: date-time }
+        municipality:
+          type: object
+          required: [id, code, name]
+          properties:
+            id: { type: string, format: uuid }
+            code: { type: string }
+            name: { type: string }
+        period:
+          type: object
+          required: [preset, from, to, precedingFrom, precedingTo]
+          properties:
+            preset: { type: string }
+            from: { type: string, format: date-time }
+            to: { type: string, format: date-time }
+            precedingFrom: { type: string, format: date-time }
+            precedingTo: { type: string, format: date-time }
+        kpis:
+          type: object
+          required:
+            - totalComplaints
+            - precedingTotalComplaints
+            - volumeDeltaPct
+            - openBacklog
+            - unassignedCount
+            - overdueCount
+            - approachingSlaCount
+            - resolvedCount
+            - slaCompliancePct
+            - slaEvaluatedCount
+            - medianVerificationMin
+            - medianDispositionMin
+            - medianResolutionHours
+            - activeOperatorsCount
+            - availableOperatorsCount
+            - overloadedOperatorsCount
+            - viralPublicCount
+          properties:
+            totalComplaints: { type: integer }
+            precedingTotalComplaints: { type: integer }
+            volumeDeltaPct: { type: [number, "null"] }
+            openBacklog: { type: integer }
+            unassignedCount: { type: integer }
+            overdueCount: { type: integer }
+            approachingSlaCount: { type: integer }
+            resolvedCount: { type: integer }
+            slaCompliancePct: { type: [number, "null"] }
+            slaEvaluatedCount: { type: integer }
+            medianVerificationMin: { type: [number, "null"] }
+            medianDispositionMin: { type: [number, "null"] }
+            medianResolutionHours: { type: [number, "null"] }
+            activeOperatorsCount: { type: integer }
+            availableOperatorsCount: { type: integer }
+            overloadedOperatorsCount: { type: integer }
+            viralPublicCount: { type: integer }
+        stageCounts:
+          type: array
+          items:
+            type: object
+            required: [stage, count]
+            properties:
+              stage: { type: string }
+              count: { type: integer }
+        bottlenecks:
+          type: array
+          items:
+            type: object
+            required: [stage, label, wip, overdue]
+            properties:
+              stage: { type: string }
+              label: { type: string }
+              wip: { type: integer }
+              overdue: { type: integer }
+        topCategories:
+          type: array
+          items: { $ref: "#/components/schemas/KasiLabelCountItem" }
+        topDistricts:
+          type: array
+          items: { $ref: "#/components/schemas/KasiLabelCountItem" }
+        alerts:
+          type: array
+          items:
+            type: object
+            required: [id, category, title, detail, severity, count, targetPath]
+            properties:
+              id: { type: string }
+              category: { type: string }
+              title: { type: string }
+              detail: { type: string }
+              severity: { type: string }
+              count: { type: integer }
+              targetPath: { type: string }
+        recentInterventions:
+          type: array
+          items:
+            type: object
+            required: [id, complaintId, officialNumber, actorName, interventionType, reason, outcome, createdAt]
+            properties:
+              id: { type: string, format: uuid }
+              complaintId: { type: string, format: uuid }
+              officialNumber: { type: string }
+              actorName: { type: string }
+              interventionType: { type: string }
+              reason: { type: string }
+              outcome: { type: string }
+              createdAt: { type: string, format: date-time }
+        filterOptions:
+          type: object
+          required: [categories, districts, agencies]
+          properties:
+            categories:
+              type: array
+              items: { type: string }
+            districts:
+              type: array
+              items: { type: string }
+            agencies:
+              type: array
+              items:
+                type: object
+                required: [id, label]
+                properties:
+                  id: { type: string, format: uuid }
+                  label: { type: string }
+    KasiOperatorPerformanceItem:
+      type: object
+      required:
+        - subject
+        - fullName
+        - email
+        - employeeNumber
+        - isAvailable
+        - assignedComplaints
+        - activeWorkload
+        - completedVerifications
+        - completedDispositions
+        - pendingVerification
+        - pendingDisposition
+        - pendingResolutionReview
+        - unansweredChats
+        - verificationSampleSize
+        - medianVerificationMin
+        - p90VerificationMin
+        - p95VerificationMin
+        - dispositionSampleSize
+        - medianDispositionMin
+        - p90DispositionMin
+        - p95DispositionMin
+        - operatorSlaCompliancePct
+        - operatorSlaSampleSize
+        - imbalanceStatus
+      properties:
+        subject: { type: string }
+        fullName: { type: string }
+        email: { type: string }
+        employeeNumber: { type: [string, "null"] }
+        isAvailable: { type: boolean }
+        assignedComplaints: { type: integer }
+        activeWorkload: { type: integer }
+        completedVerifications: { type: integer }
+        completedDispositions: { type: integer }
+        pendingVerification: { type: integer }
+        pendingDisposition: { type: integer }
+        pendingResolutionReview: { type: integer }
+        unansweredChats: { type: integer }
+        verificationSampleSize: { type: integer }
+        medianVerificationMin: { type: [number, "null"] }
+        p90VerificationMin: { type: [number, "null"] }
+        p95VerificationMin: { type: [number, "null"] }
+        dispositionSampleSize: { type: integer }
+        medianDispositionMin: { type: [number, "null"] }
+        p90DispositionMin: { type: [number, "null"] }
+        p95DispositionMin: { type: [number, "null"] }
+        operatorSlaCompliancePct: { type: [number, "null"] }
+        operatorSlaSampleSize: { type: integer }
+        imbalanceStatus: { $ref: "#/components/schemas/KasiImbalanceStatus" }
+    KasiOperatorPerformanceResponse:
+      type: object
+      required: [refreshedAt, meanActiveWorkload, operators]
+      properties:
+        refreshedAt: { type: string, format: date-time }
+        meanActiveWorkload: { type: number }
+        operators:
+          type: array
+          items: { $ref: "#/components/schemas/KasiOperatorPerformanceItem" }
+    KasiOpdPerformanceItem:
+      type: object
+      required:
+        - agencyId
+        - agencyLabel
+        - assignedTotal
+        - acceptedCount
+        - returnedCount
+        - activeOpenCount
+        - resolvedCount
+        - acceptanceRatePct
+        - returnRatePct
+        - slaBreachCount
+        - slaEvaluatedCount
+        - slaCompliancePct
+        - responseSampleSize
+        - medianResponseHours
+        - p90ResponseHours
+        - p95ResponseHours
+        - handlingSampleSize
+        - medianHandlingHours
+        - p90HandlingHours
+        - p95HandlingHours
+      properties:
+        agencyId: { type: string, format: uuid }
+        agencyLabel: { type: string }
+        assignedTotal: { type: integer }
+        acceptedCount: { type: integer }
+        returnedCount: { type: integer }
+        activeOpenCount: { type: integer }
+        resolvedCount: { type: integer }
+        acceptanceRatePct: { type: [number, "null"] }
+        returnRatePct: { type: [number, "null"] }
+        slaBreachCount: { type: integer }
+        slaEvaluatedCount: { type: integer }
+        slaCompliancePct: { type: [number, "null"] }
+        responseSampleSize: { type: integer }
+        medianResponseHours: { type: [number, "null"] }
+        p90ResponseHours: { type: [number, "null"] }
+        p95ResponseHours: { type: [number, "null"] }
+        handlingSampleSize: { type: integer }
+        medianHandlingHours: { type: [number, "null"] }
+        p90HandlingHours: { type: [number, "null"] }
+        p95HandlingHours: { type: [number, "null"] }
+    KasiOpdPerformanceResponse:
+      type: object
+      required: [refreshedAt, agencies]
+      properties:
+        refreshedAt: { type: string, format: date-time }
+        agencies:
+          type: array
+          items: { $ref: "#/components/schemas/KasiOpdPerformanceItem" }
+    KasiSlaAnalyticsResponse:
+      type: object
+      required:
+        - refreshedAt
+        - statutoryComplianceIndependent
+        - summary
+        - byPolicy
+        - riskDistribution
+        - highRiskComplaints
+      properties:
+        refreshedAt: { type: string, format: date-time }
+        statutoryComplianceIndependent: { type: boolean }
+        summary:
+          type: object
+          required:
+            - evaluatedCount
+            - compliantCount
+            - breachedCount
+            - complianceRatePct
+            - activeTotal
+            - activeBreached
+            - approachingCount
+            - withinLimitCount
+          properties:
+            evaluatedCount: { type: integer }
+            compliantCount: { type: integer }
+            breachedCount: { type: integer }
+            complianceRatePct: { type: [number, "null"] }
+            activeTotal: { type: integer }
+            activeBreached: { type: integer }
+            approachingCount: { type: integer }
+            withinLimitCount: { type: integer }
+        byPolicy:
+          type: array
+          items:
+            type: object
+            required: [policyCode, totalCount, compliantCount, breachedCount, complianceRatePct]
+            properties:
+              policyCode: { type: string }
+              totalCount: { type: integer }
+              compliantCount: { type: integer }
+              breachedCount: { type: integer }
+              complianceRatePct: { type: [number, "null"] }
+        riskDistribution:
+          type: object
+          required: [withinLimit, approaching, critical, overdue]
+          properties:
+            withinLimit: { type: integer }
+            approaching: { type: integer }
+            critical: { type: integer }
+            overdue: { type: integer }
+        highRiskComplaints:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - officialNumber
+              - title
+              - workflowStage
+              - categoryLabel
+              - agencyLabel
+              - assignedOperatorSubject
+              - assignedOperatorName
+              - slaStatus
+              - slaDueAt
+              - priorityScore
+              - minutesRemaining
+            properties:
+              id: { type: string, format: uuid }
+              officialNumber: { type: string }
+              title: { type: string }
+              workflowStage: { type: string }
+              categoryLabel: { type: string }
+              agencyLabel: { type: string }
+              assignedOperatorSubject: { type: [string, "null"] }
+              assignedOperatorName: { type: [string, "null"] }
+              slaStatus: { type: string }
+              slaDueAt: { type: string, format: date-time }
+              priorityScore: { type: number }
+              minutesRemaining: { type: integer }
+    KasiTrendsResponse:
+      type: object
+      required: [refreshedAt, granularity, series, stageBottlenecks, openAgeDistribution, dataAvailabilityNotes]
+      properties:
+        refreshedAt: { type: string, format: date-time }
+        granularity: { type: string, enum: [daily, weekly, monthly] }
+        series:
+          type: array
+          items:
+            type: object
+            required: [bucketStart, inflow, resolved, rejected]
+            properties:
+              bucketStart: { type: string }
+              inflow: { type: integer }
+              resolved: { type: integer }
+              rejected: { type: integer }
+        stageBottlenecks:
+          type: array
+          items:
+            type: object
+            required: [stage, label, wip, sampleSize, medianHours, p90Hours, p95Hours]
+            properties:
+              stage: { type: string }
+              label: { type: string }
+              wip: { type: integer }
+              sampleSize: { type: integer }
+              medianHours: { type: [number, "null"] }
+              p90Hours: { type: [number, "null"] }
+              p95Hours: { type: [number, "null"] }
+        openAgeDistribution:
+          type: object
+          required: [lt24h, d1to3, d3to7, gt7d]
+          properties:
+            lt24h: { type: integer }
+            d1to3: { type: integer }
+            d3to7: { type: integer }
+            gt7d: { type: integer }
+        dataAvailabilityNotes:
+          type: array
+          items: { type: string }
 paths:
   /api/v1/complaints/drafts:
     post:
@@ -335,18 +717,22 @@ paths:
         "200": { description: Binary evidence object }
   /api/v1/complaints/{complaintId}/verify:
     post:
-      summary: Verify complaint to pending_disposition or reject complaint (operator/admin)
+      summary: Verify complaint to pending_disposition or reject complaint with optional rejectionCategory and optimistic lock expectedUpdatedAt (operator only)
       responses:
         "200": { description: Complaint verified or rejected }
+        "403": { description: Forbidden for non-operator roles }
+        "409": { description: Invalid workflow transition or stale expectedUpdatedAt }
   /api/v1/complaints/{complaintId}/assignments:
     get:
       summary: List OPD assignment and return history
       responses:
         "200": { description: Assignment list }
     post:
-      summary: Assign or redistribute complaint to OPD (operator/admin, preserves SLA deadlines)
+      summary: Assign or redistribute complaint to OPD with optional optimistic lock expectedUpdatedAt (operator only, preserves SLA deadlines)
       responses:
         "201": { description: Assignment created }
+        "403": { description: Forbidden for non-operator roles }
+        "409": { description: Invalid stage or stale expectedUpdatedAt }
   /api/v1/complaints/{complaintId}/assignments/{assignmentId}/accept:
     post:
       summary: OPD accepts assignment and moves complaint to in_progress
@@ -369,9 +755,11 @@ paths:
         "200": { description: Resolution submitted }
   /api/v1/complaints/{complaintId}/resolution/verify:
     post:
-      summary: Operator verifies resolution, requests revision, or closes complaint
+      summary: Operator verifies resolution from pending_resolution_review, requests mandatory-note revision, or closes complaint (supports expectedUpdatedAt)
       responses:
         "200": { description: Resolution state updated }
+        "400": { description: Missing revision reason note }
+        "409": { description: Invalid stage or stale expectedUpdatedAt }
   /api/v1/complaints/{complaintId}/sla:
     get:
       summary: Retrieve statutory municipal SLA summary and historical events
@@ -379,9 +767,46 @@ paths:
         "200": { description: SLA summary }
   /api/v1/internal/complaints:
     get:
-      summary: List municipality- and agency-scoped complaint queue for operator/OPD dashboard
+      summary: List paginated, filtered, and sorted municipality/agency-scoped complaint queue for operator/sectionHead/opdStaff roles (403 for pure admin)
+      parameters:
+        - name: quickFilter
+          in: query
+          schema:
+            type: string
+            enum: [all, perlu_verifikasi, perlu_disposisi, sla_kritis, sla_mendekati, sla_terlampaui, chat_belum_dibalas, respons_rfi, dikembalikan_opd, review_penyelesaian, laporan_viral]
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: district
+          in: query
+          schema: { type: string }
+        - name: aiStatus
+          in: query
+          schema: { type: string, enum: [pending, processing, completed, failed, stale, unavailable] }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200 }
+        - name: sortBy
+          in: query
+          schema: { type: string, enum: [default, sla_due_at, created_at, updated_at, priority_score] }
       responses:
-        "200": { description: Scoped complaint queue }
+        "200": { description: Paginated and scoped complaint queue }
+        "403": { description: Forbidden for pure admin or unauthorized role }
+  /api/v1/internal/operator/dashboard:
+    get:
+      summary: Retrieve OPR-01 operational dashboard counters (incl. slaMendekati/slaTerlampaui), strict personalPerformance metrics, actionable priority queue, and activity feed (operator only)
+      responses:
+        "200": { description: Operational dashboard data }
+        "403": { description: Forbidden for non-operator roles including pure admin }
+  /api/internal/profile/availability:
+    patch:
+      summary: Toggle authenticated staff operator availability for automatic complaint ticket balancing
+      responses:
+        "200": { description: Availability updated }
+        "409": { description: Staff profile onboarding required }
   /api/v1/conversations:
     get:
       summary: List complaint-scoped conversations with unread count and last message preview
@@ -447,3 +872,320 @@ paths:
       responses:
         "101": { description: Upgraded to WebSocket }
         "403": { description: Unauthorized or invalid Origin }
+  /api/internal/admin/dashboard:
+    get:
+      summary: System administration summary counters, configuration completeness issues, integration health, and recent audit activity (ADM-01)
+      responses:
+        "200": { description: Administrative overview payload }
+        "403": { description: Forbidden for non-admin staff roles }
+  /api/internal/admin/staff:
+    get:
+      summary: Server-side paginated and filtered staff directory with profile completeness and provisioning state (ADM-02)
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer }
+        - name: pageSize
+          in: query
+          schema: { type: integer }
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: role
+          in: query
+          schema: { type: string, enum: [operator, sectionHead, opdStaff, admin] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [active, inactive] }
+        - name: incompleteProfile
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200": { description: Paginated staff items and role/status summary }
+    post:
+      summary: Provision non-admin staff account across Keycloak and PostgreSQL with compensating rollback
+      responses:
+        "201": { description: Provisioned staff account }
+        "403": { description: Admin account creation is forbidden via portal API }
+        "409": { description: Email already registered }
+  /api/internal/admin/staff/{userId}/reset-password:
+    post:
+      summary: Issue temporary password reset for non-admin staff account via Keycloak backend proxy
+      responses:
+        "200": { description: Temporary password set in identity provider }
+        "403": { description: Admin password reset forbidden via portal }
+  /api/internal/admin/roles:
+    get:
+      summary: Four-role IAM inventory and authoritative read-only backend permission matrix (ADM-03)
+      responses:
+        "200": { description: Roles, staff counts, and 17-domain permission matrix }
+  /api/internal/admin/municipalities:
+    get:
+      summary: List municipalities with OPD/staff counts and active SLA policy summary (ADM-04)
+      responses:
+        "200": { description: Municipalities list }
+    post:
+      summary: Register new municipality configuration
+      responses:
+        "201": { description: Created municipality }
+        "409": { description: Duplicate municipality code }
+  /api/internal/admin/municipalities/{code}:
+    get:
+      summary: Consolidated municipality configuration detail, OPDs, staff distribution, SLA/calendar links, and audit history
+      responses:
+        "200": { description: Municipality detail }
+    put:
+      summary: Update municipality metadata and working calendar association
+      responses:
+        "200": { description: Updated municipality }
+  /api/internal/admin/municipalities/{code}/dependencies:
+    get:
+      summary: Inspect active dependencies before deactivating a municipality
+      responses:
+        "200": { description: Dependency counts and safeToDeactivate flag }
+  /api/internal/admin/municipalities/{code}/deactivate:
+    post:
+      summary: Deactivate municipality only when no active staff, OPDs, complaints, mappings, or SLA policies depend on it
+      responses:
+        "200": { description: Deactivated }
+        "409": { description: Blocked by active dependencies }
+  /api/internal/admin/organizations:
+    get:
+      summary: Server-side paginated OPD and organizational units inventory (ADM-05)
+      responses:
+        "200": { description: Paginated organizations list }
+    post:
+      summary: Register new OPD / organizational unit
+      responses:
+        "201": { description: Created organization }
+  /api/internal/admin/organizations/{id}:
+    get:
+      summary: Organization detail with departments, assigned staff, routing mappings, dependencies, and audit history
+      responses:
+        "200": { description: Organization detail }
+    put:
+      summary: Update organization metadata
+      responses:
+        "200": { description: Updated organization }
+  /api/internal/admin/organizations/{id}/dependencies:
+    get:
+      summary: Inspect dependencies blocking OPD deactivation
+      responses:
+        "200": { description: Organization dependencies }
+  /api/internal/admin/organizations/{id}/deactivate:
+    post:
+      summary: Safely deactivate OPD when free of active dependencies
+      responses:
+        "200": { description: Deactivated }
+        "409": { description: Blocked by active dependencies }
+  /api/internal/admin/organizations/{id}/departments:
+    post:
+      summary: Create or update sub-department under an OPD
+      responses:
+        "201": { description: Department saved }
+  /api/internal/admin/organizations/{id}/staff:
+    post:
+      summary: Associate existing eligible staff profile with an active OPD
+      responses:
+        "200": { description: Staff associated }
+  /api/internal/admin/categories:
+    get:
+      summary: Paginated complaint taxonomy with routing completeness and model compatibility status (ADM-06)
+      responses:
+        "200": { description: Paginated categories list }
+    post:
+      summary: Create new administrative complaint category
+      responses:
+        "201": { description: Created category }
+    put:
+      summary: Update complaint category metadata without rewriting historical classification labels
+      responses:
+        "200": { description: Updated category }
+  /api/internal/admin/routing-mappings:
+    get:
+      summary: List municipality-scoped category-to-OPD routing mappings
+      responses:
+        "200": { description: Routing mappings list }
+    post:
+      summary: Create category-to-OPD routing mapping
+      responses:
+        "201": { description: Created mapping }
+        "409": { description: Duplicate mapping }
+  /api/internal/admin/routing-mappings/{id}:
+    put:
+      summary: Update routing mapping priority or active status
+      responses:
+        "200": { description: Updated mapping }
+    delete:
+      summary: Remove unused routing mapping
+      responses:
+        "200": { description: Deleted mapping }
+  /api/internal/admin/routing/validate:
+    get:
+      summary: Read-only routing validation preview for a municipality and category
+      responses:
+        "200": { description: Eligible OPDs, missing staff warnings, and validity status }
+  /api/internal/admin/sla/policies:
+    get:
+      summary: List versioned SLA policies, rules, calendars, and historical instance counts (ADM-07)
+      responses:
+        "200": { description: Versioned SLA policies }
+    post:
+      summary: Create new SLA policy with initial v1 Draft version
+      responses:
+        "201": { description: Created Draft policy version }
+  /api/internal/admin/sla/policies/{policyId}/versions:
+    post:
+      summary: Clone/create a new Draft version from an existing SLA policy version
+      responses:
+        "201": { description: Created Draft version }
+  /api/internal/admin/sla/versions/{versionId}:
+    put:
+      summary: Update rules and calendar on a Draft SLA policy version (immutable once published/active)
+      responses:
+        "200": { description: Updated Draft version }
+        "409": { description: Published/active versions are immutable }
+  /api/internal/admin/sla/versions/{versionId}/publish:
+    post:
+      summary: Validate and activate a Draft SLA policy version while superseding prior active version
+      responses:
+        "200": { description: Policy version activated }
+  /api/internal/admin/sla/versions/{versionId}/archive:
+    post:
+      summary: Archive an inactive/superseded SLA policy version
+      responses:
+        "200": { description: Archived }
+  /api/internal/admin/sla/preview:
+    post:
+      summary: Non-mutating SLA deadline preview computed by production calculateDeadline engine
+      responses:
+        "200": { description: Calculated statutory deadlines in UTC and local timezone }
+  /api/internal/admin/calendars:
+    get:
+      summary: List working calendars and holiday exceptions (ADM-08)
+      responses:
+        "200": { description: Calendars and exceptions }
+  /api/internal/admin/calendars/{calendarId}:
+    put:
+      summary: Update working weekdays, timezone, effective range, and active status
+      responses:
+        "200": { description: Updated calendar }
+  /api/internal/admin/calendars/{calendarId}/exceptions:
+    post:
+      summary: Add non-duplicate holiday or exceptional working day
+      responses:
+        "201": { description: Added exception }
+        "409": { description: Duplicate date rejected without silent overwrite }
+  /api/internal/admin/calendars/{calendarId}/exceptions/{exceptionId}:
+    delete:
+      summary: Delete calendar exception
+      responses:
+        "200": { description: Deleted exception }
+  /api/internal/admin/calendars/{calendarId}/import-preview:
+    post:
+      summary: Preview holiday import entries with validation and duplicate detection
+      responses:
+        "200": { description: Import preview counts and per-row status }
+  /api/internal/admin/calendars/{calendarId}/import:
+    post:
+      summary: Commit validated non-duplicate holiday entries into calendar
+      responses:
+        "200": { description: Committed holiday import }
+  /api/internal/admin/audit-logs:
+    get:
+      summary: Server-side paginated and filtered read-only administrative audit logs (ADM-09)
+      responses:
+        "200": { description: Paginated audit entries with redacted state diffs }
+  /api/internal/admin/integrations/health:
+    get:
+      summary: Aggregated bounded-timeout dependency health and AI inference queue telemetry (ADM-10)
+      responses:
+        "200": { description: Integration health summary and AI telemetry }
+  /api/v1/kasi/dashboard:
+    get:
+      summary: Kasi executive KPI summary, backlog, stage counts, and recent supervisory activity (KASI-01)
+      responses:
+        "200":
+          description: Municipality-scoped executive summary metrics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KasiDashboardResponse" }
+        "403": { description: Forbidden for non-sectionHead roles }
+  /api/v1/kasi/complaints:
+    get:
+      summary: Kasi supervisory complaint monitoring queue across stages and SLA statuses (KASI-02)
+      responses:
+        "200": { description: Paginated complaint supervision items }
+  /api/v1/kasi/operators/performance:
+    get:
+      summary: Operator verification/disposition latency percentiles, SLA compliance, and active workload (KASI-03)
+      responses:
+        "200":
+          description: Operator performance rows
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KasiOperatorPerformanceResponse" }
+        "403": { description: Forbidden for non-sectionHead roles }
+  /api/v1/kasi/opd/performance:
+    get:
+      summary: Comparative OPD acceptance rate, technical duration percentiles, returns, and SLA breaches (KASI-04)
+      responses:
+        "200":
+          description: Comparative OPD performance rows
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KasiOpdPerformanceResponse" }
+        "403": { description: Forbidden for non-sectionHead roles }
+  /api/v1/kasi/sla/analytics:
+    get:
+      summary: Statutory SLA compliance vs risk distribution and breached/critical complaints (KASI-05)
+      responses:
+        "200":
+          description: SLA compliance and policy breakdown
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KasiSlaAnalyticsResponse" }
+        "403": { description: Forbidden for non-sectionHead roles }
+  /api/v1/kasi/workload:
+    get:
+      summary: Unassigned queue and active operator workload distribution (KASI-06)
+      responses:
+        "200": { description: Workload summary, unassigned items, and operator metrics }
+  /api/v1/kasi/complaints/{complaintId}/reassignment-options:
+    get:
+      summary: Same-municipality eligible operator candidates and optimistic-lock metadata for a complaint
+      responses:
+        "200": { description: Complaint snapshot and eligible candidates }
+        "403": { description: Forbidden for out-of-municipality or non-sectionHead access }
+  /api/v1/kasi/complaints/{complaintId}/reassign:
+    post:
+      summary: Execute supervisory operator assignment/reassignment preserving statutory SLA deadline (KASI-06)
+      responses:
+        "200": { description: Reassignment succeeded and logged to supervisory_interventions }
+        "409": { description: Optimistic concurrency conflict or terminal complaint stage }
+        "422": { description: Target operator ineligible or unavailable }
+  /api/v1/kasi/trends:
+    get:
+      summary: Complaint inflow/resolution volume time series, stage bottleneck latencies, and open age distribution (KASI-07)
+      responses:
+        "200":
+          description: Trend series and stage bottleneck analytics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KasiTrendsResponse" }
+        "403": { description: Forbidden for non-sectionHead roles }
+  /api/v1/kasi/geospatial:
+    get:
+      summary: Municipality-scoped hotspot points, spatial grid, and district summary with sensitive point suppression (KASI-08)
+      responses:
+        "200": { description: Geospatial dataset and explicit data boundary availability notes }
+  /api/v1/kasi/viral:
+    get:
+      summary: Public complaint viral engagement momentum and escalation monitoring (KASI-09)
+      responses:
+        "200": { description: Public complaints ordered by trendingScore }
+  /api/v1/kasi/interventions:
+    get:
+      summary: Read-only paginated audit log of append-only supervisory interventions (KASI-10)
+      responses:
+        "200": { description: Supervisory interventions history }

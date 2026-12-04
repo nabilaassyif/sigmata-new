@@ -3,9 +3,11 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,13 +16,16 @@ import (
 )
 
 type verifyComplaintInput struct {
-	Decision string `json:"decision"` // approve | reject
-	Reason   string `json:"reason"`
+	Decision          string `json:"decision"` // approve | reject
+	Reason            string `json:"reason"`
+	RejectionCategory string `json:"rejectionCategory"`
+	ExpectedUpdatedAt string `json:"expectedUpdatedAt"`
 }
 
 type assignOPDInput struct {
-	Agency string `json:"agency"`
-	Note   string `json:"note"`
+	Agency            string `json:"agency"`
+	Note              string `json:"note"`
+	ExpectedUpdatedAt string `json:"expectedUpdatedAt"`
 }
 
 type returnAssignmentInput struct {
@@ -33,8 +38,28 @@ type submitResolutionInput struct {
 }
 
 type verifyResolutionInput struct {
-	Decision string `json:"decision"` // approve | request_revision | close
-	Note     string `json:"note"`
+	Decision          string `json:"decision"` // approve | request_revision | close
+	Note              string `json:"note"`
+	ExpectedUpdatedAt string `json:"expectedUpdatedAt"`
+}
+
+func matchExpectedUpdatedAt(raw string, actual time.Time) (bool, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return true, nil
+	}
+	expTs, err := time.Parse(time.RFC3339Nano, trimmed)
+	if err != nil {
+		expTs, err = time.Parse(time.RFC3339, trimmed)
+	}
+	if err != nil {
+		return false, err
+	}
+	diff := actual.Sub(expTs)
+	if diff < 0 {
+		diff = -diff
+	}
+	return diff <= time.Millisecond, nil
 }
 
 func (w *workflow) verifyComplaintHandler(rw http.ResponseWriter, r *http.Request) {
@@ -89,8 +114,20 @@ func (w *workflow) verifyComplaintHandler(rw http.ResponseWriter, r *http.Reques
 	defer tx.Rollback(r.Context())
 
 	var prevStage string
-	if err = tx.QueryRow(r.Context(), `SELECT workflow_stage FROM laksaComplaints WHERE id=$1 FOR UPDATE`, complaintID).Scan(&prevStage); err != nil {
+	var updatedAt time.Time
+	if err = tx.QueryRow(r.Context(), `SELECT workflow_stage, updatedAt FROM laksaComplaints WHERE id=$1 FOR UPDATE`, complaintID).Scan(&prevStage, &updatedAt); err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if okTS, errTS := matchExpectedUpdatedAt(input.ExpectedUpdatedAt, updatedAt); errTS != nil {
+		http.Error(rw, "invalid expectedUpdatedAt", http.StatusBadRequest)
+		return
+	} else if !okTS {
+		http.Error(rw, "konflik pembaruan: status pengaduan telah berubah, silakan muat ulang sebelum memverifikasi", http.StatusConflict)
+		return
+	}
+	if prevStage != stagePendingVerification {
+		http.Error(rw, "complaint is not awaiting verification (current stage: "+prevStage+")", http.StatusConflict)
 		return
 	}
 	if !canTransitionWorkflow(prevStage, targetStage) {
@@ -114,7 +151,7 @@ func (w *workflow) verifyComplaintHandler(rw http.ResponseWriter, r *http.Reques
 		viewer.Identity.Subject, viewer.StaffScope.PrimaryRole, &munID,
 		map[string]any{"workflowStage": prevStage},
 		map[string]any{"workflowStage": targetStage},
-		map[string]any{"reason": input.Reason},
+		map[string]any{"reason": input.Reason, "rejectionCategory": strings.TrimSpace(input.RejectionCategory)},
 	)
 	if err = tx.Commit(r.Context()); err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
@@ -123,7 +160,7 @@ func (w *workflow) verifyComplaintHandler(rw http.ResponseWriter, r *http.Reques
 
 	if w.sla != nil && input.Decision == "approve" {
 		_, _, _ = w.sla.applyAction(r.Context(), complaintID, slaActionRequest{
-			Action:         "verify",
+			Action:         "complete_verification",
 			Reason:         input.Reason,
 			Actor:          viewer.Identity.Subject,
 			IdempotencyKey: "verify:" + complaintID,
@@ -202,13 +239,21 @@ func (w *workflow) assignOPDHandler(rw http.ResponseWriter, r *http.Request) {
 
 	var prevStage string
 	var prevCat, prevAssignID *string
+	var updatedAt time.Time
 	err = tx.QueryRow(r.Context(), `
-		SELECT workflow_stage, categoryLabel, current_assignment_id::text
+		SELECT workflow_stage, categoryLabel, current_assignment_id::text, updatedAt
 		FROM laksaComplaints
 		WHERE id = $1
-		FOR UPDATE`, complaintID).Scan(&prevStage, &prevCat, &prevAssignID)
+		FOR UPDATE`, complaintID).Scan(&prevStage, &prevCat, &prevAssignID, &updatedAt)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if okTS, errTS := matchExpectedUpdatedAt(input.ExpectedUpdatedAt, updatedAt); errTS != nil {
+		http.Error(rw, "invalid expectedUpdatedAt", http.StatusBadRequest)
+		return
+	} else if !okTS {
+		http.Error(rw, "konflik pembaruan: data pengaduan telah berubah, silakan muat ulang sebelum disposisi", http.StatusConflict)
 		return
 	}
 	if prevStage != stagePendingDisposition && prevStage != stagePendingVerification && prevStage != stagePendingOPDAcceptance {
@@ -330,13 +375,24 @@ func (w *workflow) assignOPDHandler(rw http.ResponseWriter, r *http.Request) {
 		StructuredPayload: map[string]any{"assignmentId": assignID, "agencyId": agencyID, "agencyLabel": input.Agency, "workflowStage": stagePendingOPDAcceptance, "redistribution": hadPriorAssignment},
 	})
 
+	var assignedOPDStaffName *string
+	if assignedOPDStaff != nil {
+		var tmpName string
+		if w.db.QueryRow(r.Context(), `SELECT full_name FROM government_operator_profiles WHERE identity_subject=$1`, *assignedOPDStaff).Scan(&tmpName) == nil && tmpName != "" {
+			assignedOPDStaffName = &tmpName
+		}
+	}
+
 	writeJSON(rw, http.StatusCreated, map[string]any{
-		"assignmentId":  assignID,
-		"complaintId":   complaintID,
-		"agencyId":      agencyID,
-		"agencyLabel":   input.Agency,
-		"workflowStage": stagePendingOPDAcceptance,
-		"slaSummary":    slaSummary,
+		"assignmentId":            assignID,
+		"complaintId":             complaintID,
+		"agencyId":                agencyID,
+		"agencyLabel":             input.Agency,
+		"workflowStage":           stagePendingOPDAcceptance,
+		"assignedOpdStaffSubject": assignedOPDStaff,
+		"assignedOpdStaffName":    assignedOPDStaffName,
+		"noEligibleOpdOfficer":    assignedOPDStaff == nil,
+		"slaSummary":              slaSummary,
 	})
 }
 
@@ -386,7 +442,7 @@ func (w *workflow) acceptAssignmentHandler(rw http.ResponseWriter, r *http.Reque
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	if !viewer.StaffScope.Roles["admin"] && agID != viewer.StaffScope.AgencyID {
+	if agID != viewer.StaffScope.AgencyID {
 		http.Error(rw, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -493,7 +549,7 @@ func (w *workflow) returnAssignmentHandler(rw http.ResponseWriter, r *http.Reque
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	if !viewer.StaffScope.Roles["admin"] && agID != viewer.StaffScope.AgencyID {
+	if agID != viewer.StaffScope.AgencyID {
 		http.Error(rw, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -717,7 +773,7 @@ func (w *workflow) submitResolutionHandler(rw http.ResponseWriter, r *http.Reque
 			Action:         "submit_opd_response",
 			Reason:         input.ResolutionNote,
 			Actor:          viewer.Identity.Subject,
-			IdempotencyKey: "submit_res:" + complaintID + ":" + time.Now().UTC().Format("20060102150405"),
+			IdempotencyKey: "submit_res:" + complaintID + ":" + time.Now().UTC().Format("20060102150405.000000"),
 		})
 	}
 	w.emitSystemMessage(r.Context(), appendMessageParams{
@@ -768,16 +824,24 @@ func (w *workflow) verifyResolutionHandler(rw http.ResponseWriter, r *http.Reque
 	defer tx.Rollback(r.Context())
 
 	var prevStage string
-	if err = tx.QueryRow(r.Context(), `SELECT workflow_stage FROM laksaComplaints WHERE id=$1 FOR UPDATE`, complaintID).Scan(&prevStage); err != nil {
+	var updatedAt time.Time
+	if err = tx.QueryRow(r.Context(), `SELECT workflow_stage, updatedAt FROM laksaComplaints WHERE id=$1 FOR UPDATE`, complaintID).Scan(&prevStage, &updatedAt); err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if okTS, errTS := matchExpectedUpdatedAt(input.ExpectedUpdatedAt, updatedAt); errTS != nil {
+		http.Error(rw, "invalid expectedUpdatedAt", http.StatusBadRequest)
+		return
+	} else if !okTS {
+		http.Error(rw, "konflik pembaruan: status penyelesaian telah berubah, silakan muat ulang", http.StatusConflict)
 		return
 	}
 
 	var nextStage, nextStatus string
 	switch input.Decision {
 	case "approve":
-		if prevStage != stagePendingResolutionReview && prevStage != stageInProgress {
-			http.Error(rw, "complaint is not awaiting resolution verification", http.StatusConflict)
+		if prevStage != stagePendingResolutionReview {
+			http.Error(rw, "complaint must be pending_resolution_review to approve resolution", http.StatusConflict)
 			return
 		}
 		nextStage = stageResolved
@@ -792,6 +856,10 @@ func (w *workflow) verifyResolutionHandler(rw http.ResponseWriter, r *http.Reque
 	case "request_revision":
 		if prevStage != stagePendingResolutionReview {
 			http.Error(rw, "complaint is not awaiting resolution verification", http.StatusConflict)
+			return
+		}
+		if input.Note == "" {
+			http.Error(rw, "revision reason note is mandatory", http.StatusBadRequest)
 			return
 		}
 		nextStage = stageInProgress
@@ -829,6 +897,13 @@ func (w *workflow) verifyResolutionHandler(rw http.ResponseWriter, r *http.Reque
 			Reason:         input.Note,
 			Actor:          viewer.Identity.Subject,
 			IdempotencyKey: "resolve:" + complaintID,
+		})
+	} else if w.sla != nil && input.Decision == "request_revision" {
+		_, _, _ = w.sla.applyAction(r.Context(), complaintID, slaActionRequest{
+			Action:         "request_resolution_revision",
+			Reason:         input.Note,
+			Actor:          viewer.Identity.Subject,
+			IdempotencyKey: "rev_req:" + complaintID + ":" + time.Now().UTC().Format("20060102150405.000000"),
 		})
 	}
 	resBody := "Penyelesaian pengaduan diverifikasi selesai."
@@ -920,16 +995,279 @@ func (w *workflow) listInternalQueueHandler(rw http.ResponseWriter, r *http.Requ
 		http.Error(rw, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	scope, err := w.loadStaffScope(r.Context(), id)
-	if err != nil {
+	if !hasAnyRole(id.RealmAccess.Roles, "operator", "sectionHead", "opdStaff") {
 		http.Error(rw, "forbidden", http.StatusForbidden)
 		return
 	}
-	stageFilter := strings.TrimSpace(r.URL.Query().Get("stage"))
-	rfiOnly := r.URL.Query().Get("activeRfi") == "true"
-	assignedTo := strings.TrimSpace(r.URL.Query().Get("assignedTo"))
+	scope, err := w.loadStaffScope(r.Context(), id)
+	if err != nil || !scope.hasAnyRole("operator", "sectionHead", "opdStaff") {
+		http.Error(rw, "forbidden", http.StatusForbidden)
+		return
+	}
 
-	query := `
+	qParams := r.URL.Query()
+	stageFilter := strings.TrimSpace(qParams.Get("stage"))
+	quickFilter := strings.TrimSpace(qParams.Get("quickFilter"))
+	rfiOnly := qParams.Get("activeRfi") == "true"
+	assignedTo := strings.TrimSpace(qParams.Get("assignedTo"))
+	searchQ := strings.TrimSpace(qParams.Get("q"))
+	categoryFilter := strings.TrimSpace(qParams.Get("category"))
+	municipalityFilter := strings.TrimSpace(qParams.Get("municipality"))
+	districtFilter := strings.TrimSpace(qParams.Get("district"))
+	agencyFilter := strings.TrimSpace(qParams.Get("agency"))
+	aiStatusFilter := strings.TrimSpace(qParams.Get("aiStatus"))
+	dateFrom := strings.TrimSpace(qParams.Get("dateFrom"))
+	dateTo := strings.TrimSpace(qParams.Get("dateTo"))
+	slaStatusFilter := strings.TrimSpace(qParams.Get("slaStatus"))
+	urgencyFilter := strings.TrimSpace(qParams.Get("urgency"))
+	visibilityFilter := strings.TrimSpace(qParams.Get("visibility"))
+	unreadOnly := qParams.Get("unreadOnly") == "true"
+	pendingActionFilter := strings.TrimSpace(qParams.Get("pendingAction"))
+	bboxParam := strings.TrimSpace(qParams.Get("bbox"))
+	sortBy := strings.TrimSpace(qParams.Get("sortBy"))
+	sortDir := strings.ToLower(strings.TrimSpace(qParams.Get("sortDir")))
+
+	page := 1
+	if rawPage, err := strconv.Atoi(strings.TrimSpace(qParams.Get("page"))); err == nil && rawPage > 0 {
+		page = rawPage
+	}
+	pageSize := 50
+	if rawSize, err := strconv.Atoi(strings.TrimSpace(qParams.Get("pageSize"))); err == nil && rawSize > 0 {
+		pageSize = rawSize
+		if pageSize > 200 {
+			pageSize = 200
+		}
+	}
+
+	baseFrom := `
+		FROM laksaComplaints c
+		LEFT JOIN laksaAgencies a ON a.id = c.agencyId
+		LEFT JOIN government_operator_profiles opProf ON opProf.identity_subject = c.assigned_operator_subject
+		LEFT JOIN government_operator_profiles opdProf ON opdProf.identity_subject = c.assigned_opd_staff_subject
+		LEFT JOIN complaint_conversations conv ON conv.complaint_id = c.id
+		LEFT JOIN complaint_message_receipts myRec ON myRec.conversation_id = conv.id AND myRec.participant_subject = $1
+		LEFT JOIN LATERAL (
+			SELECT m.sender_role
+			FROM complaint_messages m
+			WHERE m.complaint_id = c.id AND m.is_system = false
+			ORDER BY m.seq DESC
+			LIMIT 1
+		) lastMsg ON true
+		LEFT JOIN LATERAL (
+			SELECT ca.status, ca.return_reason
+			FROM complaint_assignments ca
+			WHERE ca.complaint_id = c.id
+			ORDER BY ca.created_at DESC
+			LIMIT 1
+		) latestAssign ON true
+		WHERE 1=1`
+
+	args := []any{scope.Subject}
+	argIdx := 2
+	addArg := func(val any) string {
+		placeholder := fmt.Sprintf("$%d", argIdx)
+		args = append(args, val)
+		argIdx++
+		return placeholder
+	}
+
+	whereSQL := ""
+	if scope.MunicipalityID != "" {
+		whereSQL += " AND c.municipalityId = " + addArg(scope.MunicipalityID)
+	} else if municipalityFilter != "" && municipalityFilter != "all" {
+		if munUUID, ok := municipalityCodeToUUID(municipalityFilter); ok {
+			whereSQL += " AND c.municipalityId = " + addArg(munUUID)
+		} else if _, err := uuid.Parse(municipalityFilter); err == nil {
+			whereSQL += " AND c.municipalityId = " + addArg(municipalityFilter)
+		}
+	}
+
+	if scope.Roles["opdStaff"] && !scope.hasAnyRole("operator", "sectionHead", "admin") {
+		if scope.AgencyID == "" {
+			writeJSON(rw, http.StatusOK, map[string]any{
+				"complaints": []any{},
+				"pagination": map[string]any{"page": page, "pageSize": pageSize, "total": 0, "totalPages": 1},
+				"actorScope": map[string]any{
+					"primaryRole":      scope.PrimaryRole,
+					"roles":            id.RealmAccess.Roles,
+					"agencyId":         scope.AgencyID,
+					"agencyLabel":      scope.AgencyLabel,
+					"municipalityCode": scope.MunicipalityCode,
+					"municipalityId":   scope.MunicipalityID,
+				},
+			})
+			return
+		}
+		whereSQL += " AND c.agencyId = " + addArg(scope.AgencyID)
+	}
+
+	if assignedTo == "me" {
+		if scope.Roles["opdStaff"] && !scope.hasAnyRole("operator", "sectionHead", "admin") {
+			whereSQL += " AND c.assigned_opd_staff_subject = " + addArg(scope.Subject)
+		} else {
+			whereSQL += " AND c.assigned_operator_subject = " + addArg(scope.Subject)
+		}
+	}
+
+	if stageFilter != "" && stageFilter != "all" {
+		whereSQL += " AND c.workflow_stage = " + addArg(stageFilter)
+	}
+	if rfiOnly {
+		whereSQL += " AND c.active_rfi_count > 0"
+	}
+	if cond := quickFilterSQLCondition(quickFilter); cond != "" {
+		whereSQL += " AND (" + cond + ")"
+	}
+	if searchQ != "" {
+		p := addArg("%" + searchQ + "%")
+		whereSQL += fmt.Sprintf(` AND (
+			COALESCE(c.official_number, '') ILIKE %s
+			OR c.effective_title ILIKE %s
+			OR c.title ILIKE %s
+			OR c.effective_description ILIKE %s
+			OR c.description ILIKE %s
+			OR c.effective_district ILIKE %s
+			OR COALESCE(c.categoryLabel, c.suggestedCategory, '') ILIKE %s
+			OR COALESCE(a.label, c.suggestedAgency, '') ILIKE %s
+		)`, p, p, p, p, p, p, p, p)
+	}
+	if categoryFilter != "" && categoryFilter != "all" {
+		p := addArg(categoryFilter)
+		whereSQL += fmt.Sprintf(" AND COALESCE(c.categoryLabel, c.suggestedCategory, '') = %s", p)
+	}
+	if agencyFilter != "" && agencyFilter != "all" {
+		if agencyFilter == "__unassigned__" {
+			whereSQL += " AND c.agencyId IS NULL"
+		} else {
+			p := addArg(agencyFilter)
+			whereSQL += fmt.Sprintf(" AND COALESCE(a.label, '') = %s", p)
+		}
+	}
+	if districtFilter != "" && districtFilter != "all" {
+		p := addArg("%" + districtFilter + "%")
+		whereSQL += fmt.Sprintf(" AND COALESCE(NULLIF(c.effective_district, ''), c.district, '') ILIKE %s", p)
+	}
+	switch aiStatusFilter {
+	case "pending":
+		whereSQL += ` AND EXISTS (SELECT 1 FROM complaint_inference_jobs j WHERE j.complaint_id = c.id AND j.context_version = c.effective_context_version AND j.status = 'queued')`
+	case "processing":
+		whereSQL += ` AND EXISTS (SELECT 1 FROM complaint_inference_jobs j WHERE j.complaint_id = c.id AND j.context_version = c.effective_context_version AND j.status IN ('running', 'retrying'))`
+	case "completed":
+		whereSQL += ` AND EXISTS (SELECT 1 FROM complaint_predictions p WHERE p.complaint_id = c.id AND p.context_version = c.effective_context_version AND p.is_stale = false AND p.execution_status = 'succeeded')`
+	case "failed":
+		whereSQL += ` AND (EXISTS (SELECT 1 FROM complaint_predictions p WHERE p.complaint_id = c.id AND p.context_version = c.effective_context_version AND p.execution_status = 'failed')
+			OR EXISTS (SELECT 1 FROM complaint_inference_jobs j WHERE j.complaint_id = c.id AND j.context_version = c.effective_context_version AND j.status = 'failed'))`
+	case "stale":
+		whereSQL += ` AND EXISTS (SELECT 1 FROM complaint_predictions p WHERE p.complaint_id = c.id AND (p.is_stale = true OR p.context_version < c.effective_context_version))
+			AND NOT EXISTS (SELECT 1 FROM complaint_predictions p2 WHERE p2.complaint_id = c.id AND p2.context_version = c.effective_context_version AND p2.is_stale = false AND p2.execution_status = 'succeeded')`
+	case "unavailable":
+		whereSQL += ` AND NOT EXISTS (SELECT 1 FROM complaint_predictions p WHERE p.complaint_id = c.id)
+			AND NOT EXISTS (SELECT 1 FROM complaint_inference_jobs j WHERE j.complaint_id = c.id AND j.status IN ('queued', 'running', 'retrying'))`
+	}
+	if dateFrom != "" {
+		if t, err := time.Parse("2006-01-02", dateFrom); err == nil {
+			whereSQL += " AND c.createdAt >= " + addArg(t)
+		}
+	}
+	if dateTo != "" {
+		if t, err := time.Parse("2006-01-02", dateTo); err == nil {
+			whereSQL += " AND c.createdAt < " + addArg(t.Add(24*time.Hour))
+		}
+	}
+	if visibilityFilter == "public" {
+		whereSQL += " AND c.isPublic = true"
+	} else if visibilityFilter == "confidential" {
+		whereSQL += " AND c.isPublic = false"
+	}
+	if unreadOnly {
+		whereSQL += " AND GREATEST(0, COALESCE(conv.last_message_seq, 0) - COALESCE(myRec.last_read_seq, 0)) > 0"
+	}
+	switch slaStatusFilter {
+	case "overdue":
+		whereSQL += " AND c.workflow_stage NOT IN ('resolved', 'closed', 'rejected') AND c.slaDueAt <= now()"
+	case "critical":
+		whereSQL += " AND c.workflow_stage NOT IN ('resolved', 'closed', 'rejected') AND c.slaDueAt > now() AND c.slaDueAt <= now() + interval '6 hours'"
+	case "approaching":
+		whereSQL += " AND c.workflow_stage NOT IN ('resolved', 'closed', 'rejected') AND c.slaDueAt > now() + interval '6 hours' AND c.slaDueAt <= now() + interval '24 hours'"
+	case "within_limit":
+		whereSQL += " AND c.workflow_stage NOT IN ('resolved', 'closed', 'rejected') AND c.slaDueAt > now() + interval '24 hours'"
+	case "not_applicable":
+		whereSQL += " AND c.workflow_stage IN ('resolved', 'closed', 'rejected')"
+	}
+	switch urgencyFilter {
+	case "critical":
+		whereSQL += " AND c.workflow_stage NOT IN ('resolved', 'closed', 'rejected') AND c.slaDueAt <= now() + interval '6 hours'"
+	case "high":
+		whereSQL += " AND c.workflow_stage NOT IN ('resolved', 'closed', 'rejected') AND ((c.slaDueAt > now() + interval '6 hours' AND c.slaDueAt <= now() + interval '24 hours') OR c.complaint_type = 'oversight' OR c.priorityScore >= 12)"
+	case "normal":
+		whereSQL += " AND (c.workflow_stage IN ('resolved', 'closed', 'rejected') OR (c.slaDueAt > now() + interval '24 hours' AND c.complaint_type <> 'oversight' AND c.priorityScore < 12))"
+	}
+	switch pendingActionFilter {
+	case "verify":
+		whereSQL += " AND c.workflow_stage = 'pending_verification'"
+	case "classify_dispose":
+		whereSQL += " AND c.workflow_stage = 'pending_disposition'"
+	case "review_rfi":
+		whereSQL += " AND EXISTS (SELECT 1 FROM complaint_rfis r WHERE r.complaint_id = c.id AND r.status IN ('responded', 'under_review'))"
+	case "redistribute":
+		whereSQL += " AND c.workflow_stage = 'pending_disposition' AND COALESCE(latestAssign.status, '') = 'returned'"
+	case "review_resolution":
+		whereSQL += " AND c.workflow_stage = 'pending_resolution_review'"
+	case "reply_chat":
+		whereSQL += " AND GREATEST(0, COALESCE(conv.last_message_seq, 0) - COALESCE(myRec.last_read_seq, 0)) > 0"
+	}
+	if minLng, minLat, maxLng, maxLat, ok := parseBBoxParam(bboxParam); ok {
+		pMinLng := addArg(minLng)
+		pMaxLng := addArg(maxLng)
+		pMinLat := addArg(minLat)
+		pMaxLat := addArg(maxLat)
+		whereSQL += fmt.Sprintf(` AND COALESCE(c.effective_longitude, c.longitude) BETWEEN %s AND %s AND COALESCE(c.effective_latitude, c.latitude) BETWEEN %s AND %s`, pMinLng, pMaxLng, pMinLat, pMaxLat)
+	}
+
+	var totalCount int
+	if err := w.db.QueryRow(r.Context(), "SELECT COUNT(*)::int "+baseFrom+whereSQL, args...).Scan(&totalCount); err != nil {
+		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+
+	orderDir := "ASC"
+	if sortDir == "desc" {
+		orderDir = "DESC"
+	}
+	var orderSQL string
+	switch sortBy {
+	case "sla_due_at":
+		orderSQL = fmt.Sprintf(" ORDER BY CASE WHEN c.workflow_stage IN ('resolved','closed','rejected') THEN 1 ELSE 0 END ASC, c.slaDueAt %s, c.createdAt DESC", orderDir)
+	case "created_at":
+		if sortDir == "" {
+			orderDir = "DESC"
+		}
+		orderSQL = fmt.Sprintf(" ORDER BY c.createdAt %s", orderDir)
+	case "updated_at":
+		if sortDir == "" {
+			orderDir = "DESC"
+		}
+		orderSQL = fmt.Sprintf(" ORDER BY c.updatedAt %s", orderDir)
+	case "priority_score":
+		if sortDir == "" {
+			orderDir = "DESC"
+		}
+		orderSQL = fmt.Sprintf(" ORDER BY c.priorityScore %s, c.slaDueAt ASC", orderDir)
+	default:
+		// Actionable operator states + SLA urgency first (viral score is secondary tie-breaker, never overrides SLA)
+		orderSQL = ` ORDER BY
+			CASE WHEN c.workflow_stage IN ('resolved', 'closed', 'rejected') THEN 1 ELSE 0 END ASC,
+			CASE WHEN c.workflow_stage IN ('pending_verification', 'pending_disposition', 'pending_resolution_review') THEN 0 ELSE 1 END ASC,
+			c.slaDueAt ASC,
+			c.priorityScore DESC,
+			c.createdAt DESC`
+	}
+
+	offset := (page - 1) * pageSize
+	limitPlaceholder := addArg(pageSize)
+	offsetPlaceholder := addArg(offset)
+
+	selectSQL := `
 		SELECT c.id::text, COALESCE(c.official_number, ''), c.municipalityId::text,
 		       c.title, c.description, c.effective_title, c.effective_description,
 		       c.district, c.city, c.effective_district, c.effective_city,
@@ -938,121 +1276,47 @@ func (w *workflow) listInternalQueueHandler(rw http.ResponseWriter, r *http.Requ
 		       c.categoryLabel, a.id::text, a.label,
 		       c.suggestedCategory, c.suggestedAgency, c.suggestionSource, c.score,
 		       c.reviewReason, c.current_assignment_id::text, c.active_rfi_count,
+		       c.isPublic, c.upvoteCount, c.corroborationCount,
 		       c.priorityScore, c.slaDueAt, c.complaint_type,
 		       c.assigned_operator_subject, opProf.full_name,
 		       c.assigned_opd_staff_subject, opdProf.full_name,
-		       c.createdAt, c.updatedAt
-		FROM laksaComplaints c
-		LEFT JOIN laksaAgencies a ON a.id = c.agencyId
-		LEFT JOIN government_operator_profiles opProf ON opProf.identity_subject = c.assigned_operator_subject
-		LEFT JOIN government_operator_profiles opdProf ON opdProf.identity_subject = c.assigned_opd_staff_subject
-		WHERE 1=1`
-	args := []any{}
-	argIdx := 1
+		       GREATEST(0, COALESCE(conv.last_message_seq, 0) - COALESCE(myRec.last_read_seq, 0))::int AS unread_count,
+		       EXISTS (SELECT 1 FROM complaint_rfis r WHERE r.complaint_id = c.id AND r.status IN ('responded', 'under_review')) AS has_rfi_response,
+		       (c.workflow_stage = 'pending_disposition' AND COALESCE(latestAssign.status, '') = 'returned') AS returned_from_opd,
+		       latestAssign.return_reason,
+		       c.createdAt, c.updatedAt ` + baseFrom + whereSQL + orderSQL + fmt.Sprintf(" LIMIT %s OFFSET %s", limitPlaceholder, offsetPlaceholder)
 
-	if !scope.Roles["admin"] && scope.MunicipalityID != "" {
-		query += ` AND c.municipalityId = $` + string(rune('0'+argIdx))
-		args = append(args, scope.MunicipalityID)
-		argIdx++
-	}
-	if scope.Roles["opdStaff"] && !scope.hasAnyRole("operator", "admin") {
-		if scope.AgencyID == "" {
-			writeJSON(rw, http.StatusOK, map[string]any{"complaints": []any{}, "scope": scope})
-			return
-		}
-		query += ` AND c.agencyId = $` + string(rune('0'+argIdx))
-		args = append(args, scope.AgencyID)
-		argIdx++
-	}
-	if assignedTo == "me" {
-		if scope.Roles["opdStaff"] && !scope.hasAnyRole("operator", "admin") {
-			query += ` AND c.assigned_opd_staff_subject = $` + string(rune('0'+argIdx))
-		} else {
-			query += ` AND c.assigned_operator_subject = $` + string(rune('0'+argIdx))
-		}
-		args = append(args, scope.Subject)
-		argIdx++
-	}
-	if stageFilter != "" && stageFilter != "all" {
-		query += ` AND c.workflow_stage = $` + string(rune('0'+argIdx))
-		args = append(args, stageFilter)
-		argIdx++
-	}
-	if rfiOnly {
-		query += ` AND c.active_rfi_count > 0`
-	}
-	query += ` ORDER BY c.priorityScore DESC, c.slaDueAt ASC, c.createdAt DESC LIMIT 100`
-
-	rows, err := w.db.Query(r.Context(), query, args...)
+	rows, err := w.db.Query(r.Context(), selectSQL, args...)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	defer rows.Close()
 
+	now := time.Now().UTC()
 	complaints := []map[string]any{}
 	for rows.Next() {
-		var cid, offNo, munID, title, desc, effTitle, effDesc, dist, city, effDist, effCity, status, stage, cType string
-		var lat, lng, effLat, effLng *float64
-		var ctxVer, rfiCnt int
-		var cat, agID, agLabel, sugCat, sugAg, sugSrc, revReason, curAssignID *string
-		var assignedOpSub, assignedOpName, assignedOpdSub, assignedOpdName *string
-		var score *float64
-		var prio float64
-		var slaDue, cAt, uAt time.Time
-		if err := rows.Scan(
-			&cid, &offNo, &munID, &title, &desc, &effTitle, &effDesc, &dist, &city, &effDist, &effCity,
-			&lat, &lng, &effLat, &effLng,
-			&status, &stage, &ctxVer, &cat, &agID, &agLabel, &sugCat, &sugAg, &sugSrc, &score,
-			&revReason, &curAssignID, &rfiCnt, &prio, &slaDue, &cType,
-			&assignedOpSub, &assignedOpName, &assignedOpdSub, &assignedOpdName,
-			&cAt, &uAt,
-		); err != nil {
+		item, scanErr := scanEnrichedQueueComplaint(rows, now)
+		if scanErr != nil {
 			http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		complaints = append(complaints, map[string]any{
-			"complaintId":             cid,
-			"officialNumber":          offNo,
-			"municipalityId":          munID,
-			"title":                   title,
-			"description":             desc,
-			"effectiveTitle":          effTitle,
-			"effectiveDescription":    effDesc,
-			"district":                dist,
-			"city":                    city,
-			"effectiveDistrict":       effDist,
-			"effectiveCity":           effCity,
-			"latitude":                lat,
-			"longitude":               lng,
-			"effectiveLatitude":       effLat,
-			"effectiveLongitude":      effLng,
-			"status":                  status,
-			"workflowStage":           stage,
-			"effectiveContextVersion": ctxVer,
-			"category":                cat,
-			"agencyId":                agID,
-			"agency":                  agLabel,
-			"suggestedCategory":       sugCat,
-			"suggestedAgency":         sugAg,
-			"suggestionSource":        sugSrc,
-			"score":                   score,
-			"reviewReason":            revReason,
-			"currentAssignmentId":     curAssignID,
-			"activeRfiCount":          rfiCnt,
-			"priorityScore":           prio,
-			"slaDueAt":                slaDue,
-			"complaintType":           cType,
-			"assignedOperatorSubject": assignedOpSub,
-			"assignedOperatorName":    assignedOpName,
-			"assignedOpdStaffSubject": assignedOpdSub,
-			"assignedOpdStaffName":    assignedOpdName,
-			"createdAt":               cAt,
-			"updatedAt":               uAt,
-		})
+		complaints = append(complaints, item)
 	}
+
+	totalPages := (totalCount + pageSize - 1) / pageSize
+	if totalPages < 1 {
+		totalPages = 1
+	}
+
 	writeJSON(rw, http.StatusOK, map[string]any{
 		"complaints": complaints,
+		"pagination": map[string]any{
+			"page":       page,
+			"pageSize":   pageSize,
+			"total":      totalCount,
+			"totalPages": totalPages,
+		},
 		"actorScope": map[string]any{
 			"primaryRole":      scope.PrimaryRole,
 			"roles":            id.RealmAccess.Roles,

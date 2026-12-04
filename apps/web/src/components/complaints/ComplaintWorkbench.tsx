@@ -1248,7 +1248,12 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
             <h3 className="inline-flex items-center gap-1 text-xs font-bold text-neutral-700">
               <History className="h-3.5 w-3.5" /> Linimasa Audit ({timeline.length})
             </h3>
-            <div className="mt-2 max-h-56 space-y-1.5 overflow-y-auto">
+            <div
+              className="mt-2 max-h-56 space-y-1.5 overflow-y-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Linimasa Audit Pengaduan"
+            >
               {timeline.map((ev) => (
                 <div key={ev.id} className="rounded border border-neutral-200 p-2 text-xs">
                   <div className="flex justify-between font-semibold">

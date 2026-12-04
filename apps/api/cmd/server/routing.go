@@ -93,6 +93,14 @@ func (w *workflow) decideComplaint(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	identity := r.Context().Value(identityKey{}).(*identity)
+	if _, _, _, _, vErr := w.authorizeComplaintViewer(r.Context(), r, r.PathValue("id")); vErr != nil {
+		if errors.Is(vErr, pgx.ErrNoRows) {
+			http.NotFound(rw, r)
+		} else {
+			http.Error(rw, "forbidden", http.StatusForbidden)
+		}
+		return
+	}
 	tx, err := w.db.Begin(r.Context())
 	if err != nil {
 		http.Error(rw, "service unavailable", 503)

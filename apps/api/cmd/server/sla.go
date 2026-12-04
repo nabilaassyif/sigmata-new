@@ -816,6 +816,142 @@ func (e *slaEngine) applyAction(ctx context.Context, complaintID string, req sla
 				return nil, false, err
 			}
 		}
+	case "request_resolution_revision":
+		for i := range instances {
+			inst := &instances[i]
+			if (inst.WorkflowStage == "awaiting_citizen_followup" || inst.RuleCode == "TNG_CITIZEN_FOLLOWUP") &&
+				(inst.Status == "active" || inst.Status == "paused" || inst.Status == "breached") {
+				prev := inst.Status
+				inst.Status = "administratively_closed"
+				inst.CompletedAt = &now
+				inst.PausedAt = nil
+				inst.Version++
+				if err := e.store.updateInstance(ctx, inst); err != nil {
+					return nil, false, err
+				}
+				_, err = e.store.insertEvent(ctx, &slaEvent{
+					SLAInstanceID:  inst.ID,
+					ComplaintID:    complaintID,
+					IdempotencyKey: req.IdempotencyKey + ":close_followup:" + inst.ID,
+					EventType:      "administratively_closed",
+					Actor:          actor,
+					PreviousStatus: &prev,
+					NewStatus:      "administratively_closed",
+					PreviousDueAt:  &inst.DueAt,
+					NewDueAt:       inst.DueAt,
+					LegalBasis:     fmt.Sprintf("%s (%s)", inst.LegalBasis, inst.ArticleReference),
+					Details: map[string]any{
+						"event":         "revision_requested",
+						"ruleCode":      inst.RuleCode,
+						"reason":        req.Reason,
+						"deadlineReset": false,
+					},
+					OccurredAt: now,
+				})
+				if err != nil {
+					return nil, false, err
+				}
+			}
+		}
+
+		var reopened *slaInstance
+		for i := len(instances) - 1; i >= 0; i-- {
+			inst := &instances[i]
+			if inst.Status == "completed" &&
+				(inst.WorkflowStage == "resolution" || inst.WorkflowStage == "opd_handling" || inst.WorkflowStage == "apip_oversight_handling") {
+				reopened = inst
+				break
+			}
+		}
+		if reopened == nil {
+			reopened = e.findTargetClock(instances, req.RuleCode, "resolution", "opd_handling", "apip_oversight_handling")
+			if reopened == nil {
+				return nil, false, errNoActiveClock
+			}
+		} else {
+			prev := reopened.Status
+			reopened.CompletedAt = nil
+			reopened.PausedAt = nil
+			if now.After(reopened.DueAt) {
+				reopened.Status = "breached"
+				if reopened.BreachedAt == nil {
+					breachedAt := reopened.DueAt
+					reopened.BreachedAt = &breachedAt
+				}
+			} else {
+				reopened.Status = "active"
+				reopened.BreachedAt = nil
+			}
+			// Preserve historical OriginalDueAt and DueAt across resolution revisions.
+			reopened.Version++
+			if err := e.store.updateInstance(ctx, reopened); err != nil {
+				return nil, false, err
+			}
+			_, err = e.store.insertEvent(ctx, &slaEvent{
+				SLAInstanceID:  reopened.ID,
+				ComplaintID:    complaintID,
+				IdempotencyKey: req.IdempotencyKey + ":reopen:" + reopened.ID,
+				EventType:      "resumed",
+				Actor:          actor,
+				PreviousStatus: &prev,
+				NewStatus:      reopened.Status,
+				PreviousDueAt:  &reopened.DueAt,
+				NewDueAt:       reopened.DueAt,
+				LegalBasis:     fmt.Sprintf("%s (%s)", reopened.LegalBasis, reopened.ArticleReference),
+				Details: map[string]any{
+					"event":         "reopened_for_revision",
+					"ruleCode":      reopened.RuleCode,
+					"reason":        req.Reason,
+					"deadlineReset": false,
+				},
+				OccurredAt: now,
+			})
+			if err != nil {
+				return nil, false, err
+			}
+		}
+	case "cancel_citizen_info":
+		closedAny := false
+		for i := range instances {
+			inst := &instances[i]
+			if (inst.WorkflowStage == "awaiting_citizen_info" || inst.RuleCode == "TNG_CITIZEN_MISSING_INFO") &&
+				(inst.Status == "active" || inst.Status == "paused" || inst.Status == "breached") {
+				prev := inst.Status
+				inst.Status = "administratively_closed"
+				inst.CompletedAt = &now
+				inst.PausedAt = nil
+				inst.Version++
+				if err := e.store.updateInstance(ctx, inst); err != nil {
+					return nil, false, err
+				}
+				_, err = e.store.insertEvent(ctx, &slaEvent{
+					SLAInstanceID:  inst.ID,
+					ComplaintID:    complaintID,
+					IdempotencyKey: req.IdempotencyKey + ":" + inst.ID,
+					EventType:      "administratively_closed",
+					Actor:          actor,
+					PreviousStatus: &prev,
+					NewStatus:      "administratively_closed",
+					PreviousDueAt:  &inst.DueAt,
+					NewDueAt:       inst.DueAt,
+					LegalBasis:     fmt.Sprintf("%s (%s)", inst.LegalBasis, inst.ArticleReference),
+					Details: map[string]any{
+						"event":         "rfi_cancelled",
+						"ruleCode":      inst.RuleCode,
+						"reason":        req.Reason,
+						"deadlineReset": false,
+					},
+					OccurredAt: now,
+				})
+				if err != nil {
+					return nil, false, err
+				}
+				closedAny = true
+			}
+		}
+		if !closedAny {
+			return nil, false, errNoActiveClock
+		}
 	case "submit_citizen_followup":
 		inst := e.findTargetClock(instances, req.RuleCode, "awaiting_citizen_followup", "citizen_action")
 		if inst == nil {
@@ -1075,6 +1211,17 @@ func (e *slaEngine) applyAction(ctx context.Context, complaintID string, req sla
 	}
 
 	summary, err := e.getComplaintSLA(ctx, complaintID)
+	if err == nil && summary != nil && len(summary.ActiveClocks) > 0 {
+		if pg, ok := e.store.(*pgSLAStore); ok {
+			earliest := summary.ActiveClocks[0].DueAt
+			for _, clk := range summary.ActiveClocks[1:] {
+				if clk.DueAt.Before(earliest) {
+					earliest = clk.DueAt
+				}
+			}
+			_ = pg.syncComplaintSLADueAt(ctx, complaintID, earliest)
+		}
+	}
 	return summary, false, err
 }
 
@@ -1288,6 +1435,11 @@ func (s *pgSLAStore) setComplaintResolutionState(ctx context.Context, complaintI
 
 func (s *pgSLAStore) setComplaintStatusAndAgency(ctx context.Context, complaintID, status string, agencyID *string) error {
 	_, err := s.db.Exec(ctx, `UPDATE laksaComplaints SET status=$2, agencyId=$3, updatedAt=now() WHERE id=$1`, complaintID, status, agencyID)
+	return err
+}
+
+func (s *pgSLAStore) syncComplaintSLADueAt(ctx context.Context, complaintID string, dueAt time.Time) error {
+	_, err := s.db.Exec(ctx, `UPDATE laksaComplaints SET slaDueAt=$2 WHERE id=$1`, complaintID, dueAt)
 	return err
 }
 
@@ -1543,10 +1695,20 @@ func (w *workflow) getComplaintSLAHandler(rw http.ResponseWriter, r *http.Reques
 	isStaff := false
 	if id.AuthorizedParty == "internalWeb" {
 		for _, role := range id.RealmAccess.Roles {
-			if role == "operator" || role == "opdStaff" || role == "admin" {
+			if role == "operator" || role == "opdStaff" || role == "sectionHead" || role == "admin" {
 				isStaff = true
 				break
 			}
+		}
+	}
+	if isStaff {
+		if _, _, _, _, vErr := w.authorizeComplaintViewer(r.Context(), r, cid); vErr != nil {
+			if errors.Is(vErr, pgx.ErrNoRows) {
+				http.NotFound(rw, r)
+			} else {
+				http.Error(rw, "forbidden", http.StatusForbidden)
+			}
+			return
 		}
 	}
 	if !isStaff {
@@ -1608,6 +1770,17 @@ func (w *workflow) postSLAEventHandler(rw http.ResponseWriter, r *http.Request) 
 		return
 	}
 	req.Actor = id.Subject
+
+	if r.PathValue("app") != "citizen" {
+		if _, _, _, _, vErr := w.authorizeComplaintViewer(r.Context(), r, cid); vErr != nil {
+			if errors.Is(vErr, pgx.ErrNoRows) {
+				http.NotFound(rw, r)
+			} else {
+				http.Error(rw, "forbidden", http.StatusForbidden)
+			}
+			return
+		}
+	}
 
 	// Enforce citizen-only action restrictions when called from /api/citizen/
 	if r.PathValue("app") == "citizen" {

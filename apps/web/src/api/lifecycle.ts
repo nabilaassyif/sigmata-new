@@ -1,25 +1,53 @@
 import type {
   AssignmentRecord,
   ClassificationDecisionRecord,
+  ComplaintQueryParams,
   EffectiveContextResponse,
+  EvidenceRecord,
   InferenceJobRecord,
   InternalQueueComplaint,
+  OperationalActivityItem,
+  OperationalSLAStatus,
+  OperationalUrgencyLevel,
+  OperatorAvailabilityResponse,
+  OperatorDashboardCounters,
+  OperatorDashboardResponse,
+  OperatorForwardingKPI,
+  OperatorQuickFilter,
+  PaginatedComplaintsResponse,
+  PaginationMeta,
   PredictionRecord,
+  ReporterInfo,
   RFIFieldKey,
   RFIRecord,
   StaffActorScope,
+  WorkflowStage,
 } from '../../../../packages/api-contract/lifecycle';
 
 export type {
   AssignmentRecord,
   ClassificationDecisionRecord,
+  ComplaintQueryParams,
   EffectiveContextResponse,
+  EvidenceRecord,
   InferenceJobRecord,
   InternalQueueComplaint,
+  OperationalActivityItem,
+  OperationalSLAStatus,
+  OperationalUrgencyLevel,
+  OperatorAvailabilityResponse,
+  OperatorDashboardCounters,
+  OperatorDashboardResponse,
+  OperatorForwardingKPI,
+  OperatorQuickFilter,
+  PaginatedComplaintsResponse,
+  PaginationMeta,
   PredictionRecord,
+  ReporterInfo,
   RFIFieldKey,
   RFIRecord,
   StaffActorScope,
+  WorkflowStage,
 };
 
 export interface RoutingCatalog {
@@ -74,9 +102,12 @@ export interface SLAClockView {
   deadlineKind: string;
   responsibleActor: string;
   assignedAgency?: string | null;
+  startedAt: string;
   dueAt: string;
   originalDueAt: string;
   remainingDisplay: string;
+  durationValue: number;
+  timeUnit: string;
   status: string;
   complianceStatus: string;
   approachingWarning: boolean;
@@ -112,6 +143,8 @@ export interface AvailableOperatorItem {
   email: string;
   employeeNumber?: string | null;
   municipalityCode: string;
+  isAvailable?: boolean;
+  availabilityUpdatedAt?: string;
   activeTicketCount: number;
   resolvedTicketCount: number;
 }
@@ -243,6 +276,7 @@ export const lifecycleApi = {
       agency?: string;
       predictionId?: string | null;
       overrideReason?: string;
+      expectedUpdatedAt?: string;
     }
   ) =>
     apiJson<{ decisionId: string; officialCategory: string; workflowStage: string }>(
@@ -254,13 +288,24 @@ export const lifecycleApi = {
       }
     ),
 
-  verifyComplaint: (complaintId: string, decision: 'approve' | 'reject', reason = '') =>
+  verifyComplaint: (
+    complaintId: string,
+    decision: 'approve' | 'reject',
+    reason = '',
+    rejectionCategory = '',
+    expectedUpdatedAt?: string
+  ) =>
     apiJson<{ complaintId: string; workflowStage: string }>(
       `/api/v1/complaints/${encodeURIComponent(complaintId)}/verify`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision, reason }),
+        body: JSON.stringify({
+          decision,
+          reason,
+          ...(rejectionCategory ? { rejectionCategory } : {}),
+          ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+        }),
       }
     ),
 
@@ -271,13 +316,17 @@ export const lifecycleApi = {
     return data.assignments || [];
   },
 
-  assignOpd: (complaintId: string, agency: string, note = '') =>
+  assignOpd: (complaintId: string, agency: string, note = '', expectedUpdatedAt?: string) =>
     apiJson<{ assignmentId: string; agencyLabel: string; workflowStage: string }>(
       `/api/v1/complaints/${encodeURIComponent(complaintId)}/assignments`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agency, note }),
+        body: JSON.stringify({
+          agency,
+          note,
+          ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+        }),
       }
     ),
 
@@ -316,13 +365,22 @@ export const lifecycleApi = {
       }
     ),
 
-  verifyResolution: (complaintId: string, decision: 'approve' | 'request_revision' | 'close', note = '') =>
+  verifyResolution: (
+    complaintId: string,
+    decision: 'approve' | 'request_revision' | 'close',
+    note = '',
+    expectedUpdatedAt?: string
+  ) =>
     apiJson<{ complaintId: string; workflowStage: string }>(
       `/api/v1/complaints/${encodeURIComponent(complaintId)}/resolution/verify`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ decision, note }),
+        body: JSON.stringify({
+          decision,
+          note,
+          ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+        }),
       }
     ),
 

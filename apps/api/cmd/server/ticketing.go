@@ -16,8 +16,8 @@ type queryRowRunner interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// pickLeastLoadedOperator chooses the active operator with the fewest open complaints
-// (preferring the complaint's municipality, with fallback to any active operator) and oldest assignment timestamp.
+// pickLeastLoadedOperator chooses the active & available operator with the fewest open complaints
+// (preferring the complaint's municipality, with fallback to any active available operator) and oldest assignment timestamp.
 func pickLeastLoadedOperator(ctx context.Context, q queryRowRunner, municipalityCode, excludeSubject string) (*string, error) {
 	if q == nil {
 		return nil, nil
@@ -31,10 +31,11 @@ func pickLeastLoadedOperator(ctx context.Context, q queryRowRunner, municipality
 			AND c.workflow_stage NOT IN ('resolved', 'closed', 'rejected')
 		WHERE op.staff_role = 'operator'
 		  AND op.account_status = 'active'
+		  AND op.is_available = true
 		  AND ($1 = '' OR op.identity_subject <> $1)
+		  AND ($2 = '' OR op.municipality_code = $2)
 		GROUP BY op.identity_subject, op.municipality_code
 		ORDER BY
-			CASE WHEN $2 <> '' AND op.municipality_code = $2 THEN 0 ELSE 1 END ASC,
 			COUNT(c.id) ASC,
 			MAX(c.operator_assigned_at) ASC NULLS FIRST,
 			op.identity_subject ASC
@@ -83,6 +84,17 @@ func pickLeastLoadedOPDStaff(ctx context.Context, q queryRowRunner, agencyID str
 }
 
 func (w *workflow) listAvailableOperatorsHandler(rw http.ResponseWriter, r *http.Request) {
+	id, ok := r.Context().Value(identityKey{}).(*identity)
+	if !ok {
+		http.Error(rw, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	scope, err := w.loadStaffScope(r.Context(), id)
+	if err != nil || !scope.hasAnyRole("operator", "sectionHead") {
+		http.Error(rw, "forbidden", http.StatusForbidden)
+		return
+	}
+
 	rows, err := w.db.Query(r.Context(), `
 		SELECT
 			op.identity_subject,
@@ -90,14 +102,17 @@ func (w *workflow) listAvailableOperatorsHandler(rw http.ResponseWriter, r *http
 			op.email,
 			op.employee_number,
 			op.municipality_code,
+			op.is_available,
+			op.availability_updated_at,
 			COUNT(c.id) FILTER (WHERE c.workflow_stage NOT IN ('resolved', 'closed', 'rejected'))::int AS active_tickets,
 			COUNT(c.id) FILTER (WHERE c.workflow_stage IN ('resolved', 'closed'))::int AS resolved_tickets
 		FROM government_operator_profiles op
 		LEFT JOIN laksaComplaints c ON c.assigned_operator_subject = op.identity_subject
 		WHERE op.staff_role = 'operator'
 		  AND op.account_status = 'active'
-		GROUP BY op.identity_subject, op.full_name, op.email, op.employee_number, op.municipality_code
-		ORDER BY active_tickets ASC, op.full_name ASC`)
+		  AND ($1 = '' OR op.municipality_code = $1)
+		GROUP BY op.identity_subject, op.full_name, op.email, op.employee_number, op.municipality_code, op.is_available, op.availability_updated_at
+		ORDER BY op.is_available DESC, active_tickets ASC, op.full_name ASC`, scope.MunicipalityCode)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
@@ -108,19 +123,23 @@ func (w *workflow) listAvailableOperatorsHandler(rw http.ResponseWriter, r *http
 	for rows.Next() {
 		var sub, fullName, email, munCode string
 		var empNum *string
+		var isAvail bool
+		var availUpdatedAt any
 		var activeCnt, resolvedCnt int
-		if rows.Scan(&sub, &fullName, &email, &empNum, &munCode, &activeCnt, &resolvedCnt) != nil {
+		if rows.Scan(&sub, &fullName, &email, &empNum, &munCode, &isAvail, &availUpdatedAt, &activeCnt, &resolvedCnt) != nil {
 			http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		operators = append(operators, map[string]any{
-			"subject":             sub,
-			"fullName":            fullName,
-			"email":               email,
-			"employeeNumber":      empNum,
-			"municipalityCode":    munCode,
-			"activeTicketCount":   activeCnt,
-			"resolvedTicketCount": resolvedCnt,
+			"subject":               sub,
+			"fullName":              fullName,
+			"email":                 email,
+			"employeeNumber":        empNum,
+			"municipalityCode":      munCode,
+			"isAvailable":           isAvail,
+			"availabilityUpdatedAt": availUpdatedAt,
+			"activeTicketCount":     activeCnt,
+			"resolvedTicketCount":   resolvedCnt,
 		})
 	}
 	writeJSON(rw, http.StatusOK, map[string]any{"operators": operators})
@@ -137,7 +156,7 @@ func (w *workflow) reassignOperatorHandler(rw http.ResponseWriter, r *http.Reque
 		http.NotFound(rw, r)
 		return
 	}
-	if err != nil || !viewer.IsStaff || !viewer.StaffScope.hasAnyRole("operator", "admin") {
+	if err != nil || !viewer.IsStaff || !viewer.StaffScope.hasAnyRole("operator", "sectionHead") {
 		http.Error(rw, "forbidden", http.StatusForbidden)
 		return
 	}
@@ -182,44 +201,58 @@ func (w *workflow) reassignOperatorHandler(rw http.ResponseWriter, r *http.Reque
 	}
 
 	targetSub := in.OperatorSubject
+	if !viewer.StaffScope.Roles["sectionHead"] {
+		// Reconciled with Kasi permission model: regular Operators can only hand off their own active ticket
+		// or claim an unassigned ticket for themselves — cross-operator supervisory reassignment belongs to Kasi.
+		isOwnHandoff := prevOperator != nil && *prevOperator == viewer.Identity.Subject
+		isSelfClaim := prevOperator == nil && targetSub == viewer.Identity.Subject
+		if !isOwnHandoff && !isSelfClaim {
+			http.Error(rw, "hanya Kepala Seksi (Kasi) yang berwenang mengalihkan tiket milik operator lain", http.StatusForbidden)
+			return
+		}
+	}
+
+	munCode := municipalityUUIDToCode(munID)
 	if targetSub == "auto" {
 		exclude := ""
 		if prevOperator != nil {
 			exclude = *prevOperator
 		}
-		picked, err := pickLeastLoadedOperator(r.Context(), tx, municipalityUUIDToCode(munID), exclude)
+		picked, err := pickLeastLoadedOperator(r.Context(), tx, munCode, exclude)
 		if err != nil {
 			http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		if picked == nil && exclude != "" {
-			// Fall back to any active operator including previous if only one exists
-			picked, err = pickLeastLoadedOperator(r.Context(), tx, municipalityUUIDToCode(munID), "")
+			picked, err = pickLeastLoadedOperator(r.Context(), tx, munCode, "")
 			if err != nil {
 				http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 				return
 			}
 		}
 		if picked == nil {
-			http.Error(rw, "no active operators available for auto-balancing", http.StatusConflict)
+			http.Error(rw, "no active available operators in municipality for auto-balancing", http.StatusUnprocessableEntity)
 			return
 		}
 		targetSub = *picked
 	}
 
-	var targetName string
+	var targetName, targetRole, targetStatus, targetMunCode string
+	var targetAvail bool
 	err = tx.QueryRow(r.Context(), `
-		SELECT full_name
+		SELECT full_name, staff_role, account_status, municipality_code, is_available
 		FROM government_operator_profiles
-		WHERE identity_subject = $1
-		  AND staff_role = 'operator'
-		  AND account_status = 'active'`, targetSub).Scan(&targetName)
+		WHERE identity_subject = $1`, targetSub).Scan(&targetName, &targetRole, &targetStatus, &targetMunCode, &targetAvail)
 	if errors.Is(err, pgx.ErrNoRows) {
-		http.Error(rw, "target operator not found or inactive", http.StatusBadRequest)
+		http.Error(rw, "target operator not found", http.StatusUnprocessableEntity)
 		return
 	}
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if targetRole != "operator" || targetStatus != "active" || !targetAvail || (munCode != "" && targetMunCode != munCode) {
+		http.Error(rw, "target operator is ineligible, unavailable, or belongs to another municipality", http.StatusUnprocessableEntity)
 		return
 	}
 
@@ -239,6 +272,26 @@ func (w *workflow) reassignOperatorHandler(rw http.ResponseWriter, r *http.Reque
 		map[string]any{"assignedOperatorSubject": targetSub, "assignedOperatorName": targetName},
 		map[string]any{"mode": map[bool]string{true: "auto", false: "manual"}[in.OperatorSubject == "auto"], "reason": in.Reason},
 	)
+	if viewer.StaffScope.Roles["sectionHead"] {
+		iType := "operator_reassignment"
+		if prevOperator == nil {
+			iType = "unassigned_assignment"
+		}
+		prevJSON, _ := json.Marshal(map[string]any{"assignedOperatorSubject": prevOperator})
+		newJSON, _ := json.Marshal(map[string]any{"assignedOperatorSubject": targetSub, "assignedOperatorName": targetName})
+		reasonText := strings.TrimSpace(in.Reason)
+		if reasonText == "" {
+			reasonText = "Penugasan ulang oleh Section Head melalui menu penugasan cepat"
+		}
+		_, _ = tx.Exec(r.Context(), `
+			INSERT INTO supervisory_interventions (
+				complaint_id, municipality_id, actor_subject, actor_name, actor_role,
+				intervention_type, reason, previous_state, new_state, outcome
+			) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb, 'succeeded')`,
+			complaintID, munID, viewer.Identity.Subject, viewer.Identity.Name, viewer.StaffScope.PrimaryRole,
+			iType, reasonText, string(prevJSON), string(newJSON),
+		)
+	}
 
 	if err = tx.Commit(r.Context()); err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)

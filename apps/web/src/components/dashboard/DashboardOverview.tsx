@@ -474,7 +474,7 @@ export function DashboardOverview({
             </div>
 
             {/* Right Bottom Card: Role-scoped KPI/SLA target (Admin sees all OPDs; Operator/OPD see own target only) */}
-            {actorScope.primaryRole === 'admin' ? (
+            {actorScope.primaryRole === 'admin' || actorScope.primaryRole === 'sectionHead' ? (
               <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-neutral-900">Performa OPD</h3>

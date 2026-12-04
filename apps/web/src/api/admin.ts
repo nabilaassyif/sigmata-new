@@ -1,4 +1,4 @@
-export type StaffRole = 'operator' | 'opdStaff' | 'admin';
+export type StaffRole = 'operator' | 'opdStaff' | 'sectionHead' | 'admin';
 
 export interface SlaSloTarget {
   slaComplianceTargetPct: number;

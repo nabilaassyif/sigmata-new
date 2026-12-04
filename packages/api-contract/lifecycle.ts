@@ -113,6 +113,17 @@ export interface AmendmentRecord {
   contextVersion?: number | null;
 }
 
+export interface ReporterInfo {
+  displayName: string;
+  email?: string | null;
+  phoneNumber?: string | null;
+  municipalityCode?: string | null;
+  districtCode?: string | null;
+  accountStatus?: string | null;
+  isConfidential: boolean;
+  redacted: boolean;
+}
+
 export interface EffectiveContextResponse {
   complaintId: string;
   officialNumber: string;
@@ -125,6 +136,23 @@ export interface EffectiveContextResponse {
   effectiveCity: string;
   effectiveLatitude?: number | null;
   effectiveLongitude?: number | null;
+  category?: string | null;
+  agencyId?: string | null;
+  agency?: string | null;
+  upvoteCount?: number;
+  corroborationCount?: number;
+  priorityScore?: number;
+  assignedOperatorSubject?: string | null;
+  assignedOperatorName?: string | null;
+  assignedOpdStaffSubject?: string | null;
+  assignedOpdStaffName?: string | null;
+  rejectedReason?: string | null;
+  verifiedAt?: string | null;
+  forwardedAt?: string | null;
+  resolvedAt?: string | null;
+  closedAt?: string | null;
+  updatedAt?: string;
+  reporter?: ReporterInfo | null;
   acceptedAmendments: AmendmentRecord[];
   rejectedAmendments?: AmendmentRecord[];
   pendingProposals?: Array<{
@@ -296,6 +324,28 @@ export interface AssignmentRecord {
   updatedAt: string;
 }
 
+export type OperationalSLAStatus =
+  | 'within_limit'
+  | 'approaching'
+  | 'critical'
+  | 'overdue'
+  | 'not_applicable';
+
+export type OperationalUrgencyLevel = 'critical' | 'high' | 'medium' | 'normal';
+
+export type OperatorQuickFilter =
+  | 'all'
+  | 'perlu_verifikasi'
+  | 'perlu_disposisi'
+  | 'sla_kritis'
+  | 'sla_mendekati'
+  | 'sla_terlampaui'
+  | 'chat_belum_dibalas'
+  | 'respons_rfi'
+  | 'dikembalikan_opd'
+  | 'review_penyelesaian'
+  | 'laporan_viral';
+
 export interface InternalQueueComplaint {
   complaintId: string;
   officialNumber: string;
@@ -325,6 +375,9 @@ export interface InternalQueueComplaint {
   reviewReason?: string | null;
   currentAssignmentId?: string | null;
   activeRfiCount: number;
+  isPublic?: boolean;
+  upvoteCount?: number;
+  corroborationCount?: number;
   priorityScore: number;
   slaDueAt: string;
   complaintType: string;
@@ -332,12 +385,120 @@ export interface InternalQueueComplaint {
   assignedOperatorName?: string | null;
   assignedOpdStaffSubject?: string | null;
   assignedOpdStaffName?: string | null;
+  unreadCount?: number;
+  hasRfiResponse?: boolean;
+  returnedFromOpd?: boolean;
+  lastReturnReason?: string | null;
+  slaStatus?: OperationalSLAStatus;
+  urgencyLevel?: OperationalUrgencyLevel;
+  requiredAction?: string;
+  isViral?: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface PaginationMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedComplaintsResponse {
+  complaints: InternalQueueComplaint[];
+  pagination?: PaginationMeta;
+  actorScope: StaffActorScope;
+}
+
+export interface ComplaintQueryParams {
+  quickFilter?: OperatorQuickFilter;
+  stage?: string;
+  activeRfi?: boolean;
+  assignedTo?: 'all' | 'me';
+  q?: string;
+  category?: string;
+  municipality?: string;
+  district?: string;
+  agency?: string;
+  aiStatus?: 'all' | 'pending' | 'processing' | 'completed' | 'failed' | 'stale' | 'unavailable';
+  dateFrom?: string;
+  dateTo?: string;
+  slaStatus?: OperationalSLAStatus | 'all';
+  urgency?: 'all' | 'critical' | 'high' | 'normal';
+  visibility?: 'all' | 'public' | 'confidential';
+  unreadOnly?: boolean;
+  pendingAction?: string;
+  bbox?: string;
+  sortBy?: 'default' | 'sla_due_at' | 'created_at' | 'updated_at' | 'priority_score';
+  sortDir?: 'asc' | 'desc';
+  page?: number;
+  pageSize?: number;
+}
+
+export interface OperatorDashboardCounters {
+  perluVerifikasi: number;
+  perluDisposisi: number;
+  slaKritis: number;
+  slaMendekati: number;
+  slaTerlampaui: number;
+  chatBelumDibalas: number;
+  responsRfi: number;
+  dikembalikanOpd: number;
+  reviewPenyelesaian: number;
+  laporanViral: number;
+}
+
+export interface OperatorForwardingKPI {
+  averageForwardingSeconds: number | null;
+  medianForwardingSeconds?: number | null;
+  sampleCount: number;
+  measurementBasis: string;
+}
+
+export interface OperatorPersonalPerformance {
+  complaintsProcessedToday: number;
+  completedVerifications: number;
+  completedDispositions: number;
+  averageVerificationSeconds: number | null;
+  medianVerificationSeconds: number | null;
+  verificationSampleCount: number;
+  averageDispositionSeconds: number | null;
+  medianDispositionSeconds: number | null;
+  dispositionSampleCount: number;
+  operatorSlaCompliancePct: number | null;
+  operatorSlaSampleCount: number;
+  activeWorkload: number;
+}
+
+export interface OperationalActivityItem {
+  id: string;
+  complaintId: string;
+  officialNumber: string;
+  complaintTitle: string;
+  eventType: string;
+  summary: string;
+  targetTab: 'detail' | 'evidence' | 'classification' | 'chat_rfi' | 'activity' | string;
+  createdAt: string;
+}
+
+export interface OperatorDashboardResponse {
+  counters: OperatorDashboardCounters;
+  forwardingKpi: OperatorForwardingKPI;
+  personalPerformance?: OperatorPersonalPerformance;
+  priorityQueue: InternalQueueComplaint[];
+  recentActivity: OperationalActivityItem[];
+  isAvailable: boolean;
+  actorScope: StaffActorScope;
+}
+
+export interface OperatorAvailabilityResponse {
+  isAvailable: boolean;
+  availabilityUpdatedAt: string;
+  activeTicketCount: number;
+}
+
 export interface StaffActorScope {
-  primaryRole: 'admin' | 'operator' | 'opdStaff' | string;
+  primaryRole: 'admin' | 'sectionHead' | 'operator' | 'opdStaff' | string;
   roles: string[];
   agencyId: string;
   agencyLabel: string;

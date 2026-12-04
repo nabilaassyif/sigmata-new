@@ -1,0 +1,215 @@
+interface BarItem {
+  label: string;
+  value: number;
+  secondaryValue?: number;
+  hint?: string;
+}
+
+export function KasiHorizontalBarChart({
+  items,
+  emptyLabel = 'Belum ada data pada periode terpilih.',
+  barColorClass = 'bg-[#007a7a]',
+  secondaryColorClass = 'bg-rose-500',
+  secondaryLabel,
+  onSelectLabel,
+}: {
+  items: BarItem[];
+  emptyLabel?: string;
+  barColorClass?: string;
+  secondaryColorClass?: string;
+  secondaryLabel?: string;
+  onSelectLabel?: (label: string) => void;
+}) {
+  if (!items || items.length === 0) {
+    return <div className="py-6 text-center text-xs text-neutral-500">{emptyLabel}</div>;
+  }
+  const maxVal = Math.max(1, ...items.map((it) => it.value));
+
+  return (
+    <div className="space-y-2.5">
+      {items.map((item) => {
+        const pct = Math.max(4, Math.round((item.value / maxVal) * 100));
+        const secPct =
+          item.secondaryValue && item.value > 0
+            ? Math.min(100, Math.round((item.secondaryValue / maxVal) * 100))
+            : 0;
+        return (
+          <div key={item.label} className="space-y-1">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              {onSelectLabel ? (
+                <button
+                  type="button"
+                  onClick={() => onSelectLabel(item.label)}
+                  className="truncate font-medium text-neutral-800 hover:text-[#007a7a] hover:underline"
+                >
+                  {item.label}
+                </button>
+              ) : (
+                <span className="truncate font-medium text-neutral-800">{item.label}</span>
+              )}
+              <span className="shrink-0 font-semibold text-neutral-900">
+                {item.value.toLocaleString('id-ID')}
+                {item.secondaryValue !== undefined && secondaryLabel
+                  ? ` (${item.secondaryValue} ${secondaryLabel})`
+                  : ''}
+              </span>
+            </div>
+            <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-neutral-100">
+              <div className={`h-full rounded-full ${barColorClass}`} style={{ width: `${pct}%` }} />
+              {secPct > 0 && (
+                <div
+                  className={`absolute top-0 left-0 h-full rounded-full ${secondaryColorClass}`}
+                  style={{ width: `${secPct}%` }}
+                />
+              )}
+            </div>
+            {item.hint && <div className="text-[11px] text-neutral-500">{item.hint}</div>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+interface SeriesPoint {
+  bucketStart: string;
+  inflow: number;
+  resolved: number;
+  rejected: number;
+}
+
+export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
+  if (!series || series.length === 0) {
+    return (
+      <div className="py-10 text-center text-xs text-neutral-500">
+        Belum ada titik deret waktu pada periode filter terpilih.
+      </div>
+    );
+  }
+
+  const width = 680;
+  const height = 220;
+  const padL = 36;
+  const padR = 16;
+  const padT = 18;
+  const padB = 34;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const maxY = Math.max(
+    1,
+    ...series.map((s) => Math.max(s.inflow, s.resolved + s.rejected))
+  );
+
+  const stepX = series.length > 1 ? plotW / (series.length - 1) : plotW / 2;
+  const toPoint = (idx: number, val: number) => {
+    const x = series.length === 1 ? padL + plotW / 2 : padL + idx * stepX;
+    const y = padT + plotH - (val / maxY) * plotH;
+    return { x, y };
+  };
+
+  const inflowPath = series
+    .map((s, idx) => {
+      const { x, y } = toPoint(idx, s.inflow);
+      return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  const resolvedPath = series
+    .map((s, idx) => {
+      const { x, y } = toPoint(idx, s.resolved);
+      return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  const rejectedPath = series
+    .map((s, idx) => {
+      const { x, y } = toPoint(idx, s.rejected);
+      return `${idx === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  const labelStep = Math.max(1, Math.ceil(series.length / 7));
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-600">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#007a7a]" /> Pengaduan Masuk
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Diselesaikan
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-rose-600" /> Ditolak
+        </span>
+      </div>
+
+      <div className="w-full overflow-x-auto">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label="Grafik tren pengaduan masuk dan diselesaikan"
+          className="h-56 w-full min-w-[480px]"
+        >
+          {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+            const y = padT + plotH * (1 - frac);
+            const val = Math.round(maxY * frac);
+            return (
+              <g key={frac}>
+                <line
+                  x1={padL}
+                  y1={y}
+                  x2={width - padR}
+                  y2={y}
+                  stroke="#e5e7eb"
+                  strokeDasharray="3 3"
+                />
+                <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="10" fill="#6b7280">
+                  {val}
+                </text>
+              </g>
+            );
+          })}
+
+          {series.length > 1 && (
+            <>
+              <path d={inflowPath} fill="none" stroke="#007a7a" strokeWidth="2.5" />
+              <path d={resolvedPath} fill="none" stroke="#059669" strokeWidth="2.2" />
+              <path d={rejectedPath} fill="none" stroke="#e11d48" strokeWidth="1.8" strokeDasharray="4 2" />
+            </>
+          )}
+
+          {series.map((s, idx) => {
+            const ptIn = toPoint(idx, s.inflow);
+            const ptRes = toPoint(idx, s.resolved);
+            const ptRej = toPoint(idx, s.rejected);
+            return (
+              <g key={s.bucketStart}>
+                <circle cx={ptIn.x} cy={ptIn.y} r="3.5" fill="#007a7a">
+                  <title>{`${s.bucketStart}: Masuk ${s.inflow}, Selesai ${s.resolved}, Ditolak ${s.rejected}`}</title>
+                </circle>
+                <circle cx={ptRes.x} cy={ptRes.y} r="3" fill="#059669">
+                  <title>{`${s.bucketStart}: Selesai ${s.resolved}`}</title>
+                </circle>
+                <circle cx={ptRej.x} cy={ptRej.y} r="2.5" fill="#e11d48">
+                  <title>{`${s.bucketStart}: Ditolak ${s.rejected}`}</title>
+                </circle>
+                {idx % labelStep === 0 && (
+                  <text
+                    x={ptIn.x}
+                    y={height - 10}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fill="#6b7280"
+                  >
+                    {s.bucketStart.slice(5)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
+}

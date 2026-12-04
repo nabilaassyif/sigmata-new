@@ -8,6 +8,7 @@ interface Props {
 
 const ROLE_LABELS: Record<StaffRole, string> = {
   operator: 'Operator',
+  sectionHead: 'Kepala Seksi (Kasi)',
   opdStaff: 'Staf OPD',
   admin: 'Admin',
 };
@@ -181,7 +182,7 @@ export function AdminStaffPanel({ currentUserId }: Props) {
         <div>
           <h2 className="text-base font-bold text-neutral-900">Manajemen Akun Petugas</h2>
           <p className="text-xs text-neutral-500">
-            Tambah atau kelola akun <strong>Operator</strong> dan <strong>Staf OPD</strong>. Akun <strong>Admin</strong> hanya dapat ditambahkan atau diubah melalui konsol identitas sistem.
+            Tambah atau kelola akun <strong>Operator</strong>, <strong>Kepala Seksi (Kasi)</strong>, dan <strong>Staf OPD</strong>. Akun <strong>Admin</strong> hanya dapat ditambahkan atau diubah melalui konsol identitas sistem.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -264,11 +265,12 @@ export function AdminStaffPanel({ currentUserId }: Props) {
                 onChange={(e) => {
                   const next = e.target.value as StaffRole;
                   setRole(next);
-                  if (next === 'operator') setAgencyId('');
+                  if (next === 'operator' || next === 'sectionHead') setAgencyId('');
                 }}
                 className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs"
               >
                 <option value="operator">Operator (Verifikasi, RFI, Reklasifikasi)</option>
+                <option value="sectionHead">Kepala Seksi / Kasi (Manajemen Taktis &amp; KPI)</option>
                 <option value="opdStaff">Staf OPD (Tindak Lanjut &amp; Resolusi OPD)</option>
               </select>
             </label>
@@ -339,6 +341,7 @@ export function AdminStaffPanel({ currentUserId }: Props) {
           >
             <option value="all">Semua Peran ({staff.length})</option>
             <option value="admin">Admin</option>
+            <option value="sectionHead">Kepala Seksi (Kasi)</option>
             <option value="operator">Operator</option>
             <option value="opdStaff">Staf OPD</option>
           </select>
@@ -395,6 +398,7 @@ export function AdminStaffPanel({ currentUserId }: Props) {
                             className="rounded-lg border border-neutral-200 bg-white px-2 py-1 text-xs font-semibold text-neutral-800 disabled:opacity-60"
                           >
                             <option value="operator">Operator</option>
+                            <option value="sectionHead">Kepala Seksi (Kasi)</option>
                             <option value="opdStaff">Staf OPD</option>
                           </select>
                         )}
@@ -402,6 +406,8 @@ export function AdminStaffPanel({ currentUserId }: Props) {
                       <td className="px-3 py-2.5 text-neutral-700">
                         {isAdminRow ? (
                           <span className="text-neutral-500">Lintas Sistem</span>
+                        ) : u.primaryRole === 'sectionHead' ? (
+                          <span className="text-neutral-500">Manajemen Wilayah</span>
                         ) : (
                           u.agencyLabel || <span className="text-neutral-400">Operator Pusat</span>
                         )}

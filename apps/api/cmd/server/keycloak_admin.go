@@ -88,7 +88,7 @@ func newKeycloakAdminClientFromEnv() *keycloakAdminClient {
 }
 
 func isValidStaffRole(role string) bool {
-	return role == "operator" || role == "opdStaff" || role == "admin"
+	return role == "operator" || role == "opdStaff" || role == "sectionHead" || role == "admin"
 }
 
 func (k *keycloakAdminClient) getToken(ctx context.Context, forceRefresh bool) (string, error) {
@@ -414,6 +414,25 @@ func (k *keycloakAdminClient) updateStaffUser(ctx context.Context, userID string
 		}
 	}
 	return user, nil
+}
+
+func (k *keycloakAdminClient) resetUserPassword(ctx context.Context, userID, password string, temporary bool) error {
+	if len(password) < 8 {
+		return errors.New("password must be at least 8 characters")
+	}
+	pwPayload := map[string]any{
+		"type":      "password",
+		"value":     password,
+		"temporary": temporary,
+	}
+	pwStatus, _, _, err := k.doRequest(ctx, http.MethodPut, fmt.Sprintf("/admin/realms/%s/users/%s/reset-password", k.realm, url.PathEscape(userID)), pwPayload)
+	if pwStatus == http.StatusNotFound {
+		return errKCNotFound
+	}
+	if err != nil || (pwStatus != http.StatusNoContent && pwStatus != http.StatusOK) {
+		return fmt.Errorf("reset password failed (%d)", pwStatus)
+	}
+	return nil
 }
 
 func (k *keycloakAdminClient) deleteStaffUser(ctx context.Context, userID string) error {

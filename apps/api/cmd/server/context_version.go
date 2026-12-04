@@ -106,18 +106,63 @@ func (w *workflow) getEffectiveComplaintHandler(rw http.ResponseWriter, r *http.
 	eff.ComplaintID = complaintID
 	eff.Original = *orig
 	err = w.db.QueryRow(r.Context(), `
-		SELECT COALESCE(official_number, ''), workflow_stage, effective_context_version,
-		       effective_title, effective_description, effective_district, effective_city,
-		       effective_latitude, effective_longitude
-		FROM laksaComplaints
-		WHERE id = $1`, complaintID).Scan(
+		SELECT COALESCE(c.official_number, ''), c.workflow_stage, c.effective_context_version,
+		       c.effective_title, c.effective_description, c.effective_district, c.effective_city,
+		       c.effective_latitude, c.effective_longitude,
+		       c.categoryLabel, c.agencyId::text, a.label,
+		       c.upvoteCount, c.corroborationCount, c.priorityScore,
+		       c.assigned_operator_subject, opProf.full_name,
+		       c.assigned_opd_staff_subject, opdProf.full_name,
+		       c.rejected_reason, c.verified_at, c.forwardedAt, c.resolved_at, c.closed_at, c.updatedAt
+		FROM laksaComplaints c
+		LEFT JOIN laksaAgencies a ON a.id = c.agencyId
+		LEFT JOIN government_operator_profiles opProf ON opProf.identity_subject = c.assigned_operator_subject
+		LEFT JOIN government_operator_profiles opdProf ON opdProf.identity_subject = c.assigned_opd_staff_subject
+		WHERE c.id = $1`, complaintID).Scan(
 		&eff.OfficialNumber, &eff.WorkflowStage, &eff.ContextVersion,
 		&eff.EffectiveTitle, &eff.EffectiveDescription, &eff.EffectiveDistrict, &eff.EffectiveCity,
 		&eff.EffectiveLatitude, &eff.EffectiveLongitude,
+		&eff.Category, &eff.AgencyID, &eff.Agency,
+		&eff.UpvoteCount, &eff.CorroborationCount, &eff.PriorityScore,
+		&eff.AssignedOperatorSubject, &eff.AssignedOperatorName,
+		&eff.AssignedOpdStaffSubject, &eff.AssignedOpdStaffName,
+		&eff.RejectedReason, &eff.VerifiedAt, &eff.ForwardedAt, &eff.ResolvedAt, &eff.ClosedAt, &eff.UpdatedAt,
 	)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
+	}
+
+	// Authorized reporter information (strictly hidden from general public feed viewers; confidential privacy respected)
+	if viewer.IsStaff || viewer.Identity.Subject == ownerSubject {
+		rep := &reporterInfoDTO{
+			DisplayName:    "Pelapor Terdaftar",
+			IsConfidential: !orig.IsPublic,
+			Redacted:       false,
+		}
+		var cpName, cpEmail, cpMun, cpStatus string
+		var cpPhone, cpDist *string
+		cpErr := w.db.QueryRow(r.Context(), `
+			SELECT full_name, email, phone_number, municipality_code, district_code, account_status
+			FROM citizen_profiles
+			WHERE identity_subject = $1`, ownerSubject).Scan(
+			&cpName, &cpEmail, &cpPhone, &cpMun, &cpDist, &cpStatus,
+		)
+		if cpErr == nil {
+			rep.DisplayName = cpName
+			rep.Email = &cpEmail
+			rep.PhoneNumber = cpPhone
+			rep.MunicipalityCode = &cpMun
+			rep.DistrictCode = cpDist
+			rep.AccountStatus = &cpStatus
+		}
+		eff.Reporter = rep
+	} else {
+		eff.Reporter = &reporterInfoDTO{
+			DisplayName:    "Warga Pelapor",
+			IsConfidential: !orig.IsPublic,
+			Redacted:       true,
+		}
 	}
 
 	// Accepted & rejected amendments

@@ -3,10 +3,12 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/mail"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -26,62 +28,222 @@ func (w *workflow) adminListStaffHandler(rw http.ResponseWriter, r *http.Request
 	}
 
 	type profInfo struct {
-		AgencyID         string  `json:"agencyId"`
-		AgencyLabel      string  `json:"agencyLabel"`
-		EmployeeNumber   *string `json:"employeeNumber"`
-		MunicipalityCode string  `json:"municipalityCode"`
-		AccountStatus    string  `json:"accountStatus"`
+		AgencyID           string  `json:"agencyId"`
+		AgencyLabel        string  `json:"agencyLabel"`
+		DepartmentID       string  `json:"departmentId"`
+		DepartmentName     string  `json:"departmentName"`
+		EmployeeNumber     *string `json:"employeeNumber"`
+		MunicipalityCode   string  `json:"municipalityCode"`
+		MunicipalityName   string  `json:"municipalityName"`
+		Position           *string `json:"position"`
+		OfficialPhone      *string `json:"officialPhoneNumber"`
+		AccountStatus      string  `json:"accountStatus"`
+		ProvisioningStatus string  `json:"provisioningStatus"`
+		ProvisioningError  *string `json:"provisioningError"`
 	}
 	profilesBySub := map[string]profInfo{}
-	rows, err := w.db.Query(r.Context(), `
-		SELECT op.identity_subject, COALESCE(op.agency_id::text, ''), COALESCE(a.label, ''), op.employee_number, op.municipality_code, op.account_status
-		FROM government_operator_profiles op
-		LEFT JOIN laksaAgencies a ON a.id = op.agency_id`)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var sub string
-			var info profInfo
-			if rows.Scan(&sub, &info.AgencyID, &info.AgencyLabel, &info.EmployeeNumber, &info.MunicipalityCode, &info.AccountStatus) == nil {
-				profilesBySub[sub] = info
+	if w.db != nil {
+		rows, err := w.db.Query(r.Context(), `
+			SELECT op.identity_subject, COALESCE(op.agency_id::text, ''), COALESCE(a.label, ''),
+			       COALESCE(op.department_id::text, ''), COALESCE(gd.name, ''),
+			       op.employee_number, op.municipality_code, COALESCE(m.name, op.municipality_code),
+			       op.position, op.official_phone_number, op.account_status,
+			       op.provisioning_status, op.provisioning_error
+			FROM government_operator_profiles op
+			LEFT JOIN laksaAgencies a ON a.id = op.agency_id
+			LEFT JOIN government_departments gd ON gd.id = op.department_id
+			LEFT JOIN municipalities m ON m.code = op.municipality_code`)
+		if err == nil {
+			defer rows.Close()
+			for rows.Next() {
+				var sub string
+				var info profInfo
+				if rows.Scan(&sub, &info.AgencyID, &info.AgencyLabel, &info.DepartmentID, &info.DepartmentName,
+					&info.EmployeeNumber, &info.MunicipalityCode, &info.MunicipalityName,
+					&info.Position, &info.OfficialPhone, &info.AccountStatus,
+					&info.ProvisioningStatus, &info.ProvisioningError) == nil {
+					profilesBySub[sub] = info
+				}
 			}
 		}
 	}
 
-	out := make([]map[string]any, 0, len(users))
+	summary := map[string]int{
+		"all":               0,
+		"operator":          0,
+		"sectionHead":       0,
+		"opdStaff":          0,
+		"admin":             0,
+		"active":            0,
+		"inactive":          0,
+		"incompleteProfile": 0,
+	}
+
+	allItems := make([]map[string]any, 0, len(users))
 	for _, u := range users {
 		primaryRole := "opdStaff"
-		for _, cand := range []string{"admin", "operator", "opdStaff"} {
+		for _, cand := range []string{"admin", "sectionHead", "operator", "opdStaff"} {
 			if hasAnyRole(u.Roles, cand) {
 				primaryRole = cand
 				break
 			}
 		}
-		item := map[string]any{
-			"id":          u.ID,
-			"username":    u.Username,
-			"email":       u.Email,
-			"firstName":   u.FirstName,
-			"lastName":    u.LastName,
-			"fullName":    strings.TrimSpace(u.FirstName + " " + u.LastName),
-			"enabled":     u.Enabled,
-			"roles":       u.Roles,
-			"primaryRole": primaryRole,
-			"createdAtMs": u.CreatedAtMs,
+		p, hasProf := profilesBySub[u.ID]
+		missing := []string{}
+		if !hasProf {
+			missing = append(missing, "Profil aplikasi belum lengkap")
+		} else {
+			if strings.TrimSpace(p.MunicipalityCode) == "" {
+				missing = append(missing, "Pemerintah daerah belum ditetapkan")
+			}
+			if primaryRole != "admin" && (p.EmployeeNumber == nil || strings.TrimSpace(*p.EmployeeNumber) == "") {
+				missing = append(missing, "NIP / nomor pegawai belum diisi")
+			}
+			if primaryRole == "opdStaff" && strings.TrimSpace(p.AgencyID) == "" {
+				missing = append(missing, "OPD unit asal wajib diisi")
+			}
 		}
-		if p, ok := profilesBySub[u.ID]; ok {
+		profileComplete := len(missing) == 0
+		effActive := u.Enabled && (!hasProf || p.AccountStatus == "active")
+
+		summary["all"]++
+		summary[primaryRole]++
+		if effActive {
+			summary["active"]++
+		} else {
+			summary["inactive"]++
+		}
+		if !profileComplete {
+			summary["incompleteProfile"]++
+		}
+
+		item := map[string]any{
+			"id":                 u.ID,
+			"username":           u.Username,
+			"email":              u.Email,
+			"firstName":          u.FirstName,
+			"lastName":           u.LastName,
+			"fullName":           strings.TrimSpace(u.FirstName + " " + u.LastName),
+			"enabled":            u.Enabled,
+			"effectiveActive":    effActive,
+			"roles":              u.Roles,
+			"primaryRole":        primaryRole,
+			"createdAtMs":        u.CreatedAtMs,
+			"profileComplete":    profileComplete,
+			"missingFields":      missing,
+			"provisioningStatus": "synced",
+		}
+		if hasProf {
 			item["agencyId"] = p.AgencyID
 			item["agencyLabel"] = p.AgencyLabel
+			item["departmentId"] = p.DepartmentID
+			item["departmentName"] = p.DepartmentName
 			item["employeeNumber"] = p.EmployeeNumber
 			item["municipalityCode"] = p.MunicipalityCode
+			item["municipalityName"] = p.MunicipalityName
+			item["position"] = p.Position
+			item["officialPhoneNumber"] = p.OfficialPhone
 			item["accountStatus"] = p.AccountStatus
+			if p.ProvisioningStatus != "" {
+				item["provisioningStatus"] = p.ProvisioningStatus
+			}
+			item["provisioningError"] = p.ProvisioningError
 		}
-		out = append(out, item)
+		allItems = append(allItems, item)
 	}
-	sort.Slice(out, func(i, j int) bool {
-		return strings.ToLower(out[i]["email"].(string)) < strings.ToLower(out[j]["email"].(string))
+
+	// Filtering & sorting
+	q := r.URL.Query()
+	search := strings.ToLower(strings.TrimSpace(q.Get("q")))
+	roleFilter := strings.TrimSpace(q.Get("role"))
+	statusFilter := strings.TrimSpace(q.Get("status"))
+	incompleteOnly := q.Get("incompleteProfile") == "true"
+	munFilter := strings.TrimSpace(q.Get("municipality"))
+	agencyFilter := strings.TrimSpace(q.Get("agencyId"))
+
+	filtered := make([]map[string]any, 0, len(allItems))
+	for _, item := range allItems {
+		if roleFilter != "" && item["primaryRole"] != roleFilter {
+			continue
+		}
+		if statusFilter == "active" && item["effectiveActive"] != true {
+			continue
+		}
+		if statusFilter == "inactive" && item["effectiveActive"] != false {
+			continue
+		}
+		if incompleteOnly && item["profileComplete"] != false {
+			continue
+		}
+		if munFilter != "" && item["municipalityCode"] != munFilter {
+			continue
+		}
+		if agencyFilter != "" && item["agencyId"] != agencyFilter {
+			continue
+		}
+		if search != "" {
+			haystack := strings.ToLower(fmt.Sprintf("%v %v %v %v %v",
+				item["fullName"], item["email"], item["employeeNumber"], item["agencyLabel"], item["municipalityName"]))
+			if !strings.Contains(haystack, search) {
+				continue
+			}
+		}
+		filtered = append(filtered, item)
+	}
+
+	sortBy := strings.TrimSpace(q.Get("sortBy"))
+	sortDesc := strings.EqualFold(strings.TrimSpace(q.Get("sortDir")), "desc")
+	sort.Slice(filtered, func(i, j int) bool {
+		var less bool
+		switch sortBy {
+		case "createdAt":
+			ci, _ := filtered[i]["createdAtMs"].(int64)
+			cj, _ := filtered[j]["createdAtMs"].(int64)
+			less = ci < cj
+		case "fullName":
+			less = strings.ToLower(fmt.Sprint(filtered[i]["fullName"])) < strings.ToLower(fmt.Sprint(filtered[j]["fullName"]))
+		case "role":
+			less = fmt.Sprint(filtered[i]["primaryRole"]) < fmt.Sprint(filtered[j]["primaryRole"])
+		default:
+			less = strings.ToLower(fmt.Sprint(filtered[i]["email"])) < strings.ToLower(fmt.Sprint(filtered[j]["email"]))
+		}
+		if sortDesc {
+			return !less
+		}
+		return less
 	})
-	writeJSON(rw, http.StatusOK, map[string]any{"staff": out})
+
+	total := len(filtered)
+	page := 1
+	if p, err := strconv.Atoi(q.Get("page")); err == nil && p > 0 {
+		page = p
+	}
+	pageSize := 25
+	if ps, err := strconv.Atoi(q.Get("pageSize")); err == nil && ps >= 1 && ps <= 200 {
+		pageSize = ps
+	}
+	if q.Get("page") == "" && q.Get("pageSize") == "" && total > 0 {
+		// Preserve full list when legacy callers omit pagination params.
+		pageSize = total
+	}
+	start := (page - 1) * pageSize
+	if start > total {
+		start = total
+	}
+	end := start + pageSize
+	if end > total {
+		end = total
+	}
+	paged := filtered[start:end]
+
+	writeJSON(rw, http.StatusOK, map[string]any{
+		"staff":    paged,
+		"items":    paged,
+		"total":    total,
+		"page":     page,
+		"pageSize": pageSize,
+		"summary":  summary,
+	})
 }
 
 func (w *workflow) adminCreateStaffHandler(rw http.ResponseWriter, r *http.Request) {
@@ -90,15 +252,18 @@ func (w *workflow) adminCreateStaffHandler(rw http.ResponseWriter, r *http.Reque
 		return
 	}
 	var in struct {
-		Email            string  `json:"email"`
-		FirstName        string  `json:"firstName"`
-		LastName         string  `json:"lastName"`
-		Password         string  `json:"password"`
-		Role             string  `json:"role"`
-		Enabled          *bool   `json:"enabled"`
-		AgencyID         string  `json:"agencyId"`
-		MunicipalityCode string  `json:"municipalityCode"`
-		EmployeeNumber   *string `json:"employeeNumber"`
+		Email               string  `json:"email"`
+		FirstName           string  `json:"firstName"`
+		LastName            string  `json:"lastName"`
+		Password            string  `json:"password"`
+		Role                string  `json:"role"`
+		Enabled             *bool   `json:"enabled"`
+		AgencyID            string  `json:"agencyId"`
+		DepartmentID        *string `json:"departmentId"`
+		MunicipalityCode    string  `json:"municipalityCode"`
+		EmployeeNumber      *string `json:"employeeNumber"`
+		Position            *string `json:"position"`
+		OfficialPhoneNumber *string `json:"officialPhoneNumber"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(rw, r.Body, 16384))
 	dec.DisallowUnknownFields()
@@ -130,8 +295,8 @@ func (w *workflow) adminCreateStaffHandler(rw http.ResponseWriter, r *http.Reque
 		http.Error(rw, "admin accounts can only be added directly in the identity provider", http.StatusForbidden)
 		return
 	}
-	if in.Role != "operator" && in.Role != "opdStaff" {
-		http.Error(rw, "role must be operator or opdStaff", http.StatusBadRequest)
+	if in.Role != "operator" && in.Role != "opdStaff" && in.Role != "sectionHead" {
+		http.Error(rw, "role must be operator, sectionHead, or opdStaff", http.StatusBadRequest)
 		return
 	}
 	if in.Role == "opdStaff" && in.AgencyID == "" {
@@ -143,7 +308,25 @@ func (w *workflow) adminCreateStaffHandler(rw http.ResponseWriter, r *http.Reque
 			http.Error(rw, "invalid agencyId", http.StatusBadRequest)
 			return
 		}
+		if w.db != nil {
+			var agEnabled bool
+			if err := w.db.QueryRow(r.Context(), `SELECT enabled FROM laksaAgencies WHERE id = $1::uuid`, in.AgencyID).Scan(&agEnabled); err != nil || !agEnabled {
+				http.Error(rw, "selected OPD is missing or inactive", http.StatusBadRequest)
+				return
+			}
+		}
 	}
+	deptID, _ := normalizeOptionalString(in.DepartmentID, 64)
+	if deptID != nil {
+		if _, err := uuid.Parse(*deptID); err != nil {
+			http.Error(rw, "invalid departmentId", http.StatusBadRequest)
+			return
+		}
+	}
+	empNum, _ := normalizeOptionalString(in.EmployeeNumber, 64)
+	pos, _ := normalizeOptionalString(in.Position, 120)
+	phone, _ := normalizeOptionalString(in.OfficialPhoneNumber, 40)
+
 	enabled := true
 	if in.Enabled != nil {
 		enabled = *in.Enabled
@@ -162,35 +345,65 @@ func (w *workflow) adminCreateStaffHandler(rw http.ResponseWriter, r *http.Reque
 		return
 	}
 	if err != nil {
+		w.recordAdminAudit(r.Context(), r, currentActor(r), "staff_provision_failed", "staff", in.Email, in.MunicipalityCode, "failure", err.Error(), nil, map[string]any{"email": in.Email, "role": in.Role})
 		http.Error(rw, err.Error(), http.StatusBadGateway)
 		return
 	}
 
-	empNum, _ := normalizeOptionalString(in.EmployeeNumber, 64)
-	if in.AgencyID != "" || empNum != nil {
-		accStatus := "active"
-		if !enabled {
-			accStatus = "deactivated"
-		}
-		fullName := strings.TrimSpace(in.FirstName + " " + in.LastName)
-		_, _ = w.db.Exec(r.Context(), `
+	accStatus := "active"
+	if !enabled {
+		accStatus = "deactivated"
+	}
+	fullName := strings.TrimSpace(in.FirstName + " " + in.LastName)
+	if w.db != nil {
+		_, dbErr := w.db.Exec(r.Context(), `
 			INSERT INTO government_operator_profiles (
-				identity_subject, full_name, email, employee_number, staff_role, agency_id, municipality_code, account_status
-			) VALUES ($1, $2, $3, $4, $5, NULLIF($6, '')::uuid, $7, $8)
+				identity_subject, full_name, email, employee_number, staff_role, agency_id, department_id,
+				municipality_code, position, official_phone_number, account_status, provisioning_status
+			) VALUES ($1, $2, $3, $4, $5, NULLIF($6, '')::uuid, $7::uuid, $8, $9, $10, $11, 'synced')
 			ON CONFLICT (identity_subject) DO UPDATE SET
 				full_name = EXCLUDED.full_name,
 				email = EXCLUDED.email,
 				employee_number = COALESCE(EXCLUDED.employee_number, government_operator_profiles.employee_number),
 				staff_role = EXCLUDED.staff_role,
 				agency_id = COALESCE(EXCLUDED.agency_id, government_operator_profiles.agency_id),
+				department_id = COALESCE(EXCLUDED.department_id, government_operator_profiles.department_id),
 				municipality_code = EXCLUDED.municipality_code,
+				position = COALESCE(EXCLUDED.position, government_operator_profiles.position),
+				official_phone_number = COALESCE(EXCLUDED.official_phone_number, government_operator_profiles.official_phone_number),
 				account_status = EXCLUDED.account_status,
+				provisioning_status = 'synced',
+				provisioning_error = NULL,
 				updated_at = now()`,
-			created.ID, fullName, in.Email, empNum, in.Role, in.AgencyID, in.MunicipalityCode, accStatus,
+			created.ID, fullName, in.Email, empNum, in.Role, in.AgencyID, deptID,
+			in.MunicipalityCode, pos, phone, accStatus,
 		)
+		if dbErr != nil {
+			// Compensating rollback in Keycloak so we never claim success on partial provisioning.
+			compErr := w.kcAdmin.deleteStaffUser(r.Context(), created.ID)
+			res := "failure"
+			msg := "gagal menyimpan profil staf di basis data; akun penyedia identitas telah dibatalkan"
+			if compErr != nil {
+				res = "partial"
+				msg = "gagal menyimpan profil staf dan pembatalan kompensasi di penyedia identitas tidak selesai"
+			}
+			w.recordAdminAudit(r.Context(), r, currentActor(r), "staff_provision_rollback", "staff", created.ID, in.MunicipalityCode, res, dbErr.Error(), nil, map[string]any{"email": in.Email, "role": in.Role})
+			http.Error(rw, msg, http.StatusBadGateway)
+			return
+		}
 	}
 
-	writeJSON(rw, http.StatusCreated, map[string]any{"user": created})
+	w.recordAdminAudit(r.Context(), r, currentActor(r), "staff_provisioned", "staff", created.ID, in.MunicipalityCode, "success", "", nil, map[string]any{
+		"userId":           created.ID,
+		"email":            in.Email,
+		"fullName":         fullName,
+		"role":             in.Role,
+		"municipalityCode": in.MunicipalityCode,
+		"agencyId":         in.AgencyID,
+		"enabled":          enabled,
+		"password":         in.Password, // Redacted automatically by recordAdminAudit!
+	})
+	writeJSON(rw, http.StatusCreated, map[string]any{"user": created, "provisioningStatus": "synced"})
 }
 
 func (w *workflow) adminUpdateStaffHandler(rw http.ResponseWriter, r *http.Request) {
@@ -198,19 +411,25 @@ func (w *workflow) adminUpdateStaffHandler(rw http.ResponseWriter, r *http.Reque
 		http.Error(rw, "identity admin not configured", http.StatusServiceUnavailable)
 		return
 	}
+	id := currentActor(r)
 	userID := strings.TrimSpace(r.PathValue("userId"))
 	if _, err := uuid.Parse(userID); err != nil {
 		http.NotFound(rw, r)
 		return
 	}
 	var in struct {
-		FirstName      *string `json:"firstName"`
-		LastName       *string `json:"lastName"`
-		Enabled        *bool   `json:"enabled"`
-		Role           string  `json:"role"`
-		NewPassword    string  `json:"newPassword"`
-		AgencyID       *string `json:"agencyId"`
-		EmployeeNumber *string `json:"employeeNumber"`
+		FirstName           *string `json:"firstName"`
+		LastName            *string `json:"lastName"`
+		Enabled             *bool   `json:"enabled"`
+		Role                string  `json:"role"`
+		NewPassword         string  `json:"newPassword"`
+		AgencyID            *string `json:"agencyId"`
+		DepartmentID        *string `json:"departmentId"`
+		MunicipalityCode    *string `json:"municipalityCode"`
+		EmployeeNumber      *string `json:"employeeNumber"`
+		Position            *string `json:"position"`
+		OfficialPhoneNumber *string `json:"officialPhoneNumber"`
+		Reason              string  `json:"reason"`
 	}
 	dec := json.NewDecoder(http.MaxBytesReader(rw, r.Body, 16384))
 	dec.DisallowUnknownFields()
@@ -218,12 +437,16 @@ func (w *workflow) adminUpdateStaffHandler(rw http.ResponseWriter, r *http.Reque
 		http.Error(rw, "invalid request payload", http.StatusBadRequest)
 		return
 	}
+	if id != nil && id.Subject == userID && in.Enabled != nil && !*in.Enabled {
+		http.Error(rw, "cannot deactivate your own active administrator account", http.StatusBadRequest)
+		return
+	}
 	if in.Role == "admin" {
 		http.Error(rw, "admin role can only be granted in the identity provider", http.StatusForbidden)
 		return
 	}
-	if in.Role != "" && in.Role != "operator" && in.Role != "opdStaff" {
-		http.Error(rw, "role must be operator or opdStaff", http.StatusBadRequest)
+	if in.Role != "" && in.Role != "operator" && in.Role != "opdStaff" && in.Role != "sectionHead" {
+		http.Error(rw, "role must be operator, sectionHead, or opdStaff", http.StatusBadRequest)
 		return
 	}
 	if in.NewPassword != "" && len(in.NewPassword) < 8 {
@@ -246,10 +469,14 @@ func (w *workflow) adminUpdateStaffHandler(rw http.ResponseWriter, r *http.Reque
 		http.Error(rw, err.Error(), http.StatusBadGateway)
 		return
 	}
+	prevRole := ""
 	for _, tr := range targetRoles {
 		if tr.Name == "admin" {
 			http.Error(rw, "admin accounts can only be modified directly in the identity provider", http.StatusForbidden)
 			return
+		}
+		if isValidStaffRole(tr.Name) {
+			prevRole = tr.Name
 		}
 	}
 
@@ -277,35 +504,120 @@ func (w *workflow) adminUpdateStaffHandler(rw http.ResponseWriter, r *http.Reque
 	if !updated.Enabled {
 		accStatus = "deactivated"
 	}
+	munCode := "36.71"
+	if in.MunicipalityCode != nil && strings.TrimSpace(*in.MunicipalityCode) != "" {
+		munCode = strings.TrimSpace(*in.MunicipalityCode)
+	}
+	effRole := in.Role
+	if effRole == "" {
+		effRole = prevRole
+	}
+	if effRole == "" {
+		effRole = "operator"
+	}
+	var agPtr *string
 	if in.AgencyID != nil && strings.TrimSpace(*in.AgencyID) != "" {
-		agID := strings.TrimSpace(*in.AgencyID)
-		empNum, _ := normalizeOptionalString(in.EmployeeNumber, 64)
+		s := strings.TrimSpace(*in.AgencyID)
+		agPtr = &s
+	}
+	deptPtr, _ := normalizeOptionalString(in.DepartmentID, 64)
+	empPtr, _ := normalizeOptionalString(in.EmployeeNumber, 64)
+	posPtr, _ := normalizeOptionalString(in.Position, 120)
+	phonePtr, _ := normalizeOptionalString(in.OfficialPhoneNumber, 40)
+
+	if w.db != nil {
 		_, _ = w.db.Exec(r.Context(), `
 			INSERT INTO government_operator_profiles (
-				identity_subject, full_name, email, employee_number, staff_role, agency_id, municipality_code, account_status
-			) VALUES ($1, $2, $3, $4, COALESCE(NULLIF($5, ''), 'opdStaff'), $6::uuid, '36.71', $7)
+				identity_subject, full_name, email, employee_number, staff_role, agency_id, department_id,
+				municipality_code, position, official_phone_number, account_status, provisioning_status
+			) VALUES ($1, $2, $3, $4, $5, $6::uuid, $7::uuid, $8, $9, $10, $11, 'synced')
 			ON CONFLICT (identity_subject) DO UPDATE SET
 				full_name = EXCLUDED.full_name,
-				employee_number = COALESCE(EXCLUDED.employee_number, government_operator_profiles.employee_number),
+				employee_number = COALESCE($4, government_operator_profiles.employee_number),
 				staff_role = COALESCE(NULLIF($5, ''), government_operator_profiles.staff_role),
-				agency_id = EXCLUDED.agency_id,
+				agency_id = COALESCE($6::uuid, government_operator_profiles.agency_id),
+				department_id = COALESCE($7::uuid, government_operator_profiles.department_id),
+				municipality_code = COALESCE(NULLIF($12, ''), government_operator_profiles.municipality_code),
+				position = COALESCE($9, government_operator_profiles.position),
+				official_phone_number = COALESCE($10, government_operator_profiles.official_phone_number),
 				account_status = EXCLUDED.account_status,
+				provisioning_status = 'synced',
 				updated_at = now()`,
-			userID, fullName, updated.Email, empNum, in.Role, agID, accStatus,
-		)
-	} else {
-		_, _ = w.db.Exec(r.Context(), `
-			UPDATE government_operator_profiles
-			SET full_name = $2,
-			    staff_role = COALESCE(NULLIF($3, ''), staff_role),
-			    account_status = $4,
-			    updated_at = now()
-			WHERE identity_subject = $1`,
-			userID, fullName, in.Role, accStatus,
+			userID, fullName, updated.Email, empPtr, effRole, agPtr, deptPtr,
+			munCode, posPtr, phonePtr, accStatus, func() string {
+				if in.MunicipalityCode != nil {
+					return strings.TrimSpace(*in.MunicipalityCode)
+				}
+				return ""
+			}(),
 		)
 	}
 
+	actionName := "staff_updated"
+	if in.Role != "" && in.Role != prevRole {
+		actionName = "staff_role_changed"
+	} else if in.Enabled != nil {
+		if *in.Enabled {
+			actionName = "staff_activated"
+		} else {
+			actionName = "staff_deactivated"
+		}
+	}
+	w.recordAdminAudit(r.Context(), r, id, actionName, "staff", userID, munCode, "success", in.Reason,
+		map[string]any{"role": prevRole},
+		map[string]any{"fullName": fullName, "role": effRole, "enabled": updated.Enabled, "municipalityCode": munCode, "agencyId": agPtr, "newPassword": in.NewPassword},
+	)
 	writeJSON(rw, http.StatusOK, map[string]any{"user": updated})
+}
+
+func (w *workflow) adminResetStaffPasswordHandler(rw http.ResponseWriter, r *http.Request) {
+	if w.kcAdmin == nil {
+		http.Error(rw, "identity admin not configured", http.StatusServiceUnavailable)
+		return
+	}
+	userID := strings.TrimSpace(r.PathValue("userId"))
+	if _, err := uuid.Parse(userID); err != nil {
+		http.NotFound(rw, r)
+		return
+	}
+	var in struct {
+		TemporaryPassword string `json:"temporaryPassword"`
+		Temporary         *bool  `json:"temporary"`
+		Reason            string `json:"reason"`
+	}
+	if err := decodeStrictJSON(rw, r, 4096, &in); err != nil {
+		http.Error(rw, "invalid password reset payload", http.StatusBadRequest)
+		return
+	}
+	if len(in.TemporaryPassword) < 8 {
+		http.Error(rw, "temporaryPassword must be at least 8 characters", http.StatusBadRequest)
+		return
+	}
+	targetRoles, err := w.kcAdmin.getUserRealmRoles(r.Context(), userID)
+	if errors.Is(err, errKCNotFound) {
+		http.NotFound(rw, r)
+		return
+	}
+	if err != nil {
+		http.Error(rw, err.Error(), http.StatusBadGateway)
+		return
+	}
+	for _, tr := range targetRoles {
+		if tr.Name == "admin" {
+			http.Error(rw, "admin passwords can only be reset directly in the identity provider", http.StatusForbidden)
+			return
+		}
+	}
+	temp := true
+	if in.Temporary != nil {
+		temp = *in.Temporary
+	}
+	if err := w.kcAdmin.resetUserPassword(r.Context(), userID, in.TemporaryPassword, temp); err != nil {
+		http.Error(rw, err.Error(), http.StatusBadGateway)
+		return
+	}
+	w.recordAdminAudit(r.Context(), r, currentActor(r), "staff_password_reset", "staff", userID, "", "success", in.Reason, nil, map[string]any{"temporary": temp, "password": in.TemporaryPassword})
+	writeJSON(rw, http.StatusOK, map[string]any{"reset": true, "userId": userID, "temporary": temp})
 }
 
 func (w *workflow) adminDeleteStaffHandler(rw http.ResponseWriter, r *http.Request) {
@@ -313,7 +625,7 @@ func (w *workflow) adminDeleteStaffHandler(rw http.ResponseWriter, r *http.Reque
 		http.Error(rw, "identity admin not configured", http.StatusServiceUnavailable)
 		return
 	}
-	id, _ := r.Context().Value(identityKey{}).(*identity)
+	id := currentActor(r)
 	userID := strings.TrimSpace(r.PathValue("userId"))
 	if _, err := uuid.Parse(userID); err != nil {
 		http.NotFound(rw, r)
@@ -338,6 +650,34 @@ func (w *workflow) adminDeleteStaffHandler(rw http.ResponseWriter, r *http.Reque
 			return
 		}
 	}
+
+	// Preserve historical operational records: soft-deactivate instead of hard-deleting when references exist.
+	var refs int
+	if w.db != nil {
+		_ = w.db.QueryRow(r.Context(), `
+			SELECT
+				(SELECT COUNT(*)::int FROM laksaComplaints WHERE verified_by = $1 OR assigned_operator_subject = $1 OR assigned_opd_staff_subject = $1 OR responsible_officer_subject = $1) +
+				(SELECT COUNT(*)::int FROM complaint_classification_history WHERE decided_by_subject = $1) +
+				(SELECT COUNT(*)::int FROM complaint_rfis WHERE requested_by_subject = $1 OR reviewed_by_subject = $1) +
+				(SELECT COUNT(*)::int FROM laksaComplaintEvents WHERE actor = $1)`,
+			userID,
+		).Scan(&refs)
+	}
+
+	if refs > 0 {
+		disabled := false
+		if _, err := w.kcAdmin.updateStaffUser(r.Context(), userID, updateKCUserInput{Enabled: &disabled}); err != nil {
+			http.Error(rw, err.Error(), http.StatusBadGateway)
+			return
+		}
+		if w.db != nil {
+			_, _ = w.db.Exec(r.Context(), `UPDATE government_operator_profiles SET account_status = 'deactivated', updated_at = now() WHERE identity_subject = $1`, userID)
+		}
+		w.recordAdminAudit(r.Context(), r, id, "staff_soft_deactivated", "staff", userID, "", "success", fmt.Sprintf("Dipertahankan nonaktif karena memiliki %d rekam historis operasional", refs), map[string]any{"enabled": true}, map[string]any{"enabled": false, "historicalReferences": refs})
+		writeJSON(rw, http.StatusOK, map[string]any{"deleted": false, "deactivated": true, "historicalReferences": refs, "userId": userID})
+		return
+	}
+
 	if err := w.kcAdmin.deleteStaffUser(r.Context(), userID); err != nil {
 		if errors.Is(err, errKCNotFound) {
 			http.NotFound(rw, r)
@@ -346,11 +686,11 @@ func (w *workflow) adminDeleteStaffHandler(rw http.ResponseWriter, r *http.Reque
 		http.Error(rw, err.Error(), http.StatusBadGateway)
 		return
 	}
-	_, _ = w.db.Exec(r.Context(), `
-		UPDATE government_operator_profiles
-		SET account_status = 'deactivated', updated_at = now()
-		WHERE identity_subject = $1`, userID)
-	writeJSON(rw, http.StatusOK, map[string]any{"deleted": true, "userId": userID})
+	if w.db != nil {
+		_, _ = w.db.Exec(r.Context(), `UPDATE government_operator_profiles SET account_status = 'deactivated', updated_at = now() WHERE identity_subject = $1`, userID)
+	}
+	w.recordAdminAudit(r.Context(), r, id, "staff_deleted", "staff", userID, "", "success", "", nil, map[string]any{"deleted": true})
+	writeJSON(rw, http.StatusOK, map[string]any{"deleted": true, "deactivated": false, "userId": userID})
 }
 
 func (w *workflow) adminGetCatalogHandler(rw http.ResponseWriter, r *http.Request) {
@@ -674,7 +1014,7 @@ func (w *workflow) getKPIAnalyticsHandler(rw http.ResponseWriter, r *http.Reques
 		"opdResolutionTargetWorkingDays": 14,
 	}
 
-	if scope.Roles["admin"] {
+	if scope.Roles["admin"] || scope.Roles["sectionHead"] {
 		var totalComplaints, pendingVer, inProgress, resolvedCnt, overdueCnt, activeRfi int
 		err := w.db.QueryRow(r.Context(), `
 			SELECT
@@ -684,7 +1024,15 @@ func (w *workflow) getKPIAnalyticsHandler(rw http.ResponseWriter, r *http.Reques
 				COUNT(*) FILTER (WHERE workflow_stage IN ('resolved', 'closed')),
 				COUNT(*) FILTER (WHERE slaDueAt < now() AND workflow_stage NOT IN ('resolved', 'closed')),
 				COALESCE(SUM(active_rfi_count), 0)
-			FROM laksaComplaints`).Scan(&totalComplaints, &pendingVer, &inProgress, &resolvedCnt, &overdueCnt, &activeRfi)
+			FROM laksaComplaints
+			WHERE ($1 = '' OR municipalityId = $1::uuid)`,
+			func() string {
+				if scope.Roles["admin"] {
+					return ""
+				}
+				return scope.MunicipalityID
+			}(),
+		).Scan(&totalComplaints, &pendingVer, &inProgress, &resolvedCnt, &overdueCnt, &activeRfi)
 		if err != nil {
 			http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 			return
@@ -780,7 +1128,7 @@ func (w *workflow) getKPIAnalyticsHandler(rw http.ResponseWriter, r *http.Reques
 		}
 
 		writeJSON(rw, http.StatusOK, map[string]any{
-			"scope": "admin",
+			"scope": scope.PrimaryRole,
 			"slo":   slo,
 			"summary": map[string]any{
 				"totalComplaints":     totalComplaints,

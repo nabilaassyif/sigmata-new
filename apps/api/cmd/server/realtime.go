@@ -269,7 +269,7 @@ func (b *bff) complaintWSHandler(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	// Capture agency scope for live reassignment revocation on OPD-only staff
-	if viewer.IsStaff && viewer.StaffScope != nil && viewer.StaffScope.Roles["opdStaff"] && !viewer.StaffScope.hasAnyRole("operator", "admin") {
+	if viewer.IsStaff && viewer.StaffScope != nil && viewer.StaffScope.Roles["opdStaff"] && !viewer.StaffScope.hasAnyRole("operator", "sectionHead", "admin") {
 		go b.watchScopeRevocation(client, viewer.StaffScope)
 	}
 

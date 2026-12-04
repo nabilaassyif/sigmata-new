@@ -820,7 +820,7 @@ func (w *workflow) submitDraftHandler(rw http.ResponseWriter, r *http.Request) {
 			     THEN ST_SetSRID(ST_MakePoint($11::double precision, $10::double precision), 4326)::geography
 			     ELSE NULL END,
 			1, 0, $18, $19,
-			$21, CASE WHEN $21::text IS NOT NULL THEN $20 ELSE NULL END,
+			$21, CASE WHEN $21::text IS NOT NULL THEN $20::timestamptz ELSE NULL END,
 			$20, $20
 		)`,
 		complaintID, d.CitizenSubject, idemKey, contentSHA, d.MunicipalityID,

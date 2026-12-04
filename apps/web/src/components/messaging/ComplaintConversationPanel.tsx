@@ -5,9 +5,12 @@ import {
   CheckCheck,
   FileText,
   Lock,
+  MapPin,
   MessageSquare,
   Paperclip,
+  RefreshCw,
   Reply,
+  RotateCw,
   Send,
   ShieldAlert,
   Trash2,
@@ -110,6 +113,17 @@ export function ComplaintConversationPanel({
   const [pendingAttachments, setPendingAttachments] = useState<MessageAttachment[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [sending, setSending] = useState(false);
+  const [failedDrafts, setFailedDrafts] = useState<
+    Array<{
+      idempotencyKey: string;
+      body: string;
+      messageType: 'text' | 'attachment';
+      visibility: MessageVisibility;
+      replyToMessageId: string | null;
+      attachmentIds: string[];
+      error: string;
+    }>
+  >([]);
 
   const [replyTarget, setReplyTarget] = useState<ConversationMessage | null>(null);
   const [highlightedMsgId, setHighlightedMsgId] = useState('');
@@ -287,16 +301,23 @@ export function ComplaintConversationPanel({
     const trimmed = draftBody.trim();
     if ((!trimmed && pendingAttachments.length === 0) || sending || wsStatus === 'revoked') return;
 
+    const idempotencyKey =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? `web-msg-${crypto.randomUUID()}`
+        : `web-msg-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const payload = {
+      idempotencyKey,
+      body: trimmed,
+      messageType: (pendingAttachments.length > 0 && !trimmed ? 'attachment' : 'text') as 'text' | 'attachment',
+      visibility: effectiveVisibility,
+      replyToMessageId: replyTarget?.messageId || null,
+      attachmentIds: pendingAttachments.map((a) => a.attachmentId),
+    };
+
     setSending(true);
     setError('');
     try {
-      const res = await messagingApi.sendMessage(complaintId, {
-        body: trimmed,
-        messageType: pendingAttachments.length > 0 && !trimmed ? 'attachment' : 'text',
-        visibility: effectiveVisibility,
-        replyToMessageId: replyTarget?.messageId || null,
-        attachmentIds: pendingAttachments.map((a) => a.attachmentId),
-      });
+      const res = await messagingApi.sendMessage(complaintId, payload);
       if (res?.message) {
         mergeSortedMessages([res.message]);
       }
@@ -307,7 +328,40 @@ export function ComplaintConversationPanel({
         if (streamRef.current) streamRef.current.scrollTop = streamRef.current.scrollHeight;
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mengirim pesan.');
+      const errMsg = err instanceof Error ? err.message : 'Gagal mengirim pesan.';
+      setError(errMsg);
+      setFailedDrafts((prev) => [...prev, { ...payload, error: errMsg }]);
+      setDraftBody('');
+      setPendingAttachments([]);
+      setReplyTarget(null);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleRetryFailed = async (failedItem: (typeof failedDrafts)[number]) => {
+    setSending(true);
+    setError('');
+    try {
+      const res = await messagingApi.sendMessage(complaintId, {
+        idempotencyKey: failedItem.idempotencyKey,
+        body: failedItem.body,
+        messageType: failedItem.messageType,
+        visibility: failedItem.visibility,
+        replyToMessageId: failedItem.replyToMessageId,
+        attachmentIds: failedItem.attachmentIds,
+      });
+      if (res?.message) {
+        mergeSortedMessages([res.message]);
+      }
+      setFailedDrafts((prev) => prev.filter((x) => x.idempotencyKey !== failedItem.idempotencyKey));
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'Pengiriman ulang gagal.';
+      setFailedDrafts((prev) =>
+        prev.map((x) =>
+          x.idempotencyKey === failedItem.idempotencyKey ? { ...x, error: errMsg } : x
+        )
+      );
     } finally {
       setSending(false);
     }
@@ -412,6 +466,22 @@ export function ComplaintConversationPanel({
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-xs font-semibold text-red-900">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{revokedNotice}</span>
+        </div>
+      )}
+
+      {wsStatus === 'reconnecting' && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+        >
+          <span>Koneksi real-time terputus. Mencoba menyambungkan ulang otomatis...</span>
+          <button
+            type="button"
+            onClick={() => void loadInitial()}
+            className="inline-flex items-center gap-1 rounded-md border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+          >
+            <RefreshCw className="h-3 w-3" /> Sinkronkan Pesan
+          </button>
         </div>
       )}
 
@@ -567,6 +637,25 @@ export function ComplaintConversationPanel({
                       {msg.body}
                     </p>
 
+                    {/* Location Payload */}
+                    {!msg.isRedacted && msg.locationPayload && (
+                      <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-[11px] text-neutral-800">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#007a7a]" aria-hidden="true" />
+                        <div>
+                          <div className="font-semibold">
+                            {msg.locationPayload.label ||
+                              [msg.locationPayload.district, msg.locationPayload.city].filter(Boolean).join(', ') ||
+                              'Lampiran Lokasi'}
+                          </div>
+                          {msg.locationPayload.latitude != null && msg.locationPayload.longitude != null && (
+                            <div className="font-mono text-[10.5px] text-neutral-600">
+                              {msg.locationPayload.latitude.toFixed(5)}, {msg.locationPayload.longitude.toFixed(5)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Attachments */}
                     {!msg.isRedacted && (msg.attachments || []).length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -676,6 +765,45 @@ export function ComplaintConversationPanel({
           })
         )}
       </div>
+
+      {/* Failed Outbound Messages Queue (Idempotent Retry) */}
+      {failedDrafts.length > 0 && (
+        <div className="space-y-1.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs">
+          <div className="font-bold text-rose-900">
+            Pesan Gagal Terkirim ({failedDrafts.length})
+          </div>
+          {failedDrafts.map((f) => (
+            <div
+              key={f.idempotencyKey}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-white px-2.5 py-2"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-semibold text-neutral-900">{f.body || '[Lampiran]'}</div>
+                <div className="text-[11px] text-rose-700">{f.error}</div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => void handleRetryFailed(f)}
+                  className="inline-flex items-center gap-1 rounded-md bg-rose-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-800"
+                >
+                  <RotateCw className="h-3 w-3" /> Kirim Ulang
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFailedDrafts((prev) => prev.filter((x) => x.idempotencyKey !== f.idempotencyKey))
+                  }
+                  className="rounded-md border border-neutral-300 px-2 py-1 text-[11px] font-semibold text-neutral-600"
+                >
+                  Hapus
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Composer */}
       <div className="space-y-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3">

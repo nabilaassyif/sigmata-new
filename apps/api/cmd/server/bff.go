@@ -46,7 +46,7 @@ func hasStaffRole(id *identity) bool {
 		return false
 	}
 	for _, r := range id.RealmAccess.Roles {
-		if r == "operator" || r == "opdStaff" || r == "admin" {
+		if r == "operator" || r == "opdStaff" || r == "sectionHead" || r == "admin" {
 			return true
 		}
 	}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -17,11 +18,12 @@ type triggerReclassificationInput struct {
 }
 
 type classificationDecisionInput struct {
-	DecisionType   string  `json:"decisionType"` // confirm_ai | override_ai | manual_classification
-	Category       string  `json:"category"`
-	Agency         string  `json:"agency"`
-	PredictionID   *string `json:"predictionId"`
-	OverrideReason string  `json:"overrideReason"`
+	DecisionType      string  `json:"decisionType"` // confirm_ai | override_ai | manual_classification
+	Category          string  `json:"category"`
+	Agency            string  `json:"agency"`
+	PredictionID      *string `json:"predictionId"`
+	OverrideReason    string  `json:"overrideReason"`
+	ExpectedUpdatedAt string  `json:"expectedUpdatedAt"`
 }
 
 func (w *workflow) triggerReclassificationHandler(rw http.ResponseWriter, r *http.Request) {
@@ -339,6 +341,32 @@ func (w *workflow) listClassificationHistoryHandler(rw http.ResponseWriter, r *h
 	writeJSON(rw, http.StatusOK, map[string]any{"complaintId": complaintID, "history": history})
 }
 
+const stalePredictionErrMsg = "prediksi AI tidak valid atau sudah kedaluwarsa terhadap konteks efektif pengaduan saat ini; silakan klasifikasi ulang"
+
+func validatePredictionForDecision(ctx context.Context, tx pgx.Tx, complaintID, predID string, ctxVer int) (int, string) {
+	var predComplaintID, execStatus string
+	var predCtxVer int
+	var isStale bool
+	err := tx.QueryRow(ctx, `
+		SELECT complaint_id::text, context_version, execution_status, is_stale
+		FROM complaint_predictions
+		WHERE id = $1
+		FOR UPDATE`, predID).Scan(&predComplaintID, &predCtxVer, &execStatus, &isStale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return http.StatusNotFound, "prediction not found"
+	}
+	if err != nil {
+		return http.StatusServiceUnavailable, "service unavailable"
+	}
+	if predComplaintID != complaintID {
+		return http.StatusConflict, "prediction does not belong to complaint"
+	}
+	if isStale || predCtxVer != ctxVer || execStatus != "succeeded" {
+		return http.StatusConflict, stalePredictionErrMsg
+	}
+	return 0, ""
+}
+
 func (w *workflow) decideClassificationHandler(rw http.ResponseWriter, r *http.Request) {
 	complaintID := r.PathValue("complaintId")
 	if _, err := uuid.Parse(complaintID); err != nil {
@@ -413,20 +441,75 @@ func (w *workflow) decideClassificationHandler(rw http.ResponseWriter, r *http.R
 	}
 
 	var prevStage string
-	var prevCat, prevAgID *string
+	var prevCat, prevAgID, latestPredID *string
 	var ctxVer int
+	var updatedAt time.Time
 	err = tx.QueryRow(r.Context(), `
-		SELECT workflow_stage, categoryLabel, agencyId::text, effective_context_version
+		SELECT workflow_stage, categoryLabel, agencyId::text, effective_context_version, latest_prediction_id::text, updatedAt
 		FROM laksaComplaints
 		WHERE id = $1
-		FOR UPDATE`, complaintID).Scan(&prevStage, &prevCat, &prevAgID, &ctxVer)
+		FOR UPDATE`, complaintID).Scan(&prevStage, &prevCat, &prevAgID, &ctxVer, &latestPredID, &updatedAt)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if okTS, errTS := matchExpectedUpdatedAt(input.ExpectedUpdatedAt, updatedAt); errTS != nil {
+		http.Error(rw, "invalid expectedUpdatedAt", http.StatusBadRequest)
+		return
+	} else if !okTS {
+		http.Error(rw, "konflik pembaruan: data klasifikasi telah berubah, silakan muat ulang", http.StatusConflict)
 		return
 	}
 	if prevStage == stageClosed || prevStage == stageRejected {
 		http.Error(rw, "cannot classify terminal complaint", http.StatusConflict)
 		return
+	}
+
+	var predIDToStore *string
+	explicitPredID := ""
+	if input.PredictionID != nil {
+		explicitPredID = strings.TrimSpace(*input.PredictionID)
+	}
+	if explicitPredID != "" {
+		if _, err := uuid.Parse(explicitPredID); err != nil {
+			http.Error(rw, "invalid predictionId", http.StatusBadRequest)
+			return
+		}
+		if status, msg := validatePredictionForDecision(r.Context(), tx, complaintID, explicitPredID, ctxVer); status != 0 {
+			http.Error(rw, msg, status)
+			return
+		}
+		predIDToStore = &explicitPredID
+	} else if input.DecisionType == "confirm_ai" {
+		if latestPredID == nil || strings.TrimSpace(*latestPredID) == "" {
+			http.Error(rw, stalePredictionErrMsg, http.StatusConflict)
+			return
+		}
+		trimmedLatest := strings.TrimSpace(*latestPredID)
+		status, msg := validatePredictionForDecision(r.Context(), tx, complaintID, trimmedLatest, ctxVer)
+		if status == http.StatusNotFound {
+			http.Error(rw, stalePredictionErrMsg, http.StatusConflict)
+			return
+		}
+		if status != 0 {
+			http.Error(rw, msg, status)
+			return
+		}
+		predIDToStore = &trimmedLatest
+	} else if input.DecisionType == "override_ai" {
+		if latestPredID != nil && strings.TrimSpace(*latestPredID) != "" {
+			trimmedLatest := strings.TrimSpace(*latestPredID)
+			status, msg := validatePredictionForDecision(r.Context(), tx, complaintID, trimmedLatest, ctxVer)
+			if status == http.StatusNotFound {
+				http.Error(rw, stalePredictionErrMsg, http.StatusConflict)
+				return
+			}
+			if status != 0 {
+				http.Error(rw, msg, status)
+				return
+			}
+			predIDToStore = &trimmedLatest
+		}
 	}
 
 	nextStage := prevStage
@@ -461,7 +544,7 @@ func (w *workflow) decideClassificationHandler(rw http.ResponseWriter, r *http.R
 			decided_by_subject, decided_by_role
 		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 		RETURNING id::text`,
-		complaintID, ctxVer, input.PredictionID, input.DecisionType,
+		complaintID, ctxVer, predIDToStore, input.DecisionType,
 		input.Category, offAgencyID, offAgencyLabel,
 		prevCat, prevAgID, reasonPtr,
 		viewer.Identity.Subject, viewer.StaffScope.PrimaryRole,
@@ -474,7 +557,7 @@ func (w *workflow) decideClassificationHandler(rw http.ResponseWriter, r *http.R
 		viewer.Identity.Subject, viewer.StaffScope.PrimaryRole, &munID,
 		map[string]any{"category": prevCat, "workflowStage": prevStage},
 		map[string]any{"category": input.Category, "intendedAgency": offAgencyLabel, "workflowStage": nextStage, "decisionType": input.DecisionType},
-		map[string]any{"overrideReason": input.OverrideReason, "predictionId": input.PredictionID, "slaPreserved": true},
+		map[string]any{"overrideReason": input.OverrideReason, "predictionId": predIDToStore, "slaPreserved": true},
 	); err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
@@ -483,6 +566,15 @@ func (w *workflow) decideClassificationHandler(rw http.ResponseWriter, r *http.R
 	if err = tx.Commit(r.Context()); err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
+	}
+
+	if w.sla != nil && prevStage == stagePendingVerification && nextStage == stagePendingDisposition {
+		_, _, _ = w.sla.applyAction(r.Context(), complaintID, slaActionRequest{
+			Action:         "complete_verification",
+			Reason:         input.OverrideReason,
+			Actor:          viewer.Identity.Subject,
+			IdempotencyKey: "verify:" + complaintID,
+		})
 	}
 
 	w.emitSystemMessage(r.Context(), appendMessageParams{

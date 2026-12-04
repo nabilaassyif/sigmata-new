@@ -45,7 +45,7 @@ func (w *workflow) loadStaffScope(ctx context.Context, id *identity) (*staffScop
 	for _, r := range id.RealmAccess.Roles {
 		scope.Roles[r] = true
 	}
-	for _, preferred := range []string{"admin", "operator", "opdStaff"} {
+	for _, preferred := range []string{"admin", "sectionHead", "operator", "opdStaff"} {
 		if scope.Roles[preferred] {
 			scope.PrimaryRole = preferred
 			break
@@ -108,18 +108,18 @@ func authorizeStaffComplaintAction(scope *staffScope, complaintMunicipalityID st
 	if scope == nil {
 		return errUnauthorizedAction
 	}
-	// Admins retain cross-municipality override only if they have admin role AND active account;
-	// otherwise enforce strict municipality isolation.
-	if !scope.Roles["admin"] && scope.MunicipalityID != "" && complaintMunicipalityID != "" && scope.MunicipalityID != complaintMunicipalityID {
+	// Enforce strict municipality isolation for all staff roles; operational authority never bypasses municipality boundaries.
+	if scope.MunicipalityID != "" && complaintMunicipalityID != "" && scope.MunicipalityID != complaintMunicipalityID {
 		return errUnauthorizedAction
 	}
 
-	isOperatorOrAdmin := scope.hasAnyRole("operator", "admin")
+	isOperator := scope.Roles["operator"]
+	isSectionHead := scope.Roles["sectionHead"]
 	isOPD := scope.Roles["opdStaff"]
 
 	switch action {
 	case actionViewComplaint:
-		if isOperatorOrAdmin {
+		if isOperator || isSectionHead {
 			return nil
 		}
 		if isOPD && scope.AgencyID != "" && assignedAgencyID != nil && *assignedAgencyID == scope.AgencyID {
@@ -128,24 +128,21 @@ func authorizeStaffComplaintAction(scope *staffScope, complaintMunicipalityID st
 		return errUnauthorizedAction
 
 	case actionVerifyComplaint, actionRejectComplaint, actionConfirmClassification, actionOverrideClassification, actionAssignOPD, actionVerifyResolution:
-		// Under Tangerang centralized governance (and default municipal policy), disposition/verification/assignment belong exclusively to operators/admins.
-		if isOperatorOrAdmin {
+		// Under SIGMATA-LAKSA governance, complaint verification, classification, disposition, and closure approval belong exclusively to Operator (OPR), never pure Administrator.
+		if isOperator {
 			return nil
 		}
 		return errUnauthorizedAction
 
 	case actionAcceptAssignment, actionReturnAssignment, actionSubmitResolution:
-		// OPD staff act only on complaints assigned to their own agency. Admins may intervene if explicitly needed, operators cannot accept/return for an OPD.
+		// OPD staff act exclusively on complaints assigned to their own agency.
 		if isOPD && scope.AgencyID != "" && assignedAgencyID != nil && *assignedAgencyID == scope.AgencyID {
-			return nil
-		}
-		if scope.Roles["admin"] {
 			return nil
 		}
 		return errUnauthorizedAction
 
 	case actionIssueRFI, actionReviewRFI, actionCancelRFI, actionTriggerReclassify:
-		if isOperatorOrAdmin {
+		if isOperator {
 			return nil
 		}
 		if isOPD && scope.AgencyID != "" && assignedAgencyID != nil && *assignedAgencyID == scope.AgencyID {

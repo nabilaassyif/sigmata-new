@@ -17,13 +17,20 @@
   "roles": {
     "realm": [
       {
-        "name": "operator"
+        "name": "operator",
+        "description": "Operator (OPR) - Operational Execution: operational dashboard, complaint verification/rejection, AI-assisted classification & manual reclassification, OPD disposition/redistribution, chat/RFI, SLA monitoring, resolution verification, geospatial map, availability"
       },
       {
-        "name": "opdStaff"
+        "name": "admin",
+        "description": "Administrator (ADM) - System Administration: system admin dashboard, staff & account management, role & access management, municipality & OPD org management, complaint category & routing configuration, SLA policy/calendar config, audit logs, service health, profile"
       },
       {
-        "name": "admin"
+        "name": "sectionHead",
+        "description": "Section Head (Kasi) - Tactical Management: executive dashboard, operator & OPD comparative performance, volume & trend analysis, SLA compliance/breach analysis, turnaround time analysis, workload distribution, bottleneck monitoring, manual operator reassignment, heatmaps, viral monitoring, profile"
+      },
+      {
+        "name": "opdStaff",
+        "description": "OPD - Operational Execution: department dashboard, assigned complaint management, unified review modal, assignment acceptance/return, investigation & handling, reclassification/redistribution requests, chat/RFI, SLA monitoring, resolution submission & revision, department geospatial map, profile & availability"
       }
     ]
   },
