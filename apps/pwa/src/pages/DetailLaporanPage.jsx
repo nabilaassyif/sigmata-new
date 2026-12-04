@@ -43,8 +43,9 @@ const AUDIT_EVENT_LABEL = {
 };
 
 export function DetailLaporanPage({ report, onBack, onShowToast }) {
+  const primaryImage = report?.image || report?.images?.[0] || null;
   const [isViewerOpen, setIsViewerOpen] = useState(false);
-  const [viewerImages, setViewerImages] = useState(() => (report?.image ? [report.image] : ['placeholder']));
+  const [viewerImages, setViewerImages] = useState(() => (primaryImage ? [primaryImage] : ['placeholder']));
   const [isUpvoteSheetOpen, setIsUpvoteSheetOpen] = useState(false);
   const [showConfirmUpvoteModal, setShowConfirmUpvoteModal] = useState(false);
 
@@ -307,7 +308,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
       }));
 
   return (
-    <div className="sig-detail-page">
+    <div className={`sig-detail-page ${activeTab === 'chat' ? 'is-chat-tab' : 'is-detail-tab'}`}>
       <header className="sig-detail-header">
         <button type="button" className="sig-detail-header__btn" onClick={onBack} aria-label="Kembali">
           <ArrowLeftIcon size={20} color="var(--teal-normal)" />
@@ -321,7 +322,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
         </div>
       </header>
 
-      <main className="sig-detail-content">
+      <main className={`sig-detail-content ${activeTab === 'chat' ? 'is-chat-tab' : ''}`}>
         {lifecycleError && (
           <div style={{ padding: 12, borderRadius: 12, background: '#fee2e2', color: '#991b1b', fontSize: 12.5, marginBottom: 12 }}>
             {lifecycleError}
@@ -422,51 +423,17 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
           </span>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            gap: 6,
-            padding: 4,
-            borderRadius: 12,
-            background: 'var(--bg-subtle)',
-            border: '1px solid var(--border-default)',
-            marginBottom: 12,
-          }}
-        >
+        <div className="sig-detail-tabs">
           <button
             type="button"
-            className={`sig-mode-btn ${activeTab === 'chat' ? 'is-active' : ''}`}
-            style={{
-              flex: 1,
-              justifyContent: 'center',
-              padding: '8px 12px',
-              borderRadius: 9,
-              border: 'none',
-              cursor: 'pointer',
-              background: activeTab === 'chat' ? 'var(--teal-normal)' : 'transparent',
-              color: activeTab === 'chat' ? '#ffffff' : 'var(--text-secondary)',
-              fontWeight: activeTab === 'chat' ? 700 : 600,
-              fontSize: 13,
-            }}
+            className={`sig-detail-tab-btn ${activeTab === 'chat' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('chat')}
           >
             Pesan &amp; RFI {openActionableRfi ? '• Aktif' : ''}
           </button>
           <button
             type="button"
-            className={`sig-mode-btn ${activeTab === 'detail' ? 'is-active' : ''}`}
-            style={{
-              flex: 1,
-              justifyContent: 'center',
-              padding: '8px 12px',
-              borderRadius: 9,
-              border: 'none',
-              cursor: 'pointer',
-              background: activeTab === 'detail' ? 'var(--teal-normal)' : 'transparent',
-              color: activeTab === 'detail' ? '#ffffff' : 'var(--text-secondary)',
-              fontWeight: activeTab === 'detail' ? 700 : 600,
-              fontSize: 13,
-            }}
+            className={`sig-detail-tab-btn ${activeTab === 'detail' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('detail')}
           >
             Detail &amp; SLA
@@ -480,6 +447,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
             stageLabel={statusLabel(report?.rawStatus, effectiveStage)}
             assignedAgency={effectiveData?.assignedAgency || report?.agency || activeSla?.responsibleAgency}
             rfis={rfis}
+            hasActionableRfi={Boolean(openActionableRfi)}
             onOpenFormalRfi={(rfiObj) =>
               openRfiResponseModal(
                 rfis.find((r) => r.rfiId === rfiObj?.rfiId) || openActionableRfi || rfiObj
@@ -556,14 +524,14 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
           <div
             className="sig-detail-thumbnail"
             onClick={() => {
-              setViewerImages(report?.image ? [report.image] : ['placeholder']);
+              setViewerImages(primaryImage ? [primaryImage] : ['placeholder']);
               setIsViewerOpen(true);
             }}
             role="button"
             tabIndex={0}
             title="Lihat foto lampiran asli"
           >
-            {report?.image ? <img src={report.image} alt="Foto bukti asli" /> : <div className="sig-detail-checkerboard" />}
+            {primaryImage ? <img src={primaryImage} alt="Foto bukti asli" /> : <div className="sig-detail-checkerboard" />}
             <span className="sig-detail-thumbnail__hint">Ketuk untuk memperbesar foto asli</span>
           </div>
 
@@ -965,7 +933,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
           description: displayDesc,
           initialUpvotes: upvotesCount,
           viewerUpvoted,
-          images: report?.image ? [report.image] : null,
+          images: primaryImage ? [primaryImage] : null,
         }}
         onUpvote={handleSheetUpvote}
       />

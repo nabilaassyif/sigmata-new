@@ -27,6 +27,7 @@ export function ComplaintChatPanel({
   stageLabel,
   assignedAgency,
   rfis = [],
+  hasActionableRfi = false,
   onOpenFormalRfi,
   onSelectRfiReferences,
   selectedReferenceIds = [],
@@ -38,7 +39,7 @@ export function ComplaintChatPanel({
   const [hasMoreOlder, setHasMoreOlder] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const [wsStatus, setWsStatus] = useState('connecting'); // connecting | connected | reconnecting | offline
+  const [wsStatus, setWsStatus] = useState('connecting'); // connecting | connected | reconnecting | local | offline
   const [composerText, setComposerText] = useState('');
   const [pendingAttachments, setPendingAttachments] = useState([]);
   const [uploading, setUploading] = useState(false);
@@ -52,13 +53,14 @@ export function ComplaintChatPanel({
   const msgRefs = useRef(new Map());
   const touchStartX = useRef(null);
   const bottomRef = useRef(null);
+  const initialScrolledRef = useRef(false);
   const onLifecycleSignalRef = useRef(onLifecycleSignal);
 
   useEffect(() => {
     onLifecycleSignalRef.current = onLifecycleSignal;
   }, [onLifecycleSignal]);
 
-  const mergeMessages = useCallback((incoming, prepend = false) => {
+  const mergeMessages = useCallback((incoming) => {
     setMessages((prev) => {
       const map = new Map(prev.map((m) => [m.messageId, m]));
       for (const m of incoming) {
@@ -68,13 +70,14 @@ export function ComplaintChatPanel({
       if (next.length > 0) {
         latestSeqRef.current = Math.max(latestSeqRef.current, next[next.length - 1].seq);
       }
-      return prepend ? next : next;
+      return next;
     });
   }, []);
 
   const loadInitial = useCallback(async () => {
     if (!complaintId || !api.listMessages) return;
     setLoading(true);
+    initialScrolledRef.current = false;
     try {
       const res = await api.listMessages(complaintId, { limit: 40 });
       const list = res?.messages || [];
@@ -97,9 +100,19 @@ export function ComplaintChatPanel({
     void loadInitial();
   }, [loadInitial]);
 
+  useEffect(() => {
+    if (!loading && messages.length > 0 && !initialScrolledRef.current) {
+      initialScrolledRef.current = true;
+      bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+    }
+  }, [loading, messages.length]);
+
   // WebSocket real-time connection with automatic reconnect & afterSeq catch-up
   useEffect(() => {
-    if (!complaintId || !api.conversationWsUrl) return;
+    if (!complaintId || !api.conversationWsUrl) {
+      setWsStatus(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'local');
+      return;
+    }
     let cancelled = false;
     let socket = null;
     let reconnectTimer = null;
@@ -114,7 +127,7 @@ export function ComplaintChatPanel({
       }
       const url = api.conversationWsUrl(complaintId, latestSeqRef.current);
       if (!url) {
-        setWsStatus('offline');
+        setWsStatus('local');
         return;
       }
       setWsStatus(attempt > 0 ? 'reconnecting' : 'connecting');
@@ -139,6 +152,7 @@ export function ComplaintChatPanel({
             if (parsed.payload.isSystem) {
               onLifecycleSignalRef.current?.();
             }
+            setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 40);
           } else if (parsed.eventType === 'receipt.updated' && parsed.payload) {
             setReceipts((prev) => {
               const others = prev.filter((r) => r.participantRole !== parsed.payload.participantRole);
@@ -183,7 +197,7 @@ export function ComplaintChatPanel({
     setLoadingOlder(true);
     try {
       const res = await api.listMessages(complaintId, { beforeSeq: messages[0].seq, limit: 30 });
-      mergeMessages(res?.messages || [], true);
+      mergeMessages(res?.messages || []);
       setHasMoreOlder(Boolean(res?.hasMoreOlder));
     } finally {
       setLoadingOlder(false);
@@ -192,13 +206,12 @@ export function ComplaintChatPanel({
 
   const handleJumpToMessage = async (targetMessageId) => {
     if (!targetMessageId) return;
-    let el = msgRefs.current.get(targetMessageId);
+    const el = msgRefs.current.get(targetMessageId);
     if (!el && api.listMessages) {
-      // Load window centered on referenced message outside current pagination page
       try {
         const res = await api.listMessages(complaintId, { aroundMessageId: targetMessageId, limit: 40 });
         if (res?.messages?.length) {
-          mergeMessages(res.messages, true);
+          mergeMessages(res.messages);
         }
       } catch {
         onShowToast?.('Pesan referensi sudah tidak tersedia.');
@@ -270,7 +283,7 @@ export function ComplaintChatPanel({
       setComposerText('');
       setPendingAttachments([]);
       setReplyTarget(null);
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 30);
     } catch (err) {
       if (err?.status === 0) {
         setQueuedOffline((prev) => [...prev, { payload, idemKey, id: idemKey }]);
@@ -304,356 +317,252 @@ export function ComplaintChatPanel({
     .filter((r) => r.participantRole !== 'citizen')
     .reduce((acc, r) => Math.max(acc, r.lastReadSeq || 0), 0);
 
+  const statusPillLabel =
+    wsStatus === 'connected'
+      ? '● Live'
+      : wsStatus === 'local'
+        ? '● Terhubung'
+        : wsStatus === 'offline'
+          ? 'Offline'
+          : 'Menyinkronkan...';
+
+  const statusPillTone =
+    wsStatus === 'connected' || wsStatus === 'local'
+      ? 'is-online'
+      : wsStatus === 'offline'
+        ? 'is-offline'
+        : 'is-syncing';
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div className="sig-chat-panel">
       {/* Conversation Header */}
-      <div
-        style={{
-          padding: '10px 12px',
-          borderRadius: 12,
-          border: '1px solid var(--border-default)',
-          background: 'var(--bg-card)',
-          color: 'var(--text-primary)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 8,
-        }}
-      >
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--teal-dark)' }}>
+      <div className="sig-chat-header">
+        <div className="sig-chat-header__meta">
+          <div className="sig-chat-header__title">
             {officialNumber} • {stageLabel}
           </div>
-          <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div className="sig-chat-header__sub">
             {assignedAgency || 'Operator Verifikator SIGMATA'}
           </div>
         </div>
-        <span
-          style={{
-            fontSize: 10.5,
-            fontWeight: 700,
-            padding: '3px 8px',
-            borderRadius: 999,
-            background:
-              wsStatus === 'connected'
-                ? 'var(--teal-light)'
-                : wsStatus === 'offline'
-                  ? 'rgba(239,68,68,0.16)'
-                  : 'rgba(245,158,11,0.16)',
-            color: wsStatus === 'connected' ? 'var(--teal-dark)' : wsStatus === 'offline' ? '#ef4444' : '#f59e0b',
-            border:
-              wsStatus === 'connected'
-                ? '1px solid var(--border-default)'
-                : wsStatus === 'offline'
-                  ? '1px solid rgba(239,68,68,0.4)'
-                  : '1px solid rgba(245,158,11,0.4)',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {wsStatus === 'connected' ? '● Live' : wsStatus === 'offline' ? 'Offline' : 'Menyinkronkan...'}
+        <span className={`sig-chat-status-pill ${statusPillTone}`}>
+          {statusPillLabel}
         </span>
       </div>
 
       {/* Message Stream */}
-      <div
-        style={{
-          border: '1px solid var(--border-default)',
-          borderRadius: 14,
-          padding: 10,
-          minHeight: 280,
-          maxHeight: 460,
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 8,
-          background: 'var(--bg-subtle)',
-        }}
-      >
+      <div className="sig-chat-stream">
         {hasMoreOlder && (
           <button
             type="button"
-            className="sig-button sig-button--secondary sig-button--sm"
+            className="sig-button sig-button--secondary sig-button--sm sig-chat-load-older"
             onClick={handleLoadOlder}
             disabled={loadingOlder}
-            style={{ alignSelf: 'center', marginBottom: 4 }}
           >
             {loadingOlder ? 'Memuat pesan lama...' : 'Muat pesan lebih lama'}
           </button>
         )}
 
         {loading && messages.length === 0 ? (
-          <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-secondary)', margin: '24px 0' }}>
-            Memuat percakapan laporan...
-          </p>
+          <div className="sig-chat-empty">Memuat percakapan laporan...</div>
+        ) : messages.length === 0 ? (
+          <div className="sig-chat-empty">
+            Belum ada pesan tindak lanjut. Kirim pesan untuk berkomunikasi dengan petugas.
+          </div>
         ) : (
-          messages.map((m, idx) => {
-            const dLabel = groupDateLabel(m.createdAt);
-            const showDate = idx === 0 || groupDateLabel(messages[idx - 1].createdAt) !== dLabel;
-            const isOwnCitizen = m.senderRole === 'citizen' && !m.isSystem;
-            const isRfiCard = m.messageType === 'rfiRequest';
-            const linkedRfi = isRfiCard ? rfis.find((r) => r.rfiId === m.rfiId) : null;
-            const isHighlighted = highlightedId === m.messageId;
-            const isRefChecked = selectedReferenceIds.includes(m.messageId);
+          <div className="sig-chat-messages">
+            {messages.map((m, idx) => {
+              const dLabel = groupDateLabel(m.createdAt);
+              const showDate = idx === 0 || groupDateLabel(messages[idx - 1].createdAt) !== dLabel;
+              const isOwnCitizen = m.senderRole === 'citizen' && !m.isSystem;
+              const isRfiCard = m.messageType === 'rfiRequest';
+              const isSystemCard = m.isSystem && !isRfiCard;
+              const linkedRfi = isRfiCard ? rfis.find((r) => r.rfiId === m.rfiId) : null;
+              const isHighlighted = highlightedId === m.messageId;
+              const isRefChecked = selectedReferenceIds.includes(m.messageId);
 
-            return (
-              <div key={m.messageId}>
-                {showDate && (
-                  <div style={{ textAlign: 'center', margin: '6px 0' }}>
-                    <span
-                      style={{
-                        fontSize: 10.5,
-                        fontWeight: 600,
-                        padding: '2px 10px',
-                        borderRadius: 999,
-                        background: 'var(--bg-card)',
-                        border: '1px solid var(--border-default)',
-                        color: 'var(--text-secondary)',
-                      }}
-                    >
-                      {dLabel}
-                    </span>
-                  </div>
-                )}
+              const rowClass = isSystemCard
+                ? 'is-system'
+                : isOwnCitizen
+                  ? 'is-citizen'
+                  : 'is-staff';
 
-                <div
-                  ref={(el) => {
-                    if (el) msgRefs.current.set(m.messageId, el);
-                    else msgRefs.current.delete(m.messageId);
-                  }}
-                  onTouchStart={(e) => {
-                    touchStartX.current = e.touches?.[0]?.clientX ?? null;
-                  }}
-                  onTouchEnd={(e) => {
-                    if (touchStartX.current == null) return;
-                    const deltaX = (e.changedTouches?.[0]?.clientX ?? touchStartX.current) - touchStartX.current;
-                    touchStartX.current = null;
-                    if (deltaX > 48 && !m.isRedacted) {
-                      setReplyTarget(m);
-                    }
-                  }}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: m.isSystem && !isRfiCard ? 'center' : isOwnCitizen ? 'flex-end' : 'flex-start',
-                    transition: 'box-shadow 0.25s ease',
-                  }}
-                >
-                  <div
-                    style={{
-                      maxWidth: m.isSystem && !isRfiCard ? '94%' : '86%',
-                      padding: '8px 11px',
-                      borderRadius: 12,
-                      border: isHighlighted
-                        ? '2px solid var(--teal-normal)'
-                        : isRfiCard
-                          ? '1.5px solid #d97706'
-                          : '1px solid var(--border-default)',
-                      background: isRfiCard
-                        ? 'rgba(245,158,11,0.16)'
-                        : isOwnCitizen
-                          ? 'var(--teal-light)'
-                          : 'var(--bg-card)',
-                      color: 'var(--text-primary)',
-                      boxShadow: isHighlighted ? '0 0 0 4px rgba(13,148,136,0.22)' : 'var(--shadow-sm)',
-                      fontSize: 12.5,
-                    }}
-                  >
-                    {/* Header: Sender + Type badge */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: isRfiCard ? '#f59e0b' : 'var(--teal-dark)' }}>
-                        {m.isSystem ? TYPE_LABEL[m.messageType] || 'Sistem' : m.senderDisplayName}
-                        {m.senderAgencyLabel ? ` (${m.senderAgencyLabel})` : ''}
-                      </span>
-                      {!m.isRedacted && (
-                        <button
-                          type="button"
-                          onClick={() => setReplyTarget(m)}
-                          aria-label={`Balas pesan ${m.seq}`}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            fontSize: 11,
-                            fontWeight: 700,
-                            color: 'var(--teal-normal)',
-                            cursor: 'pointer',
-                            padding: 0,
-                          }}
-                        >
-                          Balas
-                        </button>
-                      )}
+              const bubbleClass = [
+                'sig-chat-bubble',
+                isRfiCard ? 'is-rfi' : isSystemCard ? 'is-system' : isOwnCitizen ? 'is-citizen' : 'is-staff',
+                isHighlighted ? 'is-highlighted' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+
+              return (
+                <div key={m.messageId} className="sig-chat-item-group">
+                  {showDate && (
+                    <div className="sig-chat-date-divider">
+                      <span className="sig-chat-date-pill">{dLabel}</span>
                     </div>
+                  )}
 
-                    {/* Quoted Reply Preview Inside Bubble */}
-                    {m.replyTo && (
-                      <button
-                        type="button"
-                        onClick={() => void handleJumpToMessage(m.replyTo.messageId)}
-                        style={{
-                          width: '100%',
-                          textAlign: 'left',
-                          marginBottom: 6,
-                          padding: '5px 8px',
-                          borderRadius: 8,
-                          border: '1px solid var(--border-light)',
-                          borderLeft: '3px solid var(--teal-normal)',
-                          background: 'var(--bg-subtle)',
-                          color: 'var(--text-primary)',
-                          cursor: 'pointer',
-                          fontSize: 11.5,
-                        }}
-                      >
-                        <div style={{ fontWeight: 700, color: 'var(--teal-dark)' }}>
-                          {m.replyTo.isUnavailable ? 'Pesan Tidak Tersedia' : m.replyTo.senderDisplayName || m.replyTo.senderRole}
-                        </div>
-                        <div style={{ color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {m.replyTo.hasAttachment ? `📎 ${m.replyTo.attachmentFileName || 'Lampiran'} — ` : ''}
-                          {m.replyTo.previewText}
-                        </div>
-                      </button>
-                    )}
-
-                    {/* Message Body */}
-                    <p style={{ margin: 0, whiteSpace: 'pre-wrap', fontStyle: m.isRedacted ? 'italic' : 'normal', color: m.isRedacted ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
-                      {m.body}
-                    </p>
-
-                    {/* Attachments */}
-                    {!m.isRedacted && m.attachments?.length > 0 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
-                        {m.attachments.map((att) => {
-                          const attUrl = api.messageAttachmentUrl(complaintId, att.attachmentId);
-                          const isImg =
-                            att.mimeType?.startsWith('image/') ||
-                            /\.(png|jpe?g|webp|gif)$/i.test(att.fileName || '');
-                          if (isImg && attUrl) {
-                            return (
-                              <button
-                                key={att.attachmentId}
-                                type="button"
-                                onClick={() =>
-                                  setPreviewAttachment({
-                                    url: attUrl,
-                                    title: att.fileName || 'Lampiran Pesan',
-                                  })
-                                }
-                                style={{
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  alignItems: 'flex-start',
-                                  gap: 4,
-                                  padding: 0,
-                                  border: 'none',
-                                  background: 'transparent',
-                                  cursor: 'pointer',
-                                  textAlign: 'left',
-                                }}
-                                aria-label={`Lihat gambar ${att.fileName}`}
-                              >
-                                <img
-                                  src={attUrl}
-                                  alt={att.fileName || 'Lampiran gambar'}
-                                  loading="lazy"
-                                  style={{
-                                    width: '100%',
-                                    maxWidth: 240,
-                                    maxHeight: 220,
-                                    objectFit: 'cover',
-                                    borderRadius: 10,
-                                    border: '1px solid var(--border-default)',
-                                    display: 'block',
-                                    background: 'var(--bg-subtle)',
-                                  }}
-                                />
-                                <span style={{ fontSize: 10.5, color: 'var(--text-secondary)' }}>
-                                  {att.fileName} ({Math.max(1, Math.round((att.sizeBytes || 0) / 1024))} KB)
-                                </span>
-                              </button>
-                            );
-                          }
-                          return (
-                            <a
-                              key={att.attachmentId}
-                              href={attUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{ fontSize: 11.5, color: 'var(--teal-normal)', fontWeight: 600, textDecoration: 'underline' }}
-                            >
-                              📎 {att.fileName} ({Math.max(1, Math.round((att.sizeBytes || 0) / 1024))} KB)
-                            </a>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Interactive RFI Card Action inside Conversation */}
-                    {isRfiCard && m.rfiId && (
-                      <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px dashed rgba(217,119,6,0.45)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        {m.structuredPayload?.citizenInstructions && (
-                          <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
-                            Instruksi: {String(m.structuredPayload.citizenInstructions)}
-                          </div>
-                        )}
-                        <div style={{ fontSize: 11, color: '#d97706', fontWeight: 600 }}>
-                          Status RFI: {linkedRfi?.status || String(m.structuredPayload?.status || 'open')} • Catatan: membalas pesan biasa tidak menyelesaikan RFI.
-                        </div>
-                        {(!linkedRfi || linkedRfi.status === 'open' || linkedRfi.status === 'follow_up_required') && (
+                  <div
+                    ref={(el) => {
+                      if (el) msgRefs.current.set(m.messageId, el);
+                      else msgRefs.current.delete(m.messageId);
+                    }}
+                    onTouchStart={(e) => {
+                      touchStartX.current = e.touches?.[0]?.clientX ?? null;
+                    }}
+                    onTouchEnd={(e) => {
+                      if (touchStartX.current == null) return;
+                      const deltaX = (e.changedTouches?.[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+                      touchStartX.current = null;
+                      if (deltaX > 48 && !m.isRedacted) {
+                        setReplyTarget(m);
+                      }
+                    }}
+                    className={`sig-chat-row ${rowClass}`}
+                  >
+                    <div className={bubbleClass}>
+                      <div className="sig-chat-bubble__header">
+                        <span className={`sig-chat-bubble__sender ${isRfiCard ? 'is-rfi' : ''}`}>
+                          {m.isSystem ? TYPE_LABEL[m.messageType] || 'Sistem' : m.senderDisplayName}
+                          {m.senderAgencyLabel ? ` (${m.senderAgencyLabel})` : ''}
+                        </span>
+                        {!m.isRedacted && (
                           <button
                             type="button"
-                            className="sig-button sig-button--primary sig-button--sm"
-                            onClick={() => onOpenFormalRfi?.(linkedRfi || { rfiId: m.rfiId, sequenceNumber: m.structuredPayload?.sequenceNumber || 1, items: m.structuredPayload?.items || [] })}
+                            onClick={() => setReplyTarget(m)}
+                            aria-label={`Balas pesan ${m.seq}`}
+                            className="sig-chat-bubble__reply-btn"
                           >
-                            Isi Formulir Resmi RFI
+                            Balas
                           </button>
                         )}
                       </div>
-                    )}
 
-                    {/* Optional selector when citizen wants to cite this chat message in a formal RFI response */}
-                    {onSelectRfiReferences && !m.isRedacted && (
-                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4, fontSize: 10.5, color: 'var(--text-secondary)' }}>
-                        <input
-                          type="checkbox"
-                          checked={isRefChecked}
-                          onChange={() => onSelectRfiReferences(m.messageId)}
-                        />
-                        Rujuk untuk RFI (#{m.seq})
-                      </label>
-                    )}
-
-                    {/* Timestamp & Read Receipts */}
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 10, color: 'var(--text-secondary)' }}>
-                      <span>#{m.seq} • {new Date(m.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
-                      {isOwnCitizen && (
-                        <span aria-label={staffMaxReadSeq >= m.seq ? 'Dibaca petugas' : 'Terkirim'}>
-                          {staffMaxReadSeq >= m.seq ? '✓✓' : '✓'}
-                        </span>
+                      {m.replyTo && (
+                        <button
+                          type="button"
+                          onClick={() => void handleJumpToMessage(m.replyTo.messageId)}
+                          className="sig-chat-quote"
+                        >
+                          <div className="sig-chat-quote__sender">
+                            {m.replyTo.isUnavailable ? 'Pesan Tidak Tersedia' : m.replyTo.senderDisplayName || m.replyTo.senderRole}
+                          </div>
+                          <div className="sig-chat-quote__preview">
+                            {m.replyTo.hasAttachment ? `Lampiran: ${m.replyTo.attachmentFileName || 'Berkas'} — ` : ''}
+                            {m.replyTo.previewText}
+                          </div>
+                        </button>
                       )}
+
+                      <p className={`sig-chat-bubble__body ${m.isRedacted ? 'is-redacted' : ''}`}>
+                        {m.body}
+                      </p>
+
+                      {!m.isRedacted && m.attachments?.length > 0 && (
+                        <div className="sig-chat-attachments">
+                          {m.attachments.map((att) => {
+                            const attUrl = api.messageAttachmentUrl(complaintId, att.attachmentId);
+                            const isImg =
+                              att.mimeType?.startsWith('image/') ||
+                              /\.(png|jpe?g|webp|gif)$/i.test(att.fileName || '');
+                            if (isImg && attUrl) {
+                              return (
+                                <button
+                                  key={att.attachmentId}
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewAttachment({
+                                      url: attUrl,
+                                      title: att.fileName || 'Lampiran Pesan',
+                                    })
+                                  }
+                                  className="sig-chat-att-img-btn"
+                                  aria-label={`Lihat gambar ${att.fileName}`}
+                                >
+                                  <img
+                                    src={attUrl}
+                                    alt={att.fileName || 'Lampiran gambar'}
+                                    loading="lazy"
+                                    className="sig-chat-att-img"
+                                  />
+                                  <span className="sig-chat-att-meta">
+                                    {att.fileName} ({Math.max(1, Math.round((att.sizeBytes || 0) / 1024))} KB)
+                                  </span>
+                                </button>
+                              );
+                            }
+                            return (
+                              <a
+                                key={att.attachmentId}
+                                href={attUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="sig-chat-att-link"
+                              >
+                                {att.fileName} ({Math.max(1, Math.round((att.sizeBytes || 0) / 1024))} KB)
+                              </a>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {isRfiCard && m.rfiId && (
+                        <div className="sig-chat-rfi-box">
+                          {m.structuredPayload?.citizenInstructions && (
+                            <div className="sig-chat-rfi-box__instructions">
+                              Instruksi: {String(m.structuredPayload.citizenInstructions)}
+                            </div>
+                          )}
+                          <div className="sig-chat-rfi-box__status">
+                            Status RFI: {linkedRfi?.status || String(m.structuredPayload?.status || 'open')} • Membalas pesan biasa tidak menyelesaikan RFI.
+                          </div>
+                          {(!linkedRfi || linkedRfi.status === 'open' || linkedRfi.status === 'follow_up_required') && (
+                            <button
+                              type="button"
+                              className="sig-button sig-button--primary sig-button--sm"
+                              onClick={() => onOpenFormalRfi?.(linkedRfi || { rfiId: m.rfiId, sequenceNumber: m.structuredPayload?.sequenceNumber || 1, items: m.structuredPayload?.items || [] })}
+                            >
+                              Isi Formulir Resmi RFI
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {hasActionableRfi && onSelectRfiReferences && !m.isRedacted && (
+                        <label className="sig-chat-rfi-ref">
+                          <input
+                            type="checkbox"
+                            checked={isRefChecked}
+                            onChange={() => onSelectRfiReferences(m.messageId)}
+                          />
+                          <span>Rujuk untuk RFI (#{m.seq})</span>
+                        </label>
+                      )}
+
+                      <div className="sig-chat-bubble__footer">
+                        <span>
+                          #{m.seq} • {new Date(m.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                        {isOwnCitizen && (
+                          <span aria-label={staffMaxReadSeq >= m.seq ? 'Dibaca petugas' : 'Terkirim'}>
+                            {staffMaxReadSeq >= m.seq ? '✓✓' : '✓'}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
         <div ref={bottomRef} />
       </div>
 
       {/* Offline retry banner */}
       {queuedOffline.length > 0 && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '6px 10px',
-            borderRadius: 10,
-            background: 'rgba(245,158,11,0.16)',
-            border: '1px solid rgba(245,158,11,0.45)',
-            color: 'var(--text-primary)',
-            fontSize: 11.5,
-          }}
-        >
+        <div className="sig-chat-offline-queue">
           <span>{queuedOffline.length} pesan menunggu dikirim ulang</span>
           <button type="button" className="sig-button sig-button--primary sig-button--sm" onClick={retryQueuedOffline}>
             Kirim Ulang
@@ -663,32 +572,16 @@ export function ComplaintChatPanel({
 
       {/* Quoted Reply Banner Above Composer */}
       {replyTarget && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 8,
-            padding: '6px 10px',
-            borderRadius: 10,
-            border: '1px solid var(--border-default)',
-            borderLeft: '3px solid var(--teal-normal)',
-            background: 'var(--bg-card)',
-            color: 'var(--text-primary)',
-            fontSize: 11.5,
-          }}
-        >
-          <div style={{ minWidth: 0 }}>
-            <strong style={{ color: 'var(--teal-dark)' }}>Membalas {replyTarget.senderDisplayName}</strong>
-            <div style={{ color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {replyTarget.body}
-            </div>
+        <div className="sig-chat-reply-banner">
+          <div className="sig-chat-reply-banner__copy">
+            <strong>Membalas {replyTarget.senderDisplayName}</strong>
+            <div>{replyTarget.body}</div>
           </div>
           <button
             type="button"
             onClick={() => setReplyTarget(null)}
             aria-label="Batalkan balasan"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}
+            className="sig-chat-reply-banner__close"
           >
             <CloseIcon size={14} color="var(--text-secondary)" />
           </button>
@@ -697,27 +590,14 @@ export function ComplaintChatPanel({
 
       {/* Pending attachments preview */}
       {pendingAttachments.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <div className="sig-chat-pending-atts">
           {pendingAttachments.map((att) => (
-            <span
-              key={att.attachmentId}
-              style={{
-                fontSize: 11,
-                padding: '3px 8px',
-                borderRadius: 8,
-                background: 'var(--teal-light)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-default)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-            >
-              📎 {att.fileName}
+            <span key={att.attachmentId} className="sig-chat-pending-chip">
+              <span>{att.fileName}</span>
               <button
                 type="button"
                 onClick={() => setPendingAttachments((prev) => prev.filter((a) => a.attachmentId !== att.attachmentId))}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 700, color: 'var(--text-secondary)' }}
+                aria-label={`Hapus lampiran ${att.fileName}`}
               >
                 ×
               </button>
@@ -727,22 +607,8 @@ export function ComplaintChatPanel({
       )}
 
       {/* Message Composer */}
-      <form onSubmit={handleSend} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <label
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 38,
-            height: 38,
-            borderRadius: 999,
-            border: '1px solid var(--border-default)',
-            background: 'var(--bg-card)',
-            cursor: 'pointer',
-            flexShrink: 0,
-          }}
-          title="Lampirkan foto atau PDF"
-        >
+      <form onSubmit={handleSend} className="sig-chat-composer">
+        <label className="sig-chat-composer__attach" title="Lampirkan foto atau PDF">
           <input
             type="file"
             accept="image/*,application/pdf"
@@ -762,23 +628,13 @@ export function ComplaintChatPanel({
           value={composerText}
           onChange={(e) => setComposerText(e.target.value)}
           placeholder={uploading ? 'Mengunggah lampiran...' : 'Tulis pesan tindak lanjut...'}
-          style={{
-            flex: 1,
-            height: 38,
-            borderRadius: 999,
-            border: '1px solid var(--border-default)',
-            background: 'var(--bg-card)',
-            color: 'var(--text-primary)',
-            padding: '0 14px',
-            fontSize: 13,
-          }}
+          className="sig-chat-composer__input"
         />
 
         <button
           type="submit"
-          className="sig-button sig-button--primary sig-button--sm"
+          className="sig-button sig-button--primary sig-button--sm sig-chat-composer__send"
           disabled={sending || uploading || (!composerText.trim() && pendingAttachments.length === 0)}
-          style={{ height: 38, borderRadius: 999, padding: '0 16px' }}
         >
           {sending ? '...' : 'Kirim'}
         </button>

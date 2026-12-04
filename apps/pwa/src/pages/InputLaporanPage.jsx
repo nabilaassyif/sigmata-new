@@ -3,12 +3,15 @@ import { Navbar } from '../components/common/Navbar';
 import { Button } from '../components/common/Button';
 import { UploadBox } from '../components/common/UploadBox';
 import { Dropdown } from '../components/common/Dropdown';
+import { AturanHukumPage } from './AturanHukumPage';
 import { api } from '../api';
 import {
   InfoCircleIcon,
   PencilEditIcon,
   MaximizeCornersIcon,
   MinimizeCornersIcon,
+  ArrowUpRightIcon,
+  CheckIcon,
 } from '../components/icons/Icons';
 
 const AUTOSAVE_DEBOUNCE_MS = 1200;
@@ -74,6 +77,8 @@ export function InputLaporanPage({
   );
 
   const [isFullscreenTextarea, setIsFullscreenTextarea] = useState(false);
+  const [statementAccepted, setStatementAccepted] = useState(false);
+  const [showRulesPage, setShowRulesPage] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
@@ -376,6 +381,10 @@ export function InputLaporanPage({
       alert('Mohon unggah minimal 1 foto dokumentasi sebagai bukti laporan.');
       return;
     }
+    if (!statementAccepted) {
+      alert('Mohon centang pernyataan kebenaran informasi sebelum mengirim laporan.');
+      return;
+    }
     setShowConfirmSubmitModal(true);
   };
 
@@ -414,6 +423,7 @@ export function InputLaporanPage({
         slaSummary: submitted.slaSummary || null,
         viewerUpvoted: true,
         viewerCorroborated: false,
+        image: images[0]?.url || null,
         images: images.map((img) => img.url),
         status: 'Menunggu Verifikasi',
         rawStatus: 'pending',
@@ -449,6 +459,15 @@ export function InputLaporanPage({
     if (saveState === 'saved' && lastSavedAt) return `Draf tersimpan otomatis • ${formatSavedTime(lastSavedAt)}`;
     return 'Mode Draf (belum memulai tenggat SLA resmi)';
   };
+
+  if (showRulesPage) {
+    return (
+      <AturanHukumPage
+        onBack={() => setShowRulesPage(false)}
+        onUnderstand={() => setShowRulesPage(false)}
+      />
+    );
+  }
 
   return (
     <div className={`sig-page sig-page--form ${isFullscreenTextarea ? 'is-fullscreen-editor' : ''}`}>
@@ -677,6 +696,44 @@ export function InputLaporanPage({
               </span>
             </button>
 
+            <div className={`sig-statement-card ${statementAccepted ? 'is-accepted' : ''}`}>
+              <div className="sig-statement-card__title">
+                Pernyataan <span className="sig-form__req">*)</span>
+              </div>
+
+              <label className="sig-statement-card__row">
+                <input
+                  type="checkbox"
+                  className="sig-statement-card__native-checkbox"
+                  checked={statementAccepted}
+                  onChange={(e) => setStatementAccepted(e.target.checked)}
+                />
+                <span className={`sig-statement-card__checkbox ${statementAccepted ? 'is-checked' : ''}`} aria-hidden="true">
+                  {statementAccepted && <CheckIcon size={12} color="#ffffff" />}
+                </span>
+                <span className="sig-statement-card__copy">
+                  <span className="sig-statement-card__main-text">
+                    Saya menyatakan bahwa informasi yang saya tulis dan lampirkan di atas adalah hal yang benar terjadi.
+                  </span>
+                  <span className="sig-statement-card__subtext">
+                    Laporan yang sengaja dipalsukan dapat berkonsekuensi hukum!
+                  </span>
+                  <button
+                    type="button"
+                    className="sig-statement-card__link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setShowRulesPage(true);
+                    }}
+                  >
+                    <span>Lihat aturannya</span>
+                    <ArrowUpRightIcon size={13} />
+                  </button>
+                </span>
+              </label>
+            </div>
+
             <div className="sig-form__actions">
               <Button
                 variant="secondary"
@@ -696,7 +753,14 @@ export function InputLaporanPage({
                 variant="primary"
                 size="lg"
                 fullWidth
-                disabled={isSubmitting || isSavingDraft || isUploadingAttachment || images.length === 0 || !description.trim()}
+                disabled={
+                  isSubmitting ||
+                  isSavingDraft ||
+                  isUploadingAttachment ||
+                  images.length === 0 ||
+                  !description.trim() ||
+                  !statementAccepted
+                }
                 onClick={handlePreSubmitValidation}
               >
                 {isSubmitting
