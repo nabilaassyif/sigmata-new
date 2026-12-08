@@ -61,7 +61,7 @@ func redisOptions() (*redis.Options, error) {
 		return opts, nil
 	}
 	if value := os.Getenv("REDIS_ADDR"); value != "" {
-		return &redis.Options{Addr: value}, nil
+		return &redis.Options{Addr: value, Password: os.Getenv("REDIS_PASSWORD")}, nil
 	}
 	return nil, errors.New("redis configuration missing")
 }

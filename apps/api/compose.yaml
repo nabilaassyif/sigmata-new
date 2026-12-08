@@ -1,0 +1,72 @@
+x-backend-environment: &backend-environment
+  DATABASE_HOST: infra-postgres
+  DATABASE_PORT: '5432'
+  DATABASE_NAME: sigmata
+  DATABASE_USER: ${SIGMATA_DATABASE_USER:?Set SIGMATA_DATABASE_USER}
+  DATABASE_PASSWORD: ${SIGMATA_DATABASE_PASSWORD:?Set SIGMATA_DATABASE_PASSWORD}
+  DATABASE_SSLMODE: disable
+  REDIS_ADDR: infra-valkey:6379
+  REDIS_PASSWORD: ${INFRA_VALKEY_PASSWORD:?Set INFRA_VALKEY_PASSWORD}
+  MUNICIPALITY_ID: ${MUNICIPALITY_ID:-00000000-0000-0000-0000-000000000001}
+  INFERENCE_URL: http://inference:8000
+  GARAGE_ENDPOINT: http://infra-garage:3900
+  GARAGE_REGION: dftrg
+  GARAGE_BUCKET: ${SIGMATA_GARAGE_BUCKET:?Set SIGMATA_GARAGE_BUCKET}
+  GARAGE_ACCESS_KEY: ${SIGMATA_GARAGE_ACCESS_KEY:?Set SIGMATA_GARAGE_ACCESS_KEY}
+  GARAGE_SECRET_KEY: ${SIGMATA_GARAGE_SECRET_KEY:?Set SIGMATA_GARAGE_SECRET_KEY}
+  FEATHERLESS_BASE_URL: https://api.featherless.ai/v1
+  FEATHERLESS_API_KEY: ${FEATHERLESS_API_KEY:-}
+  FEATHERLESS_MODEL: ${FEATHERLESS_MODEL:-}
+  FEEDBACK_ABSA_ENABLED: ${FEEDBACK_ABSA_ENABLED:-false}
+  FEATHERLESS_ABSA_MODEL: ${FEATHERLESS_ABSA_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+
+services:
+  api:
+    image: sigmata-backend:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    restart: unless-stopped
+    environment:
+      <<: *backend-environment
+      OIDC_ISSUER: https://auth.dftrg.com/realms/sigmata
+      OIDC_JWKS_URL: http://iam-keycloak:8080/realms/sigmata/protocol/openid-connect/certs
+      OIDC_TOKEN_URL: http://iam-keycloak:8080/realms/sigmata/protocol/openid-connect/token
+      OIDC_INTERNAL_ISSUER: https://auth.dftrg.com/realms/sigmata-internal
+      OIDC_INTERNAL_JWKS_URL: http://iam-keycloak:8080/realms/sigmata-internal/protocol/openid-connect/certs
+      OIDC_INTERNAL_TOKEN_URL: http://iam-keycloak:8080/realms/sigmata-internal/protocol/openid-connect/token
+      OIDC_AUDIENCE: sigmata-api
+      CITIZEN_ORIGIN: ${SIGMATA_CITIZEN_ORIGIN:?Set SIGMATA_CITIZEN_ORIGIN}
+      INTERNAL_ORIGIN: ${SIGMATA_INTERNAL_ORIGIN:?Set SIGMATA_INTERNAL_ORIGIN}
+      SESSION_COOKIE_SECURE: 'true'
+    networks: [shared-infra, shared-security, grace]
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/readyz']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  worker:
+    image: sigmata-backend:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    restart: unless-stopped
+    environment:
+      <<: *backend-environment
+      APP_MODE: worker
+    networks: [shared-infra, grace]
+
+networks:
+  shared-infra:
+    external: true
+    name: shared-infra
+  shared-security:
+    external: true
+    name: shared-security
+  grace:
+    external: true
+    name: sigmata-grace
