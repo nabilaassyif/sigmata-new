@@ -1,0 +1,23 @@
+services:
+  citizen-web:
+    image: sigmata-citizen-web:local
+    build:
+      context: .
+      dockerfile: apps/pwa/Dockerfile
+    restart: unless-stopped
+    networks: [proxy, shared-infra]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.sigmata-citizen.rule=Host(`sigmata.dftrg.com`)
+      - traefik.http.routers.sigmata-citizen.entrypoints=websecure
+      - traefik.http.routers.sigmata-citizen.tls=true
+      - traefik.http.routers.sigmata-citizen.tls.certresolver=letsencrypt
+      - traefik.http.services.sigmata-citizen.loadbalancer.server.port=8080
+
+networks:
+  proxy:
+    external: true
+  shared-infra:
+    external: true
+    name: shared-infra
