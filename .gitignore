@@ -240,3 +240,8 @@ temp-delete/
 *.tar
 *.tar.gz
 *.tgz
+
+# Unused markdown notes & exploratory inference checks
+*.md
+!README.md
+/services/inference/checks/

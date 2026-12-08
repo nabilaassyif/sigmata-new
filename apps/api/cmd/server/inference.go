@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -85,6 +86,47 @@ type inferenceResponse struct {
 
 func newInferenceClient(url string) *inferenceClient {
 	return &inferenceClient{baseURL: strings.TrimRight(url, "/"), http: &http.Client{Timeout: 120 * time.Second}}
+}
+
+func (c *inferenceClient) similarity(ctx context.Context, query string, candidates []string) ([]float64, error) {
+	if c == nil || c.baseURL == "" {
+		return nil, errors.New("similarity unavailable")
+	}
+	body, err := json.Marshal(map[string]any{"query": query, "candidates": candidates})
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 35*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/v1/inference/similarity", bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, errors.New("similarity unavailable")
+	}
+	var result struct {
+		Scores []float64 `json:"scores"`
+		Method string    `json:"method"`
+	}
+	if err = json.NewDecoder(io.LimitReader(resp.Body, 16384)).Decode(&result); err != nil {
+		return nil, err
+	}
+	if result.Method != "grace_encoder_cosine" || len(result.Scores) != len(candidates) {
+		return nil, errors.New("invalid similarity response")
+	}
+	for _, score := range result.Scores {
+		if math.IsNaN(score) || math.IsInf(score, 0) || score < -1 || score > 1 {
+			return nil, errors.New("invalid similarity score")
+		}
+	}
+	return result.Scores, nil
 }
 
 func (c *inferenceClient) predict(ctx context.Context, input inferenceRequest) (inferenceResponse, error) {

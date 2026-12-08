@@ -1,0 +1,11 @@
+# Optional overlay for a single ARM staging instance. Validate under real traffic
+# and apply only alongside the intended deployment Compose configuration.
+services:
+  inference:
+    environment:
+      GRACE_TORCH_THREADS: '2'
+      GRACE_TORCH_INTEROP_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      TOKENIZERS_PARALLELISM: 'false'

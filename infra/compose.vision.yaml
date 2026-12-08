@@ -1,0 +1,28 @@
+# Optional local-only vision evidence; invoke with the base Compose file.
+services:
+  vision:
+    build: ./services/vision
+    image: sigmata-vision:local
+    restart: unless-stopped
+    init: true
+    cpus: 2.0
+    mem_limit: 4g
+    environment:
+      VISION_MODEL_PATH: /model
+      VISION_TORCH_THREADS: '2'
+      VISION_PRECISION: ${VISION_PRECISION:-fp32}
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      HF_HUB_OFFLINE: '1'
+    volumes:
+      - ${VISION_MODEL_DIR:?Set VISION_MODEL_DIR to a local BLIP model directory}:/model:ro
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 3m
+  api:
+    environment:
+      VISION_URL: http://vision:8000

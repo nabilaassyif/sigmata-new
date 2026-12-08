@@ -58,12 +58,12 @@ type reviewRFIItemDecisionInput struct {
 }
 
 type reviewRFIInput struct {
-	Decision               string                       `json:"decision"` // accepted | rejected | follow_up_required
-	ReviewNote             string                       `json:"reviewNote"`
-	TriggerReclassification *bool                       `json:"triggerReclassification"`
-	FollowUpInstructions   string                       `json:"followUpInstructions"`
-	FollowUpFields         []string                     `json:"followUpFields"`
-	ItemDecisions          []reviewRFIItemDecisionInput `json:"itemDecisions"`
+	Decision                string                       `json:"decision"` // accepted | rejected | follow_up_required
+	ReviewNote              string                       `json:"reviewNote"`
+	TriggerReclassification *bool                        `json:"triggerReclassification"`
+	FollowUpInstructions    string                       `json:"followUpInstructions"`
+	FollowUpFields          []string                     `json:"followUpFields"`
+	ItemDecisions           []reviewRFIItemDecisionInput `json:"itemDecisions"`
 }
 
 func (w *workflow) loadRFIsForComplaint(ctx context.Context, complaintID string, isStaff bool) ([]rfiDTO, error) {
@@ -953,11 +953,11 @@ func (w *workflow) reviewRFIHandler(rw http.ResponseWriter, r *http.Request) {
 	}
 
 	type respItemRow struct {
-		id, fk             string
-		textVal            *string
-		dist, city         *string
-		lat, lng           *float64
-		evidenceID         *string
+		id, fk     string
+		textVal    *string
+		dist, city *string
+		lat, lng   *float64
+		evidenceID *string
 	}
 	iRows, err := tx.Query(r.Context(), `
 		SELECT id::text, field_key, text_value, proposed_district, proposed_city,
@@ -1092,20 +1092,29 @@ func (w *workflow) reviewRFIHandler(rw http.ResponseWriter, r *http.Request) {
 		amendJSON, _ := json.Marshal(amendSummary)
 		evIDsJSON, _ := json.Marshal(w.loadAcceptedEvidenceIDs(r.Context(), tx, complaintID))
 		ctxSHA := computeContextDigest(complaintID, nextVersion, effTitle, effDesc, effDist, effCity, effLat, effLng, amendSummary)
+		var reviewedChatJSON string
+		if err = tx.QueryRow(r.Context(), `SELECT array_to_json(reviewed_chat_ids)::text FROM complaint_context_versions WHERE complaint_id=$1 AND version=$2`, complaintID, currentVersion).Scan(&reviewedChatJSON); err != nil {
+			http.Error(rw, "failed to load reviewed chat context", http.StatusServiceUnavailable)
+			return
+		}
+		if reviewedChatJSON != "[]" {
+			ctxSHA = sha256Hex([]byte(ctxSHA + ":" + reviewedChatJSON))
+		}
 
 		if _, err = tx.Exec(r.Context(), `
 			INSERT INTO complaint_context_versions (
 				complaint_id, version, source_event, source_ref_id,
 				effective_title, effective_description, effective_district, effective_city,
 				effective_latitude, effective_longitude, effective_incident_location,
-				accepted_amendments_json, accepted_evidence_ids, context_sha256, created_by, created_at
+				accepted_amendments_json, accepted_evidence_ids, context_sha256, created_by, created_at, reviewed_chat_ids
 			) VALUES (
 				$1,$2,'accepted_rfi_amendment',$3,
 				$4,$5,$6,$7,$8,$9,
 				CASE WHEN $8::double precision IS NOT NULL AND $9::double precision IS NOT NULL
 				     THEN ST_SetSRID(ST_MakePoint($9::double precision, $8::double precision), 4326)::geography
 				     ELSE NULL END,
-				$10::jsonb, $11::jsonb, $12, $13, $14
+				$10::jsonb, $11::jsonb, $12, $13, $14,
+				COALESCE((SELECT reviewed_chat_ids FROM complaint_context_versions WHERE complaint_id=$1 AND version=$2-1), '{}')
 			)`,
 			complaintID, nextVersion, rfiID,
 			effTitle, effDesc, effDist, effCity, effLat, effLng,

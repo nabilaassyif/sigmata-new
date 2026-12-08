@@ -30,12 +30,13 @@ func newFeatherlessClient(url, key, model string) *featherlessClient {
 	return &featherlessClient{url: strings.TrimRight(url, "/"), apiKey: key, model: model, client: &http.Client{Timeout: 60 * time.Second}}
 }
 
-func (c *featherlessClient) predict(ctx context.Context, description string, photo []byte, mime string, grace inferenceResponse, categories, agencies []string) (fallbackResult, error) {
+// predict receives complaint evidence and the enabled catalog, never GRACE's output.
+func (c *featherlessClient) predict(ctx context.Context, description string, photo []byte, mime string, _ inferenceResponse, categories, agencies []string) (fallbackResult, error) {
 	var result fallbackResult
 	if c.url == "" || c.apiKey == "" || c.model == "" {
 		return result, errors.New("featherless is not configured")
 	}
-	prompt, err := json.Marshal(map[string]any{"complaint": description, "graceCategory": grace.PredictedCategoryLabel, "graceAgency": grace.PredictedAgencyLabel, "allowedCategories": categories, "allowedAgencies": agencies})
+	prompt, err := json.Marshal(map[string]any{"complaint": description, "allowedCategories": categories, "allowedAgencies": agencies})
 	if err != nil {
 		return result, err
 	}
@@ -87,6 +88,25 @@ func (c *featherlessClient) predict(ctx context.Context, description string, pho
 	}
 	if result.Confidence == nil || math.IsNaN(*result.Confidence) || math.IsInf(*result.Confidence, 0) || *result.Confidence < 0 || *result.Confidence > 1 {
 		return fallbackResult{}, errors.New("invalid featherless score")
+	}
+	canonical := func(label string, catalog []string) (string, bool) {
+		label = normalizeRoutingLabel(label)
+		if label == "" {
+			return "", true
+		}
+		for _, allowed := range catalog {
+			if strings.EqualFold(normalizeRoutingLabel(allowed), label) {
+				return allowed, true
+			}
+		}
+		return "", false
+	}
+	var ok bool
+	if result.Category, ok = canonical(result.Category, categories); !ok {
+		return fallbackResult{}, errors.New("provider returned an unknown category")
+	}
+	if result.Agency, ok = canonical(result.Agency, agencies); !ok {
+		return fallbackResult{}, errors.New("provider returned an unknown agency")
 	}
 	if len(result.Reason) > 1000 {
 		result.Reason = result.Reason[:1000]

@@ -33,6 +33,8 @@ import {
   type TimelineAuditEvent,
 } from '../../api/lifecycle';
 import { ComplaintConversationPanel } from '../messaging/ComplaintConversationPanel';
+import { RelatedComplaints } from './RelatedComplaints';
+import { ImageEvidenceForDecision } from './ImageEvidenceForDecision';
 
 interface Props {
   complaintId: string;
@@ -375,6 +377,8 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
         </div>
       </section>
 
+      {actorScope.roles.includes('operator') && <RelatedComplaints complaintId={complaintId} />}
+
       {/* Complaint-Scoped Real-Time Messaging & Interactive RFI Timeline */}
       <ComplaintConversationPanel
         complaintId={complaintId}
@@ -410,7 +414,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
             <div>
               <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-900">
-                <Bot className="h-4 w-4 text-indigo-700" /> Rekomendasi Klasifikasi AI (Saran)
+                <Bot className="h-4 w-4 text-indigo-700" /> Saran dan Bukti untuk Keputusan
               </h2>
               <p className="text-[11px] text-neutral-600">
                 AI tidak pernah mengubah kategori resmi atau disposisi OPD secara otomatis.
@@ -458,9 +462,15 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
               <div><strong>Saran Kategori:</strong> {currentPrediction.predictedCategory || '-'}</div>
               <div><strong>Saran OPD:</strong> {currentPrediction.predictedAgency || '-'}</div>
               <div>
-                <strong>Keyakinan:</strong> {currentPrediction.confidence != null ? `${(currentPrediction.confidence * 100).toFixed(1)}%` : '-'}{' '}
+                <strong>Skor model:</strong> {currentPrediction.confidence != null ? `${(currentPrediction.confidence * 100).toFixed(1)}%` : '-'}{' '}
                 • <strong>Model:</strong> {currentPrediction.modelVersion} ({currentPrediction.engine})
               </div>
+              {currentPrediction.engine === 'grace' && currentPrediction.categoryConfidence != null && currentPrediction.agencyConfidence != null && (
+                <div>
+                  Kategori: {(currentPrediction.categoryConfidence * 100).toFixed(1)}% · OPD: {(currentPrediction.agencyConfidence * 100).toFixed(1)}%
+                  <p>Skor gabungan adalah nilai terendah dari keduanya; skor model belum tentu probabilitas ketepatan yang terkalibrasi.</p>
+                </div>
+              )}
               {currentPrediction.resolutionRiskLabel && (
                 <div className="mt-1 rounded border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-950">
                   <strong>Estimasi Risiko Penyelesaian (&gt;7 Hari):</strong> {currentPrediction.resolutionRiskLabel}{' '}
@@ -474,6 +484,8 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
               Belum ada prediksi AI terkini untuk Konteks Efektif v{effective.contextVersion}. Anda dapat memicu klasifikasi ulang atau menetapkan klasifikasi manual.
             </div>
           )}
+
+          {actorScope.roles.includes('operator') && <ImageEvidenceForDecision key={`${complaintId}:${effective.contextVersion}`} complaintId={complaintId} complaintText={effective.effectiveDescription} evidence={effective.evidence} />}
 
           {predictions.length > 0 && (
             <div>

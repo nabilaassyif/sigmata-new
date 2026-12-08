@@ -190,6 +190,45 @@ func newHandler(v verifier, backends ...*bff) http.Handler {
 					return
 				}
 				switch parts[1] {
+				case "related-complaints":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.listRelatedComplaintsHandler(rw, r)
+						return
+					}
+					if len(parts) == 2 && (r.Method == http.MethodPost || r.Method == http.MethodDelete) {
+						w.changeRelatedComplaintHandler(rw, r)
+						return
+					}
+				case "dismissed-related":
+					if len(parts) == 2 && (r.Method == http.MethodGet || r.Method == http.MethodPost || r.Method == http.MethodDelete) {
+						w.dismissedRelatedHandler(rw, r)
+						return
+					}
+				case "related-group":
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.confirmRelatedGroupHandler(rw, r)
+						return
+					}
+				case "case-timeline":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.caseTimelineHandler(rw, r)
+						return
+					}
+				case "image-description":
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.imageDescriptionHandler(rw, r)
+						return
+					}
+				case "featherless-review":
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.featherlessReviewHandler(rw, r)
+						return
+					}
+				case "reviewed-chat":
+					if len(parts) == 2 && (r.Method == http.MethodPost || r.Method == http.MethodDelete) {
+						w.reviewChatContextHandler(rw, r)
+						return
+					}
 				case "sla":
 					if len(parts) == 2 && r.Method == http.MethodGet {
 						w.getComplaintSLAHandler(rw, r)

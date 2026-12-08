@@ -36,24 +36,25 @@ func (w *workflow) enqueueInferenceJob(ctx context.Context, jobID string) error 
 }
 
 type claimedInferenceJob struct {
-	jobID          string
-	requestID      string
-	complaintID    string
-	municipalityID string
-	contextVersion int
-	triggerType    string
-	attempts       int
-	maxAttempts    int
-	title          string
-	description    string
-	district       string
-	city           string
-	complaintType  string
-	latitude       *float64
-	longitude      *float64
-	photoKey       *string
-	photoMime      *string
-	amendmentsJSON string
+	jobID            string
+	requestID        string
+	complaintID      string
+	municipalityID   string
+	contextVersion   int
+	triggerType      string
+	attempts         int
+	maxAttempts      int
+	title            string
+	description      string
+	district         string
+	city             string
+	complaintType    string
+	latitude         *float64
+	longitude        *float64
+	photoKey         *string
+	photoMime        *string
+	amendmentsJSON   string
+	reviewedChatJSON string
 }
 
 func (w *workflow) claimInferenceJob(ctx context.Context, jobID, lease string) (*claimedInferenceJob, error) {
@@ -101,13 +102,13 @@ func (w *workflow) claimInferenceJob(ctx context.Context, jobID, lease string) (
 	err = tx.QueryRow(ctx, `
 		SELECT c.municipalityId::text, c.complaint_type, c.photoKey, c.photoMime,
 		       cv.effective_title, cv.effective_description, cv.effective_district, cv.effective_city,
-		       cv.effective_latitude, cv.effective_longitude, cv.accepted_amendments_json::text
+		       cv.effective_latitude, cv.effective_longitude, cv.accepted_amendments_json::text, array_to_json(cv.reviewed_chat_ids)::text
 		FROM laksaComplaints c
 		JOIN complaint_context_versions cv ON cv.complaint_id = c.id AND cv.version = $2
 		WHERE c.id = $1`, j.complaintID, j.contextVersion).Scan(
 		&j.municipalityID, &j.complaintType, &j.photoKey, &j.photoMime,
 		&j.title, &j.description, &j.district, &j.city,
-		&j.latitude, &j.longitude, &j.amendmentsJSON,
+		&j.latitude, &j.longitude, &j.amendmentsJSON, &j.reviewedChatJSON,
 	)
 	if err != nil {
 		return nil, err
@@ -166,12 +167,41 @@ func (w *workflow) catalog(ctx context.Context) ([]string, []string, error) {
 	return categories, agencies, err
 }
 
-// processInferenceJob runs GRACE-LAKSA (and optionally gated Featherless fallback) and saves an immutable
+// processInferenceJob runs GRACE-LAKSA and saves an immutable
 // prediction record. Per Business Invariant #8, AI predictions NEVER autonomously modify official
 // categoryLabel, agencyId, or forwarded state.
 func (w *workflow) processInferenceJob(ctx context.Context, j *claimedInferenceJob, lease string) error {
 	var amendments []inferenceAmendmentPayload
 	_ = json.Unmarshal([]byte(j.amendmentsJSON), &amendments)
+	var messageIDs []string
+	if j.reviewedChatJSON != "" {
+		if err := json.Unmarshal([]byte(j.reviewedChatJSON), &messageIDs); err != nil {
+			return err
+		}
+	}
+	if len(messageIDs) > 0 {
+		rows, err := w.db.Query(ctx, connectedComplaintsSQL+` SELECT m.body FROM unnest($3::uuid[]) WITH ORDINALITY AS selected(id,ord) JOIN complaint_messages m ON m.id=selected.id WHERE m.complaint_id IN (SELECT id FROM connected) AND m.visibility='public_participants' AND m.sender_role='citizen' AND m.message_type IN ('text','attachment') AND m.is_redacted=false ORDER BY selected.ord`, j.complaintID, j.municipalityID, messageIDs)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var body string
+			if err := rows.Scan(&body); err != nil {
+				rows.Close()
+				return err
+			}
+			if len(amendments) >= 100 {
+				rows.Close()
+				return errors.New("reviewed complaint context exceeds inference amendment limit")
+			}
+			amendments = append(amendments, inferenceAmendmentPayload{FieldKey: "chat_warga", Value: body, SequenceNumber: len(amendments) + 1})
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return err
+		}
+	}
 
 	var titlePtr *string
 	if strings.TrimSpace(j.title) != "" {
@@ -226,34 +256,6 @@ func (w *workflow) processInferenceJob(ctx context.Context, j *claimedInferenceJ
 			execStatus = "failed"
 		} else {
 			execStatus = "succeeded"
-		}
-	}
-
-	// Optional Featherless fallback strictly blocked for confidential oversight/whistleblower reports
-	if (graceErr != nil || conf == nil || *conf < 0.65) &&
-		j.complaintType != "oversight" &&
-		w.featherless != nil && w.featherless.apiKey != "" && w.featherless.model != "" {
-		categories, agencies, catErr := w.catalog(ctx)
-		if catErr == nil && len(categories) > 0 && len(agencies) > 0 {
-			var photo []byte
-			mime := ""
-			if j.photoKey != nil && w.photos != nil && j.photoMime != nil {
-				photo, _ = w.photos.get(ctx, *j.photoKey)
-				mime = *j.photoMime
-			}
-			fb, fbErr := w.featherless.predict(ctx, j.description, photo, mime, graceResp, categories, agencies)
-			if fbErr == nil {
-				if c := strings.TrimSpace(fb.Category); c != "" {
-					predCat = &c
-				}
-				if a := strings.TrimSpace(fb.Agency); a != "" {
-					predAg = &a
-				}
-				conf = fb.Confidence
-				engine = "featherless"
-				modelVersion = w.featherless.model
-				execStatus = "succeeded"
-			}
 		}
 	}
 

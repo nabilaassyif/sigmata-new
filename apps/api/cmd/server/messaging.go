@@ -1285,6 +1285,38 @@ func (w *workflow) redactMessageHandler(rw http.ResponseWriter, r *http.Request)
 
 	var vis string
 	var seq int64
+	// Invalidate every current case context that references this message.
+	if err = lockCaseMemory(r.Context(), tx, munID); err != nil {
+		http.Error(rw, "service unavailable", 503)
+		return
+	}
+	rows, err := tx.Query(r.Context(), `SELECT c.id::text FROM laksaComplaints c JOIN complaint_context_versions v ON v.complaint_id=c.id AND v.version=c.effective_context_version WHERE c.municipalityId=$1 AND $2::uuid=ANY(v.reviewed_chat_ids) ORDER BY c.id`, munID, msgID)
+	if err != nil {
+		http.Error(rw, "service unavailable", 503)
+		return
+	}
+	var affected []string
+	for rows.Next() {
+		var id string
+		if rows.Scan(&id) != nil {
+			rows.Close()
+			http.Error(rw, "service unavailable", 503)
+			return
+		}
+		affected = append(affected, id)
+	}
+	if rows.Err() != nil {
+		rows.Close()
+		http.Error(rw, "service unavailable", 503)
+		return
+	}
+	rows.Close()
+	for _, id := range affected {
+		if _, _, err = updateReviewedChatContext(r.Context(), tx, id, viewer.Identity.Subject, msgID, false); err != nil {
+			http.Error(rw, "service unavailable", 503)
+			return
+		}
+	}
 	err = tx.QueryRow(r.Context(), `
 		UPDATE complaint_messages
 		SET is_redacted=true, redacted_at=now(), redacted_by=$3, redaction_reason=$4
