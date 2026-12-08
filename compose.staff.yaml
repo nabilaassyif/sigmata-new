@@ -1,0 +1,23 @@
+services:
+  staff-web:
+    image: sigmata-staff-web:local
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    networks: [proxy, shared-infra]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.sigmata-staff.rule=Host(`staff-sigmata.dftrg.com`)
+      - traefik.http.routers.sigmata-staff.entrypoints=websecure
+      - traefik.http.routers.sigmata-staff.tls=true
+      - traefik.http.routers.sigmata-staff.tls.certresolver=letsencrypt
+      - traefik.http.services.sigmata-staff.loadbalancer.server.port=8080
+
+networks:
+  proxy:
+    external: true
+  shared-infra:
+    external: true
+    name: shared-infra
