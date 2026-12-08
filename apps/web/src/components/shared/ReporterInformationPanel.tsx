@@ -17,12 +17,12 @@ export function ReporterInformationPanel({
   return (
     <section
       aria-label="Panel Informasi Pelapor"
-      className="flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-3.5 shadow-2xs"
+      className="flex flex-col justify-between rounded-md border border-neutral-200 bg-white p-3.5"
     >
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-900">
-            <User className="h-3.5 w-3.5 text-[#007a7a]" aria-hidden="true" />
+            <User className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
             Informasi Pelapor
           </h3>
           <span

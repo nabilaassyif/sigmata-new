@@ -26,8 +26,8 @@ export function KasiViralMonitoringPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-2 rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-2.5 text-xs text-teal-900">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#007a7a]" />
+      <div className="flex items-start gap-2 rounded-md border border-teal-200 bg-teal-50/70 px-4 py-2.5 text-xs text-teal-900">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
         <span>
           <strong>Hanya Pengaduan Publik:</strong> Pemantauan viral mengecualikan laporan privat dan pengawasan rahasia.{' '}
           <strong>Skor Trending Publik</strong> melacak lonjakan dukungan/koroborasi 24 jam terakhir secara terpisah dari{' '}
@@ -67,7 +67,7 @@ export function KasiViralMonitoringPage({
         />
       </div>
 
-      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-md border border-neutral-200 bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-neutral-50 text-[11px] uppercase text-neutral-500">
@@ -104,11 +104,11 @@ export function KasiViralMonitoringPage({
                   <tr key={item.id} className="hover:bg-neutral-50">
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-[#007a7a]">
+                        <span className="font-mono font-bold text-[var(--primary)]">
                           {item.officialNumber || item.id.slice(0, 8)}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
                             item.viralStatus === 'viral_meningkat'
                               ? 'bg-rose-100 text-rose-800'
                               : item.viralStatus === 'diperhatikan_publik'
@@ -133,7 +133,7 @@ export function KasiViralMonitoringPage({
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className="font-semibold text-[#007a7a]">
+                      <span className="font-semibold text-[var(--primary)]">
                         +{item.upvotes24h} duk / +{item.corroborations24h} korob
                       </span>
                     </td>
@@ -166,7 +166,7 @@ export function KasiViralMonitoringPage({
                           <button
                             type="button"
                             onClick={() => onRequestReassign(item.id)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#007a7a] px-2.5 py-1 text-[11px] font-semibold text-white"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[var(--primary)] px-2.5 py-1 text-[11px] font-semibold text-white"
                           >
                             <RefreshCw className="h-3 w-3" /> Alihkan
                           </button>

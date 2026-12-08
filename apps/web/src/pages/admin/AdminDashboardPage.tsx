@@ -30,17 +30,17 @@ export function AdminDashboardPage() {
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-neutral-200" />
+            <div key={i} className="h-24 animate-pulse-subtle rounded-md bg-neutral-200" />
           ))}
         </div>
-        <div className="h-56 animate-pulse rounded-xl bg-neutral-200" />
+        <div className="h-56 animate-pulse-subtle rounded-md bg-neutral-200" />
       </div>
     );
   }
 
   if (isError || !data) {
     return (
-      <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-xs text-rose-800">
+      <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-6 text-xs text-rose-800">
         <p className="font-bold">Gagal memuat ringkasan administrasi sistem.</p>
         <p className="mt-1">{error instanceof Error ? error.message : 'Kesalahan jaringan'}</p>
         <button
@@ -67,7 +67,7 @@ export function AdminDashboardPage() {
           type="button"
           onClick={() => void refetch()}
           disabled={isFetching}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-[#007a7a] hover:text-[#007a7a] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-[var(--primary)] hover:text-[var(--primary)] disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />
           Segarkan Ringkasan
@@ -124,7 +124,7 @@ export function AdminDashboardPage() {
 
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Configuration Completeness Issues */}
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs lg:col-span-7">
+        <section className="rounded-md border border-neutral-200 bg-white p-4 lg:col-span-7">
           <div className="mb-3 flex items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
             <div>
               <h2 className="text-sm font-bold text-neutral-900">Kelengkapan Konfigurasi Sistem</h2>
@@ -138,7 +138,7 @@ export function AdminDashboardPage() {
           </div>
 
           {issues.length === 0 ? (
-            <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-900">
+            <div className="flex items-center gap-2.5 rounded-md border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-900">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
               <div>
                 <div className="font-bold">Seluruh konfigurasi administratif inti lengkap</div>
@@ -157,16 +157,16 @@ export function AdminDashboardPage() {
         </section>
 
         {/* System Integration Summary */}
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs lg:col-span-5">
+        <section className="rounded-md border border-neutral-200 bg-white p-4 lg:col-span-5">
           <div className="mb-3 flex items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
             <div>
               <h2 className="flex items-center gap-1.5 text-sm font-bold text-neutral-900">
-                <Activity className="h-4 w-4 text-[#007a7a]" aria-hidden="true" />
+                <Activity className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
                 Ringkasan Integrasi Sistem
               </h2>
               <p className="text-[11px] text-neutral-500">Status langsung layanan pendukung aplikasi.</p>
             </div>
-            <Link to="/integrasi" className="text-xs font-semibold text-[#007a7a] hover:underline">
+            <Link to="/integrasi" className="text-xs font-semibold text-[var(--primary)] hover:underline">
               Detail Integrasi
             </Link>
           </div>
@@ -180,7 +180,7 @@ export function AdminDashboardPage() {
       </div>
 
       {/* Recent Administrative Activity */}
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+      <section className="rounded-md border border-neutral-200 bg-white p-4">
         <div className="mb-2 flex items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
           <div>
             <h2 className="text-sm font-bold text-neutral-900">Aktivitas Administratif Terbaru</h2>
@@ -188,7 +188,7 @@ export function AdminDashboardPage() {
               Riwayat perubahan akun staf, organisasi, kategori, routing, dan kebijakan SLA.
             </p>
           </div>
-          <Link to="/audit-log" className="text-xs font-semibold text-[#007a7a] hover:underline">
+          <Link to="/audit-log" className="text-xs font-semibold text-[var(--primary)] hover:underline">
             Buka Audit Log Lengkap
           </Link>
         </div>

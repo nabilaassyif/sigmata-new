@@ -418,14 +418,14 @@ export function ComplaintReviewDialog({
       onClick={onClose}
     >
       <div
-        className="flex h-[94vh] w-full max-w-[1620px] flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-[#f4f7f8] shadow-2xl"
+        className="flex h-[94vh] w-full max-w-[1620px] flex-col overflow-hidden rounded-lg border border-neutral-200 bg-[var(--canvas)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-white px-5 py-3.5">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-bold text-[#007a7a]">
+              <span className="font-mono text-sm font-bold text-[var(--primary)]">
                 {effective?.officialNumber || cid.slice(0, 8)}
               </span>
               <span
@@ -474,7 +474,7 @@ export function ComplaintReviewDialog({
               type="button"
               onClick={() => void invalidateAll()}
               disabled={isFetchingAny}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isFetchingAny ? 'animate-spin' : ''}`} />
               Segarkan
@@ -485,7 +485,7 @@ export function ComplaintReviewDialog({
               type="button"
               onClick={onClose}
               aria-label="Tutup modal tinjauan pengaduan"
-              className="inline-flex items-center gap-1 rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-100"
+              className="inline-flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-100"
             >
               <X className="h-4 w-4" aria-hidden="true" />
               Tutup
@@ -498,7 +498,7 @@ export function ComplaintReviewDialog({
           {toast && (
             <div
               role="status"
-              className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+              className={`flex items-center justify-between gap-2 rounded-md border px-3.5 py-2.5 text-xs font-semibold ${
                 toast.kind === 'ok'
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                   : 'border-rose-300 bg-rose-50 text-rose-900'
@@ -533,15 +533,15 @@ export function ComplaintReviewDialog({
           {isInitialLoading ? (
             <div className="space-y-4">
               <div className="grid gap-4 lg:grid-cols-3">
-                <div className="h-48 animate-pulse rounded-xl bg-neutral-200" />
-                <div className="h-48 animate-pulse rounded-xl bg-neutral-200" />
-                <div className="h-48 animate-pulse rounded-xl bg-neutral-200" />
+                <div className="h-48 animate-pulse-subtle rounded-md bg-neutral-200" />
+                <div className="h-48 animate-pulse-subtle rounded-md bg-neutral-200" />
+                <div className="h-48 animate-pulse-subtle rounded-md bg-neutral-200" />
               </div>
-              <div className="h-28 animate-pulse rounded-xl bg-neutral-200" />
-              <div className="h-64 animate-pulse rounded-xl bg-neutral-200" />
+              <div className="h-28 animate-pulse-subtle rounded-md bg-neutral-200" />
+              <div className="h-64 animate-pulse-subtle rounded-md bg-neutral-200" />
             </div>
           ) : effectiveQuery.error || !effective || !orig ? (
-            <div className="rounded-xl border border-rose-300 bg-rose-50 p-6 text-sm text-rose-900">
+            <div className="rounded-md border border-rose-300 bg-rose-50 p-6 text-sm text-rose-900">
               <div className="font-bold">Tidak Dapat Membuka Detail Pengaduan</div>
               <p className="mt-1 text-xs">
                 {effectiveQuery.error instanceof Error
@@ -617,9 +617,9 @@ export function ComplaintReviewDialog({
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveTab(key)}
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007a7a] ${
+                      className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
                         isActive
-                          ? 'bg-[#007a7a] text-white shadow-2xs'
+                          ? 'bg-[var(--primary)] text-white'
                           : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
                       }`}
                     >
@@ -627,8 +627,8 @@ export function ComplaintReviewDialog({
                       <span>{label}</span>
                       {typeof badge === 'number' && badge > 0 && (
                         <span
-                          className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
-                            isActive ? 'bg-white/20 text-white' : 'bg-[#e6f5f5] text-[#007a7a]'
+                          className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
+                            isActive ? 'bg-white/20 text-white' : 'bg-[var(--primary-subtle)] text-[var(--primary)]'
                           }`}
                         >
                           {badge}
@@ -642,7 +642,7 @@ export function ComplaintReviewDialog({
               {/* Tab 1: Detail Laporan */}
               <div className={activeTab === 'detail' ? 'space-y-4' : 'hidden'}>
                 {returnedAssignments.length > 0 && workflowStage === 'pending_disposition' && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-300 bg-orange-50 p-3.5 text-xs text-orange-950">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-orange-300 bg-orange-50 p-3.5 text-xs text-orange-950">
                     <div>
                       <div className="font-bold">
                         Dikembalikan OPD ({returnedAssignments[0].agencyLabel})
@@ -663,7 +663,7 @@ export function ComplaintReviewDialog({
 
                 <div className="grid gap-4 lg:grid-cols-2">
                   {/* Immutable Original Submission */}
-                  <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+                  <section className="rounded-md border border-neutral-200 bg-white p-4">
                     <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
                       <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-900">
                         <Lock className="h-3.5 w-3.5 text-neutral-500" aria-hidden="true" />
@@ -693,13 +693,13 @@ export function ComplaintReviewDialog({
                   </section>
 
                   {/* Current Effective Context */}
-                  <section className="rounded-xl border border-[#b2dede] bg-white p-4 shadow-2xs">
-                    <div className="flex items-center justify-between gap-2 border-b border-[#e2eeee] pb-2.5">
-                      <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-[#005f5f]">
-                        <FileText className="h-3.5 w-3.5 text-[#007a7a]" aria-hidden="true" />
+                  <section className="rounded-md border border-[var(--primary-border)] bg-[var(--surface)] p-4">
+                    <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+                      <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--primary)]">
+                        <FileText className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
                         Konteks Efektif Saat Ini (v{effective.contextVersion})
                       </h3>
-                      <span className="rounded bg-[#e6f5f5] px-2 py-0.5 text-[11px] font-semibold text-[#007a7a]">
+                      <span className="rounded bg-[var(--primary-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--primary)]">
                         {effective.acceptedAmendments.length} Amandemen Diterima
                       </span>
                     </div>
@@ -716,7 +716,7 @@ export function ComplaintReviewDialog({
 
                       {effective.acceptedAmendments.length > 0 && (
                         <div className="space-y-1">
-                          <div className="text-[11px] font-bold uppercase tracking-wide text-[#007a7a]">
+                          <div className="text-[11px] font-bold uppercase tracking-wide text-[var(--primary)]">
                             Informasi Tambahan Terverifikasi
                           </div>
                           {effective.acceptedAmendments.map((am) => (
@@ -757,7 +757,7 @@ export function ComplaintReviewDialog({
 
                 {/* Context Version History */}
                 {effective.versions && effective.versions.length > 0 && (
-                  <section className="rounded-xl border border-neutral-200 bg-white p-3.5 shadow-2xs">
+                  <section className="rounded-md border border-neutral-200 bg-white p-3.5">
                     <button
                       type="button"
                       onClick={() => setShowVersionHistory((p) => !p)}
@@ -894,7 +894,7 @@ export function ComplaintReviewDialog({
                 )}
 
                 {readOnlySupervisory ? (
-                  <section className="rounded-xl border border-neutral-200 bg-white p-4">
+                  <section className="rounded-md border border-neutral-200 bg-white p-4">
                     <div className="flex items-center justify-between gap-2">
                       <h4 className="text-xs font-bold uppercase tracking-wide text-neutral-700">
                         Status Penugasan Operator &amp; Disposisi OPD (Baca Saja)
@@ -994,7 +994,7 @@ export function ComplaintReviewDialog({
               {/* Tab 4: Chat dan RFI (OPR-05) */}
               <div className={activeTab === 'chat_rfi' ? 'space-y-4' : 'hidden'}>
                 {readOnlySupervisory ? (
-                  <section className="rounded-xl border border-neutral-200 bg-white p-4">
+                  <section className="rounded-md border border-neutral-200 bg-white p-4">
                     <div className="flex items-center justify-between gap-2">
                       <h4 className="text-xs font-bold uppercase tracking-wide text-neutral-700">
                         Ringkasan RFI &amp; Komunikasi Operasional (Baca Saja)
@@ -1139,7 +1139,7 @@ export function ComplaintReviewDialog({
                         ? 'Wajib tuliskan alasan resmi...'
                         : 'Catatan tambahan (opsional)...'
                     }
-                    className="min-w-[240px] flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs focus:border-[#007a7a] focus:outline-none"
+                    className="min-w-[240px] flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs focus:border-[var(--primary)] focus:outline-none"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -1150,7 +1150,7 @@ export function ComplaintReviewDialog({
                     className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-55 ${
                       footerConfirm.kind === 'reject'
                         ? 'bg-rose-700 hover:bg-rose-800'
-                        : 'bg-[#007a7a] hover:bg-[#006262]'
+                        : 'bg-[var(--primary)] hover:bg-[var(--primary-hover)]'
                     }`}
                   >
                     {busyKey ? 'Memproses...' : 'Ya, Jalankan'}
@@ -1186,7 +1186,7 @@ export function ComplaintReviewDialog({
                           <button
                             type="button"
                             onClick={() => onRequestSupervisoryReassign(cid)}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#006262]"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
                           >
                             <RefreshCw className="h-3.5 w-3.5" /> Alihkan Operator (Supervisi)
                           </button>
@@ -1199,7 +1199,7 @@ export function ComplaintReviewDialog({
                       <button
                         type="button"
                         onClick={() => setFooterConfirm({ kind: 'approve_verify' })}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#006262]"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> Setujui Verifikasi
                       </button>
@@ -1228,7 +1228,7 @@ export function ComplaintReviewDialog({
                       <button
                         type="button"
                         onClick={() => setActiveTab('classification')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#006262]"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
                       >
                         <Truck className="h-3.5 w-3.5" />
                         {returnedAssignments.length > 0 ? 'Redistribusi OPD' : 'Klasifikasi & Disposisi OPD'}
@@ -1259,7 +1259,7 @@ export function ComplaintReviewDialog({
                         <button
                           type="button"
                           onClick={() => setActiveTab('chat_rfi')}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#006262]"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
                         >
                           <MessageSquare className="h-3.5 w-3.5" /> Chat &amp; RFI
                         </button>

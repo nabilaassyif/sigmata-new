@@ -395,41 +395,41 @@ export const WORKFLOW_STAGE_META: Record<
   pending_verification: {
     label: 'Menunggu Verifikasi',
     icon: 'search',
-    badgeClass: 'bg-amber-50 text-amber-900 border-amber-300',
+    badgeClass: 'bg-[var(--warning-subtle)] text-[var(--warning)] border-[var(--warning-border)]',
   },
   pending_disposition: {
     label: 'Menunggu Disposisi Operator',
     icon: 'clock',
-    badgeClass: 'bg-sky-50 text-sky-900 border-sky-300',
+    badgeClass: 'bg-[var(--info-subtle)] text-[var(--info)] border-[var(--info-border)]',
   },
   pending_opd_acceptance: {
     label: 'Menunggu Penerimaan OPD',
     icon: 'truck',
-    badgeClass: 'bg-indigo-50 text-indigo-900 border-indigo-300',
+    badgeClass: 'bg-[var(--info-subtle)] text-[var(--info)] border-[var(--info-border)]',
   },
   in_progress: {
     label: 'Sedang Ditangani OPD',
     icon: 'clock',
-    badgeClass: 'bg-teal-50 text-teal-900 border-teal-300',
+    badgeClass: 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary-border)]',
   },
   pending_resolution_review: {
     label: 'Verifikasi Penyelesaian',
     icon: 'alert',
-    badgeClass: 'bg-purple-50 text-purple-900 border-purple-300',
+    badgeClass: 'bg-[var(--warning-subtle)] text-[var(--warning)] border-[var(--warning-border)]',
   },
   resolved: {
     label: 'Selesai',
     icon: 'check',
-    badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+    badgeClass: 'bg-[var(--success-subtle)] text-[var(--success)] border-[var(--success-border)]',
   },
   closed: {
     label: 'Ditutup',
     icon: 'check',
-    badgeClass: 'bg-neutral-100 text-neutral-800 border-neutral-300',
+    badgeClass: 'bg-[var(--surface-subtle)] text-[var(--ink-secondary)] border-[var(--border-strong)]',
   },
   rejected: {
     label: 'Ditolak',
     icon: 'x',
-    badgeClass: 'bg-red-50 text-red-900 border-red-300',
+    badgeClass: 'bg-[var(--danger-subtle)] text-[var(--danger)] border-[var(--danger-border)]',
   },
 };

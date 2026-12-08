@@ -38,7 +38,7 @@ export function AdminKpiPanel() {
 
   if (loading && !data) {
     return (
-      <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
+      <div className="rounded-lg border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
         Memuat laporan KPI, SLA &amp; SLO seluruh OPD dan operator...
       </div>
     );
@@ -57,7 +57,7 @@ export function AdminKpiPanel() {
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           Segarkan
@@ -65,14 +65,14 @@ export function AdminKpiPanel() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800">{error}</div>
+        <div className="rounded-md border border-red-200 bg-red-50 p-3.5 text-xs text-red-800">{error}</div>
       )}
 
       {data && (
         <>
           {/* SLO Summary Banner */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+            <div className="rounded-lg border border-neutral-200 bg-white p-4">
               <div className="flex items-center justify-between text-xs font-medium text-neutral-500">
                 <span>Target SLO Kepatuhan SLA</span>
                 <Target className="h-4 w-4 text-teal-700" />
@@ -86,7 +86,7 @@ export function AdminKpiPanel() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+            <div className="rounded-lg border border-neutral-200 bg-white p-4">
               <div className="text-xs font-medium text-neutral-500">Capaian SLA Keseluruhan</div>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="text-2xl font-extrabold text-neutral-900">
@@ -115,7 +115,7 @@ export function AdminKpiPanel() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+            <div className="rounded-lg border border-neutral-200 bg-white p-4">
               <div className="text-xs font-medium text-neutral-500">Selesai vs Dalam Proses</div>
               <div className="mt-2 text-2xl font-extrabold text-teal-700">
                 {data.summary?.resolvedCount ?? 0} <span className="text-sm font-semibold text-neutral-400">/</span>{' '}
@@ -126,7 +126,7 @@ export function AdminKpiPanel() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+            <div className="rounded-lg border border-neutral-200 bg-white p-4">
               <div className="text-xs font-medium text-neutral-500">Melewati SLA &amp; RFI Aktif</div>
               <div className="mt-2 flex items-baseline gap-3">
                 <span className="text-2xl font-extrabold text-rose-700">{data.summary?.overdueCount ?? 0}</span>
@@ -141,7 +141,7 @@ export function AdminKpiPanel() {
           </div>
 
           {/* All OPDs KPI/SLA Table */}
-          <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xs">
+          <section className="rounded-lg border border-neutral-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-neutral-900">
@@ -200,7 +200,7 @@ export function AdminKpiPanel() {
                         <td className="px-3 py-2.5 font-semibold text-neutral-900">
                           {opd.agencyLabel}
                           {!opd.enabled && (
-                            <span className="ml-2 rounded bg-neutral-200 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600">
+                            <span className="ml-2 rounded bg-neutral-200 px-1.5 py-0.5 text-[11px] font-medium text-neutral-600">
                               Nonaktif
                             </span>
                           )}
@@ -212,7 +212,7 @@ export function AdminKpiPanel() {
                         <td className="px-3 py-2.5 text-right font-mono font-bold">{opd.onTimePct}%</td>
                         <td className="px-3 py-2.5 text-center">
                           <span
-                            className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            className={`inline-block rounded px-2 py-0.5 text-[11px] font-semibold ${
                               opd.meetsSloTarget
                                 ? 'bg-emerald-50 text-emerald-700'
                                 : 'bg-rose-50 text-rose-700'
@@ -230,7 +230,7 @@ export function AdminKpiPanel() {
           </section>
 
           {/* All Operators KPI Table */}
-          <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xs">
+          <section className="rounded-lg border border-neutral-200 bg-white p-5">
             <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
               <div>
                 <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-900">
@@ -279,7 +279,7 @@ export function AdminKpiPanel() {
                         <td className="px-3 py-2.5 text-right font-mono font-bold text-teal-800">{op.totalActions}</td>
                         <td className="px-3 py-2.5 text-center">
                           <span
-                            className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            className={`inline-block rounded px-2 py-0.5 text-[11px] font-semibold ${
                               op.accountStatus === 'active'
                                 ? 'bg-emerald-50 text-emerald-700'
                                 : 'bg-neutral-100 text-neutral-600'

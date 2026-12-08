@@ -107,7 +107,7 @@ export function KasiProfilePage({
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-xs">
+      <div className="rounded-md border border-neutral-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
           <div className="flex items-center gap-3">
             {avatarUrl ? (
@@ -117,7 +117,7 @@ export function KasiProfilePage({
                 className="h-14 w-14 rounded-full border border-neutral-200 object-cover"
               />
             ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#007a7a] text-white">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--primary)] text-white">
                 <User className="h-6 w-6" />
               </div>
             )}
@@ -163,7 +163,7 @@ export function KasiProfilePage({
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900 focus:border-[#007a7a] focus:outline-none"
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900 focus:border-[var(--primary)] focus:outline-none"
               />
             </div>
 
@@ -177,7 +177,7 @@ export function KasiProfilePage({
                 value={employeeNumber}
                 onChange={(e) => setEmployeeNumber(e.target.value)}
                 placeholder="NIP / Kode Kepegawaian"
-                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900 focus:border-[#007a7a] focus:outline-none"
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900 focus:border-[var(--primary)] focus:outline-none"
               />
             </div>
 
@@ -191,7 +191,7 @@ export function KasiProfilePage({
                 value={position}
                 onChange={(e) => setPosition(e.target.value)}
                 placeholder="Kepala Seksi Layanan Pengaduan"
-                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900 focus:border-[#007a7a] focus:outline-none"
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900 focus:border-[var(--primary)] focus:outline-none"
               />
             </div>
 
@@ -205,13 +205,13 @@ export function KasiProfilePage({
                 value={officialPhone}
                 onChange={(e) => setOfficialPhone(e.target.value)}
                 placeholder="021-..."
-                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900 focus:border-[#007a7a] focus:outline-none"
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs text-neutral-900 focus:border-[var(--primary)] focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#007a7a]" />
+          <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
             <div>
               <div>
                 <strong>Peran Keycloak Aktif:</strong>{' '}
@@ -239,7 +239,7 @@ export function KasiProfilePage({
             <button
               type="submit"
               disabled={saveMut.isPending}
-              className="rounded-lg bg-[#007a7a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#006262] disabled:opacity-50"
+              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
             >
               {saveMut.isPending ? 'Menyimpan...' : 'Simpan Perubahan Profil'}
             </button>

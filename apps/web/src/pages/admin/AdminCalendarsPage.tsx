@@ -137,7 +137,7 @@ export function AdminCalendarsPage() {
     }
   };
 
-  if (calsQuery.isLoading) return <div className="h-64 animate-pulse rounded-xl bg-neutral-200" />;
+  if (calsQuery.isLoading) return <div className="h-64 animate-pulse-subtle rounded-md bg-neutral-200" />;
 
   const workingDays = selected && editDays && selected.id === selectedId ? editDays : selected?.workingDays || [1, 2, 3, 4, 5];
 
@@ -153,22 +153,22 @@ export function AdminCalendarsPage() {
   return (
     <div className="space-y-4">
       {toast && (
-        <div role={toast.kind === 'err' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-2.5 text-xs font-medium ${toast.kind === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`}>
+        <div role={toast.kind === 'err' ? 'alert' : 'status'} className={`rounded-md border px-4 py-2.5 text-xs font-medium ${toast.kind === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`}>
           {toast.text}
         </div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-12">
         {/* Calendar Inventory */}
-        <aside className="space-y-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-2xs lg:col-span-4">
+        <aside className="space-y-2 rounded-md border border-neutral-200 bg-white p-3 lg:col-span-4">
           <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-neutral-500">Daftar Kalender Kerja</h2>
           {items.map((c) => (
             <button
               key={c.id}
               type="button"
               onClick={() => chooseCalendar(c)}
-              className={`w-full rounded-xl border p-3 text-left transition ${
-                selected?.id === c.id ? 'border-[#007a7a] bg-[#f4fbfb]' : 'border-neutral-200 hover:bg-neutral-50'
+              className={`w-full rounded-md border p-3 text-left transition ${
+                selected?.id === c.id ? 'border-[var(--primary)] bg-[var(--primary-subtle)]' : 'border-neutral-200 hover:bg-neutral-50'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -189,11 +189,11 @@ export function AdminCalendarsPage() {
         <section className="space-y-4 lg:col-span-8">
           {selected && (
             <>
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-md border border-neutral-200 bg-white p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
                   <div>
                     <h2 className="flex items-center gap-1.5 text-sm font-bold text-neutral-900">
-                      <CalendarClock className="h-4 w-4 text-[#007a7a]" aria-hidden="true" />
+                      <CalendarClock className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
                       {selected.name}
                     </h2>
                     <p className="text-[11px] text-neutral-500">
@@ -203,7 +203,7 @@ export function AdminCalendarsPage() {
                   <button
                     type="button"
                     onClick={() => setImportOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#007a7a] px-3 py-1.5 text-xs font-semibold text-[#007a7a] hover:bg-[#e6f5f5]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)]"
                   >
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     Impor Hari Libur
@@ -226,7 +226,7 @@ export function AdminCalendarsPage() {
                               setEditDays(next);
                             }}
                             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                              checked ? 'border-[#007a7a] bg-[#e6f5f5] text-[#007a7a]' : 'border-neutral-200 bg-neutral-50 text-neutral-500'
+                              checked ? 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary)]' : 'border-neutral-200 bg-neutral-50 text-neutral-500'
                             }`}
                           >
                             {d.label}
@@ -261,7 +261,7 @@ export function AdminCalendarsPage() {
                       type="button"
                       disabled={saveCalMut.isPending}
                       onClick={() => saveCalMut.mutate()}
-                      className="rounded-lg bg-[#007a7a] px-4 py-1.5 text-xs font-semibold text-white"
+                      className="rounded-lg bg-[var(--primary)] px-4 py-1.5 text-xs font-semibold text-white"
                     >
                       Simpan Kalender
                     </button>
@@ -270,7 +270,7 @@ export function AdminCalendarsPage() {
               </div>
 
               {/* Monthly Calendar Visualization */}
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-md border border-neutral-200 bg-white p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-600">Visualisasi Kalender Bulanan</h3>
                   <input
@@ -310,7 +310,7 @@ export function AdminCalendarsPage() {
                         }`}
                       >
                         <div className="font-bold">{dayNum}</div>
-                        {ex && <div className="truncate text-[9px] font-semibold">{ex.description}</div>}
+                        {ex && <div className="truncate text-[11px] font-semibold">{ex.description}</div>}
                       </div>
                     );
                   })}
@@ -318,7 +318,7 @@ export function AdminCalendarsPage() {
               </div>
 
               {/* Editable Exceptions Table */}
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-md border border-neutral-200 bg-white p-4">
                 <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-600">
                   Daftar Pengecualian & Hari Libur ({selected.exceptions.length})
                 </h3>
@@ -361,7 +361,7 @@ export function AdminCalendarsPage() {
                     <option value="exceptional_non_working">Non-Kerja Khusus</option>
                     <option value="exceptional_working">Hari Kerja Khusus</option>
                   </select>
-                  <button type="submit" disabled={addExMut.isPending} className="inline-flex items-center gap-1 rounded-lg bg-[#007a7a] px-3 py-1.5 text-xs font-semibold text-white">
+                  <button type="submit" disabled={addExMut.isPending} className="inline-flex items-center gap-1 rounded-lg bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-white">
                     <Plus className="h-3.5 w-3.5" /> Tambah
                   </button>
                 </form>
@@ -372,7 +372,7 @@ export function AdminCalendarsPage() {
                       <div>
                         <span className="font-mono font-bold text-neutral-900">{ex.exceptionDate}</span>
                         <span className="ml-2 text-neutral-700">{ex.description}</span>
-                        <span className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold ${ex.isWorkingDay ? 'bg-sky-50 text-sky-800' : 'bg-rose-50 text-rose-800'}`}>
+                        <span className={`ml-2 rounded px-1.5 py-0.5 text-[11px] font-semibold ${ex.isWorkingDay ? 'bg-sky-50 text-sky-800' : 'bg-rose-50 text-rose-800'}`}>
                           {ex.isWorkingDay ? 'Hari Kerja Khusus' : 'Libur'}
                         </span>
                       </div>
@@ -390,7 +390,7 @@ export function AdminCalendarsPage() {
 
       {importOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Impor Hari Libur Kalender">
-          <div className="w-full max-w-xl rounded-2xl border border-neutral-200 bg-white p-5 shadow-xl text-xs">
+          <div className="w-full max-w-xl rounded-lg border border-neutral-200 bg-white p-5 shadow-xl text-xs">
             <h2 className="text-sm font-bold text-neutral-900">Impor Daftar Hari Libur (Pratinjau & Validasi Duplikat)</h2>
             <p className="mt-1 text-neutral-500">Masukkan satu entri per baris dengan format: <code>YYYY-MM-DD, Keterangan</code></p>
             <textarea
@@ -402,13 +402,13 @@ export function AdminCalendarsPage() {
               className="mt-3 w-full rounded-lg border border-neutral-300 p-2.5 font-mono text-xs"
             />
             <div className="mt-2 flex justify-end">
-              <button type="button" onClick={parseImportText} className="rounded-lg border border-[#007a7a] px-3 py-1.5 font-semibold text-[#007a7a]">
+              <button type="button" onClick={parseImportText} className="rounded-lg border border-[var(--primary)] px-3 py-1.5 font-semibold text-[var(--primary)]">
                 Pratinjau Impor
               </button>
             </div>
 
             {importPreview && (
-              <div className="mt-3 space-y-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+              <div className="mt-3 space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
                 <div className="flex gap-3 font-semibold">
                   <span className="text-emerald-700">Siap Impor: {importPreview.readyCount}</span>
                   <span className="text-amber-700">Duplikat (Dilewati): {importPreview.duplicateCount}</span>
@@ -431,7 +431,7 @@ export function AdminCalendarsPage() {
                 type="button"
                 disabled={!importPreview || importPreview.readyCount === 0 || commitImportMut.isPending}
                 onClick={() => commitImportMut.mutate()}
-                className="rounded-lg bg-[#007a7a] px-4 py-1.5 font-semibold text-white disabled:opacity-40"
+                className="rounded-lg bg-[var(--primary)] px-4 py-1.5 font-semibold text-white disabled:opacity-40"
               >
                 Konfirmasi Impor ({importPreview?.readyCount ?? 0})
               </button>

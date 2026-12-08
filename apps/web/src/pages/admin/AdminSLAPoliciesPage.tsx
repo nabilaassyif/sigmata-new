@@ -161,7 +161,7 @@ export function AdminSLAPoliciesPage() {
   });
 
   if (policiesQuery.isLoading) {
-    return <div className="h-64 animate-pulse rounded-xl bg-neutral-200" />;
+    return <div className="h-64 animate-pulse-subtle rounded-md bg-neutral-200" />;
   }
 
   const activeRules = selected
@@ -173,7 +173,7 @@ export function AdminSLAPoliciesPage() {
   return (
     <div className="space-y-4">
       {toast && (
-        <div role={toast.kind === 'err' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-2.5 text-xs font-medium ${toast.kind === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`}>
+        <div role={toast.kind === 'err' ? 'alert' : 'status'} className={`rounded-md border px-4 py-2.5 text-xs font-medium ${toast.kind === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`}>
           {toast.text}
         </div>
       )}
@@ -188,7 +188,7 @@ export function AdminSLAPoliciesPage() {
             setNewCalId(calendarsQuery.data?.items[0]?.id || '');
             setCreateOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#006262]"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Buat Kebijakan SLA Baru
@@ -197,7 +197,7 @@ export function AdminSLAPoliciesPage() {
 
       <div className="grid gap-4 lg:grid-cols-12">
         {/* Version Inventory List */}
-        <aside className="space-y-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-2xs lg:col-span-4">
+        <aside className="space-y-2 rounded-md border border-neutral-200 bg-white p-3 lg:col-span-4">
           <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-neutral-500">
             Inventaris Versi Kebijakan ({items.length})
           </h2>
@@ -209,8 +209,8 @@ export function AdminSLAPoliciesPage() {
                   key={pv.policyVersionId}
                   type="button"
                   onClick={() => selectPolicy(pv)}
-                  className={`w-full rounded-xl border p-3 text-left transition ${
-                    isSel ? 'border-[#007a7a] bg-[#f4fbfb]' : 'border-neutral-200 hover:bg-neutral-50'
+                  className={`w-full rounded-md border p-3 text-left transition ${
+                    isSel ? 'border-[var(--primary)] bg-[var(--primary-subtle)]' : 'border-neutral-200 hover:bg-neutral-50'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -236,7 +236,7 @@ export function AdminSLAPoliciesPage() {
         <section className="space-y-4 lg:col-span-8">
           {selected && (
             <>
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-md border border-neutral-200 bg-white p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -260,7 +260,7 @@ export function AdminSLAPoliciesPage() {
                       type="button"
                       disabled={cloneMut.isPending}
                       onClick={() => cloneMut.mutate(selected)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#007a7a] bg-white px-3 py-1.5 text-xs font-semibold text-[#007a7a] hover:bg-[#e6f5f5]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--primary)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)]"
                     >
                       <CopyPlus className="h-3.5 w-3.5" /> Buat Versi Draft Baru
                     </button>
@@ -268,7 +268,7 @@ export function AdminSLAPoliciesPage() {
                       <button
                         type="button"
                         onClick={() => setConfirmPublish(selected)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#007a7a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#006262]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
                       >
                         <Send className="h-3.5 w-3.5" /> Publikasikan & Aktifkan
                       </button>
@@ -287,7 +287,7 @@ export function AdminSLAPoliciesPage() {
 
                 {/* Draft Version Metadata Controls */}
                 {selected.status === 'draft' && (
-                  <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-sky-200 bg-sky-50/50 p-3 text-xs">
+                  <div className="mt-3 flex flex-wrap items-end gap-3 rounded-md border border-sky-200 bg-sky-50/50 p-3 text-xs">
                     <label className="block font-semibold text-neutral-700">
                       Kalender Kerja
                       <select
@@ -313,7 +313,7 @@ export function AdminSLAPoliciesPage() {
                       type="button"
                       disabled={saveDraftMut.isPending}
                       onClick={() => saveDraftMut.mutate()}
-                      className="rounded-lg bg-[#007a7a] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#006262]"
+                      className="rounded-lg bg-[var(--primary)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
                     >
                       {saveDraftMut.isPending ? 'Menyimpan...' : 'Simpan Draft'}
                     </button>
@@ -372,7 +372,7 @@ export function AdminSLAPoliciesPage() {
                                 </select>
                               </div>
                             ) : (
-                              <span className="font-semibold text-[#007a7a]">
+                              <span className="font-semibold text-[var(--primary)]">
                                 {rl.durationValue} {rl.timeUnit}
                               </span>
                             )}
@@ -392,9 +392,9 @@ export function AdminSLAPoliciesPage() {
               </div>
 
               {/* Non-Mutating Backend SLA Preview */}
-              <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-md border border-neutral-200 bg-white p-4">
                 <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-neutral-600">
-                  <Calculator className="h-4 w-4 text-[#007a7a]" aria-hidden="true" />
+                  <Calculator className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
                   Pratinjau Perhitungan Batas Waktu SLA (Non-Mutasi Backend)
                 </h3>
                 <p className="mt-0.5 text-[11px] text-neutral-500">
@@ -428,7 +428,7 @@ export function AdminSLAPoliciesPage() {
                     type="button"
                     disabled={previewMut.isPending}
                     onClick={() => previewMut.mutate()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#006262]"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
                   >
                     <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
                     {previewMut.isPending ? 'Menghitung...' : 'Hitung Pratinjau'}
@@ -436,7 +436,7 @@ export function AdminSLAPoliciesPage() {
                 </div>
 
                 {previewResult && (
-                  <div className="mt-3 space-y-2 rounded-xl border border-[#b8e2e2] bg-[#f4fbfb] p-3 text-xs">
+                  <div className="mt-3 space-y-2 rounded-md border border-[var(--primary-border)] bg-[var(--primary-subtle)] p-3 text-xs">
                     <div className="flex flex-wrap justify-between text-[11px] text-neutral-700">
                       <span>Masuk: <strong>{previewResult.submittedAtLocal}</strong></span>
                       <span>Kalender: <strong>{previewResult.calendarCode}</strong> ({previewResult.timezone})</span>
@@ -444,7 +444,7 @@ export function AdminSLAPoliciesPage() {
                     <div className="grid gap-2 sm:grid-cols-2">
                       {previewResult.calculatedRules.map((cr) => (
                         <div key={cr.ruleCode} className="rounded-lg border border-neutral-200 bg-white p-2.5">
-                          <div className="font-mono text-[11px] font-bold text-[#007a7a]">{cr.ruleCode}</div>
+                          <div className="font-mono text-[11px] font-bold text-[var(--primary)]">{cr.ruleCode}</div>
                           <div className="text-xs font-semibold text-neutral-900">{cr.ruleName}</div>
                           <div className="mt-1 text-[11px] text-neutral-700">
                             Jatuh Tempo: <strong>{cr.dueAtLocal}</strong>
@@ -465,7 +465,7 @@ export function AdminSLAPoliciesPage() {
 
       {createOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Buat Kebijakan SLA Baru">
-          <form onSubmit={(e: FormEvent) => { e.preventDefault(); createPolicyMut.mutate(); }} className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-xl">
+          <form onSubmit={(e: FormEvent) => { e.preventDefault(); createPolicyMut.mutate(); }} className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-5 shadow-xl">
             <h2 className="text-sm font-bold text-neutral-900">Buat Kebijakan SLA Baru (Versi Draft)</h2>
             <div className="mt-3 space-y-2.5 text-xs">
               <label className="block font-semibold text-neutral-700">
@@ -503,7 +503,7 @@ export function AdminSLAPoliciesPage() {
             </div>
             <div className="mt-4 flex justify-end gap-2">
               <button type="button" onClick={() => setCreateOpen(false)} className="rounded-lg border border-neutral-300 px-3.5 py-1.5 text-xs font-semibold">Batal</button>
-              <button type="submit" disabled={createPolicyMut.isPending} className="rounded-lg bg-[#007a7a] px-4 py-1.5 text-xs font-semibold text-white">Simpan Draft</button>
+              <button type="submit" disabled={createPolicyMut.isPending} className="rounded-lg bg-[var(--primary)] px-4 py-1.5 text-xs font-semibold text-white">Simpan Draft</button>
             </div>
           </form>
         </div>

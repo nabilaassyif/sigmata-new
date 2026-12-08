@@ -33,12 +33,12 @@ export function ComplaintSummaryPanel({
   return (
     <section
       aria-label="Panel Ringkasan Laporan"
-      className="flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-3.5 shadow-2xs"
+      className="flex flex-col justify-between rounded-md border border-neutral-200 bg-white p-3.5"
     >
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-900">
-            <FileText className="h-3.5 w-3.5 text-[#007a7a]" aria-hidden="true" />
+            <FileText className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
             Ringkasan Laporan
           </h3>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -63,7 +63,7 @@ export function ComplaintSummaryPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
-          <span className="rounded-md bg-[#f4f8f8] px-2 py-0.5 font-medium text-neutral-700">
+          <span className="rounded-md bg-[var(--surface-subtle)] px-2 py-0.5 font-medium text-neutral-700">
             Kategori:{' '}
             <strong className="text-neutral-900">
               {category || (suggestedCategory ? `Saran AI: ${suggestedCategory}` : 'Belum ditetapkan')}
@@ -72,11 +72,11 @@ export function ComplaintSummaryPanel({
           {isPublic && (
             <>
               <span className="inline-flex items-center gap-1 rounded-md bg-neutral-100 px-2 py-0.5 font-semibold text-neutral-700">
-                <ThumbsUp className="h-3 w-3 text-[#007a7a]" aria-hidden="true" />
+                <ThumbsUp className="h-3 w-3 text-[var(--primary)]" aria-hidden="true" />
                 {upvoteCount} Dukungan
               </span>
               <span className="inline-flex items-center gap-1 rounded-md bg-neutral-100 px-2 py-0.5 font-semibold text-neutral-700">
-                <Users className="h-3 w-3 text-[#007a7a]" aria-hidden="true" />
+                <Users className="h-3 w-3 text-[var(--primary)]" aria-hidden="true" />
                 {corroborationCount} Koroborasi Warga
               </span>
               {(upvoteCount >= 10 || corroborationCount >= 3) && (
@@ -98,7 +98,7 @@ export function ComplaintSummaryPanel({
                 key={ev.evidenceId}
                 type="button"
                 onClick={onOpenEvidenceTab}
-                className="h-10 w-12 overflow-hidden rounded-md border border-neutral-200 hover:border-[#007a7a]"
+                className="h-10 w-12 overflow-hidden rounded-md border border-neutral-200 hover:border-[var(--primary)]"
               >
                 <img
                   src={lifecycleApi.evidenceUrl(complaintId, ev.evidenceId)}
@@ -118,7 +118,7 @@ export function ComplaintSummaryPanel({
         <button
           type="button"
           onClick={onOpenEvidenceTab}
-          className="text-[11.5px] font-semibold text-[#007a7a] hover:underline"
+          className="text-[11.5px] font-semibold text-[var(--primary)] hover:underline"
         >
           {evidence.length} Lampiran →
         </button>

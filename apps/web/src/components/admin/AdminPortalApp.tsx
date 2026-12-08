@@ -128,8 +128,8 @@ export function AdminPortalApp({
       <Suspense
         fallback={
           <div className="space-y-3">
-            <div className="h-24 animate-pulse rounded-xl bg-neutral-200" />
-            <div className="h-64 animate-pulse rounded-xl bg-neutral-200" />
+            <div className="h-24 animate-pulse-subtle rounded-md bg-neutral-200" />
+            <div className="h-64 animate-pulse-subtle rounded-md bg-neutral-200" />
           </div>
         }
       >
@@ -160,14 +160,14 @@ export function AdminPortalApp({
           <Route
             path="*"
             element={
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
                 <div className="font-bold">Halaman Tidak Tersedia untuk Peran Administrator</div>
                 <p className="mt-1 text-xs">
                   Menu operasional pengaduan (seperti verifikasi atau antrean disposisi) tidak termasuk dalam kewenangan Administrator.
                 </p>
                 <Link
                   to="/dashboard"
-                  className="mt-3 inline-block rounded-lg bg-[#007a7a] px-3 py-1.5 text-xs font-semibold text-white"
+                  className="mt-3 inline-block rounded-lg bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-white"
                 >
                   Kembali ke Dashboard
                 </Link>

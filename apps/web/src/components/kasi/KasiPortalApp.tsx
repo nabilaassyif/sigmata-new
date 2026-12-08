@@ -157,7 +157,7 @@ export function KasiPortalApp({
       sidebarAriaLabel="Navigasi utama portal kepala seksi"
     >
       {toastMsg && (
-        <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
+        <div className="mb-4 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
           <span>{toastMsg}</span>
           <button
             type="button"
@@ -176,8 +176,8 @@ export function KasiPortalApp({
         <Suspense
           fallback={
             <div className="space-y-3">
-              <div className="h-24 animate-pulse rounded-xl bg-neutral-200" />
-              <div className="h-64 animate-pulse rounded-xl bg-neutral-200" />
+              <div className="h-24 animate-pulse-subtle rounded-md bg-neutral-200" />
+              <div className="h-64 animate-pulse-subtle rounded-md bg-neutral-200" />
             </div>
           }
         >
@@ -259,14 +259,14 @@ export function KasiPortalApp({
           <Route
             path="*"
             element={
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
                 <div className="font-bold">Halaman Tidak Tersedia untuk Peran Kepala Seksi</div>
                 <p className="mt-1 text-xs">
                   Menu eksekusi operasional Operator, OPD, atau Administrasi Sistem tidak berada di dalam cakupan wewenang Kasi.
                 </p>
                 <Link
                   to="/dashboard"
-                  className="mt-3 inline-block rounded-lg bg-[#007a7a] px-3 py-1.5 text-xs font-semibold text-white"
+                  className="mt-3 inline-block rounded-lg bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-white"
                 >
                   Kembali ke Dashboard
                 </Link>

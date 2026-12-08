@@ -52,7 +52,7 @@ export function KasiWorkloadReassignmentPage({
       </div>
 
       {/* Unassigned Queue */}
-      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-md border border-neutral-200 bg-white">
         <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
           <div>
             <h2 className="text-sm font-bold text-neutral-900">
@@ -100,7 +100,7 @@ export function KasiWorkloadReassignmentPage({
               {unassigned.map((c) => (
                 <tr key={c.id} className="hover:bg-neutral-50">
                   <td className="px-4 py-2.5">
-                    <div className="font-mono font-bold text-[#007a7a]">
+                    <div className="font-mono font-bold text-[var(--primary)]">
                       {c.officialNumber || c.id.slice(0, 8)}
                     </div>
                     <div className="font-semibold text-neutral-900">{c.title}</div>
@@ -137,7 +137,7 @@ export function KasiWorkloadReassignmentPage({
                       <button
                         type="button"
                         onClick={() => onRequestReassign(c.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#007a7a] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#006262]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[var(--primary)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--primary-hover)]"
                       >
                         Tugaskan Operator
                       </button>
@@ -151,7 +151,7 @@ export function KasiWorkloadReassignmentPage({
       </section>
 
       {/* Operator Availability & Workload */}
-      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-md border border-neutral-200 bg-white">
         <div className="border-b border-neutral-200 px-4 py-3">
           <h2 className="text-sm font-bold text-neutral-900">
             Matriks Beban Kerja &amp; Ketersediaan Operator

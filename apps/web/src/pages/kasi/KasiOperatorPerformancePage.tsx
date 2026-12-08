@@ -35,7 +35,7 @@ export function KasiOperatorPerformancePage() {
       />
 
       {query.isError && (
-        <div role="alert" className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
           <span>
             Gagal memuat metrik kinerja operator:{' '}
             {query.error instanceof Error ? query.error.message : 'Terjadi kesalahan'}
@@ -70,7 +70,7 @@ export function KasiOperatorPerformancePage() {
         </select>
       </div>
 
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+      <section className="rounded-md border border-neutral-200 bg-white p-4">
         <h2 className="text-sm font-bold text-neutral-900">Perbandingan Beban Kerja Aktif Operator</h2>
         <div className="mt-3">
           <KasiHorizontalBarChart
@@ -83,7 +83,7 @@ export function KasiOperatorPerformancePage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-md border border-neutral-200 bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-neutral-50 text-[11px] uppercase text-neutral-500">

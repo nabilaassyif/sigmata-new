@@ -275,12 +275,12 @@ export function DashboardMap({ complaints, municipalityCode, municipalityName, o
   }, [complaints, baseCenter, hotspot.center]);
 
   return (
-    <div className="relative h-full min-h-[540px] w-full overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 shadow-sm">
+    <div className="relative h-full min-h-[540px] w-full overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100">
       <div ref={containerRef} className="h-full w-full" />
 
       {/* Top Floating Attention Alert Banner matching screenshot */}
       <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-center">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200/90 bg-white/95 px-3.5 py-2 text-xs shadow-sm backdrop-blur">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-md border border-neutral-200/90 bg-white/95 px-3.5 py-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-medium text-neutral-700">
             <MapPin className="h-3.5 w-3.5 text-rose-500" />
             Lokasi yang perlu perhatian:{' '}
@@ -296,7 +296,7 @@ export function DashboardMap({ complaints, municipalityCode, municipalityName, o
       </div>
 
       {/* Bottom Right Custom Zoom Controls */}
-      <div className="absolute bottom-4 right-3 z-10 flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white/95 shadow-sm">
+      <div className="absolute bottom-4 right-3 z-10 flex flex-col overflow-hidden rounded-md border border-neutral-200 bg-white/95">
         <button
           type="button"
           onClick={() => mapRef.current?.zoomIn()}

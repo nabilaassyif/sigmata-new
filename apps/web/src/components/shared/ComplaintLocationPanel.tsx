@@ -24,7 +24,7 @@ function SingleMarkerMap({
   heightClass: string;
 }) {
   return (
-    <Suspense fallback={<div className={`w-full animate-pulse rounded-lg bg-neutral-200 ${heightClass}`} />}>
+    <Suspense fallback={<div className={`w-full animate-pulse-subtle rounded-lg bg-neutral-200 ${heightClass}`} />}>
       <SingleMarkerMapCanvas lat={lat} lng={lng} heightClass={heightClass} />
     </Suspense>
   );
@@ -48,12 +48,12 @@ export function ComplaintLocationPanel({
   return (
     <section
       aria-label="Panel Lokasi Kejadian"
-      className="flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-3.5 shadow-2xs"
+      className="flex flex-col justify-between rounded-md border border-neutral-200 bg-white p-3.5"
     >
       <div>
         <div className="flex items-center justify-between gap-2 pb-2">
           <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-900">
-            <MapPin className="h-3.5 w-3.5 text-[#007a7a]" aria-hidden="true" />
+            <MapPin className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
             Lokasi Kejadian
           </h3>
           {hasCoords && (
@@ -105,7 +105,7 @@ export function ComplaintLocationPanel({
           aria-label="Peta Lokasi Kejadian Diperbesar"
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
         >
-          <div className="w-full max-w-3xl rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl">
+          <div className="w-full max-w-3xl rounded-lg border border-neutral-200 bg-white p-4 shadow-xl">
             <div className="mb-3 flex items-center justify-between">
               <div className="text-sm font-bold text-neutral-900">
                 Lokasi Kejadian — {[district, city].filter(Boolean).join(', ')} ({latitude!.toFixed(5)},{' '}

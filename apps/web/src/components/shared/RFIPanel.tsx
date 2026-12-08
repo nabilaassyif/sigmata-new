@@ -101,7 +101,7 @@ export function RFIPanel({
     <section
       id="opr-rfi-section"
       aria-label="Permintaan Informasi Resmi (RFI)"
-      className="space-y-3 rounded-xl border border-amber-200 bg-white p-4 shadow-2xs"
+      className="space-y-3 rounded-md border border-amber-200 bg-white p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
         <div>
@@ -128,7 +128,7 @@ export function RFIPanel({
       {showCreateForm && canIssueRfi && (
         <form
           onSubmit={(e) => void handleCreateSubmit(e)}
-          className="space-y-3 rounded-xl border border-amber-300 bg-amber-50/70 p-3.5"
+          className="space-y-3 rounded-md border border-amber-300 bg-amber-50/70 p-3.5"
         >
           <div>
             <div className="text-xs font-bold text-neutral-800">Informasi yang Diminta dari Pelapor *</div>
@@ -207,7 +207,7 @@ export function RFIPanel({
             return (
               <div
                 key={rfi.rfiId}
-                className="space-y-2.5 rounded-xl border border-neutral-200 bg-neutral-50/40 p-3.5 text-xs"
+                className="space-y-2.5 rounded-md border border-neutral-200 bg-neutral-50/40 p-3.5 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -283,7 +283,7 @@ export function RFIPanel({
                                 href={lifecycleApi.evidenceUrl(complaintId, it.evidenceId)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="ml-2 font-semibold text-[#007a7a] underline"
+                                className="ml-2 font-semibold text-[var(--primary)] underline"
                               >
                                 Lihat Lampiran
                               </a>

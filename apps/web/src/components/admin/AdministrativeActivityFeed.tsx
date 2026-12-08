@@ -50,7 +50,7 @@ export function formatAdminActionLabel(action: string): string {
 export function AdministrativeActivityFeed({ items }: { items: ActivityFeedEntry[] }) {
   if (items.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-xs text-neutral-500">
+      <div className="rounded-md border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-xs text-neutral-500">
         Belum ada aktivitas administratif tercatat.
       </div>
     );
@@ -67,7 +67,7 @@ export function AdministrativeActivityFeed({ items }: { items: ActivityFeedEntry
               </span>
               <ResourceStatusBadge status={item.result} />
               {item.municipalityCode && (
-                <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[10px] text-neutral-600">
+                <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[11px] text-neutral-600">
                   {item.municipalityCode}
                 </span>
               )}
@@ -90,7 +90,7 @@ export function AdministrativeActivityFeed({ items }: { items: ActivityFeedEntry
             </span>
             <Link
               to={`/audit-log?resourceId=${encodeURIComponent(item.resourceId)}`}
-              className="inline-flex items-center gap-0.5 font-semibold text-[#007a7a] hover:underline"
+              className="inline-flex items-center gap-0.5 font-semibold text-[var(--primary)] hover:underline"
             >
               Audit <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
             </Link>

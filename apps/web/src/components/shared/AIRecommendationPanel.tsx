@@ -1,4 +1,4 @@
-import { AlertTriangle, Bot, CheckCircle2, Clock, RefreshCw, Sparkles, XCircle } from 'lucide-react';
+import { AlertTriangle, Bot, CheckCircle2, Clock, Cpu, RefreshCw, XCircle } from 'lucide-react';
 import type { InferenceJobRecord, PredictionRecord } from '../../api/lifecycle';
 
 export type InferenceDisplayState =
@@ -53,12 +53,30 @@ export function deriveInferenceDisplayState(
 }
 
 const STATE_BADGE: Record<InferenceDisplayState, { label: string; cls: string }> = {
-  pending: { label: 'Menunggu Antrean AI', cls: 'border-amber-300 bg-amber-50 text-amber-900' },
-  processing: { label: 'Sedang Diproses AI', cls: 'border-sky-300 bg-sky-50 text-sky-900' },
-  completed: { label: 'Terkini', cls: 'border-emerald-300 bg-emerald-50 text-emerald-800' },
-  failed: { label: 'Gagal Memprediksi', cls: 'border-rose-300 bg-rose-50 text-rose-800' },
-  stale: { label: 'Usang (Stale)', cls: 'border-amber-300 bg-amber-50 text-amber-900' },
-  unavailable: { label: 'Belum Tersedia', cls: 'border-neutral-300 bg-neutral-100 text-neutral-700' },
+  pending: {
+    label: 'Menunggu Antrean AI',
+    cls: 'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning)]',
+  },
+  processing: {
+    label: 'Sedang Diproses AI',
+    cls: 'border-[var(--info-border)] bg-[var(--info-subtle)] text-[var(--info)]',
+  },
+  completed: {
+    label: 'Terkini',
+    cls: 'border-[var(--success-border)] bg-[var(--success-subtle)] text-[var(--success)]',
+  },
+  failed: {
+    label: 'Gagal Memprediksi',
+    cls: 'border-[var(--danger-border)] bg-[var(--danger-subtle)] text-[var(--danger)]',
+  },
+  stale: {
+    label: 'Usang (Stale)',
+    cls: 'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning)]',
+  },
+  unavailable: {
+    label: 'Belum Tersedia',
+    cls: 'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]',
+  },
 };
 
 export function AIRecommendationPanel({
@@ -80,24 +98,28 @@ export function AIRecommendationPanel({
   return (
     <section
       aria-label="Panel Rekomendasi AI"
-      className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs"
+      className="space-y-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-neutral-100 pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border)] pb-2.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-900">
-              <Bot className="h-4 w-4 text-[#007a7a]" aria-hidden="true" />
+            <h3 className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink)]">
+              <Bot className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
               Rekomendasi Klasifikasi Otomatis (Advisory Only)
             </h3>
-            <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
+            <span
+              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium ${badge.cls}`}
+            >
               {state === 'completed' && <CheckCircle2 className="h-3 w-3" aria-hidden="true" />}
               {state === 'failed' && <XCircle className="h-3 w-3" aria-hidden="true" />}
-              {(state === 'stale' || state === 'pending') && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}
+              {(state === 'stale' || state === 'pending') && (
+                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+              )}
               {state === 'processing' && <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />}
               {badge.label}
             </span>
           </div>
-          <p className="mt-0.5 text-[11.5px] text-neutral-600">
+          <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
             Rekomendasi bersifat saran. Operator berwenang penuh menyetujui atau mengesampingkan (override) kategori dan OPD.
           </p>
         </div>
@@ -107,9 +129,9 @@ export function AIRecommendationPanel({
             type="button"
             disabled={reclassifying || state === 'processing' || state === 'pending'}
             onClick={onTriggerReclassify}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#006262] disabled:opacity-55"
+            className="inline-flex h-8 items-center gap-1.5 rounded bg-[var(--primary)] px-3 text-xs font-medium text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] disabled:opacity-55"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
             {reclassifying ? 'Menjadwalkan...' : 'Klasifikasi Ulang AI'}
           </button>
         )}
@@ -117,7 +139,7 @@ export function AIRecommendationPanel({
 
       {/* State notices */}
       {(state === 'pending' || state === 'processing') && latestJob && (
-        <div className="flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+        <div className="flex items-center gap-2 rounded border border-[var(--info-border)] bg-[var(--info-subtle)] px-3 py-2 text-xs text-[var(--info)]">
           <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             Pemrosesan klasifikasi untuk Konteks v{latestJob.contextVersion} sedang berlangsung ({latestJob.status}).
@@ -126,7 +148,7 @@ export function AIRecommendationPanel({
       )}
 
       {state === 'stale' && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <div className="flex items-start gap-2 rounded border border-[var(--warning-border)] bg-[var(--warning-subtle)] px-3 py-2 text-xs text-[var(--warning)]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             Prediksi sebelumnya menjadi <strong>Usang (Stale)</strong> karena konteks efektif telah diperbarui ke v{contextVersion}. Jalankan Klasifikasi Ulang AI atau tetapkan secara manual.
@@ -135,7 +157,7 @@ export function AIRecommendationPanel({
       )}
 
       {state === 'failed' && (
-        <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+        <div className="flex items-start gap-2 rounded border border-[var(--danger-border)] bg-[var(--danger-subtle)] px-3 py-2 text-xs text-[var(--danger)]">
           <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             <div className="font-semibold">Layanan klasifikasi otomatis gagal menghasilkan prediksi baru.</div>
@@ -145,78 +167,100 @@ export function AIRecommendationPanel({
       )}
 
       {state === 'unavailable' && !displayPred && (
-        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
+        <div className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-xs text-[var(--ink-secondary)]">
           Belum ada hasil prediksi AI untuk pengaduan ini. Gunakan <strong>Klasifikasi Ulang AI</strong> atau langsung lakukan penetapan kategori dan OPD manual.
         </div>
       )}
 
-      {/* Prediction Details (never fabricate missing metrics) */}
+      {/* Prediction Details */}
       {displayPred && (
         <div
-          className={`space-y-2.5 rounded-xl border p-3.5 text-xs ${
+          className={`space-y-2.5 rounded-md border p-3 text-xs ${
             displayPred.isStale
-              ? 'border-amber-200 bg-amber-50/40'
-              : 'border-[#d1e5e5] bg-[#f4f8f8]'
+              ? 'border-[var(--warning-border)] bg-[var(--warning-subtle)]'
+              : 'border-[var(--primary-border)] bg-[var(--surface-subtle)]'
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-neutral-900">
-              {displayPred.isStale ? 'Prediksi Sebelumnya (Usang)' : 'Rekomendasi Terkini'} • Konteks v{displayPred.contextVersion}
+            <span className="font-semibold text-[var(--ink)]">
+              {displayPred.isStale ? 'Prediksi Sebelumnya (Usang)' : 'Rekomendasi Terkini'} · Konteks v
+              {displayPred.contextVersion}
             </span>
-            <span className="text-[11px] text-neutral-600">
+            <span className="font-data text-[11px] text-[var(--ink-muted)]">
               {new Date(displayPred.createdAt).toLocaleString('id-ID')}
             </span>
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-lg border border-neutral-200 bg-white p-2.5">
-              <div className="text-[11px] text-neutral-500">Saran Kategori</div>
-              <div className="mt-0.5 font-bold text-neutral-900">
+            <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-2.5">
+              <div className="text-[11px] text-[var(--ink-muted)]">Saran Kategori</div>
+              <div className="mt-0.5 font-semibold text-[var(--ink)]">
                 {displayPred.predictedCategory || 'Tidak tersedia'}
               </div>
               {displayPred.categoryConfidence != null && (
-                <div className="mt-0.5 text-[11px] text-[#007a7a]">
-                  Keyakinan Kategori: {(displayPred.categoryConfidence * 100).toFixed(1)}%
+                <div className="mt-1.5 space-y-1">
+                  <div className="font-data flex items-center justify-between text-[11px] font-medium text-[var(--primary)]">
+                    <span>Skor Relatif Kategori</span>
+                    <span>{(displayPred.categoryConfidence * 100).toFixed(1)}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[var(--surface-hover)]">
+                    <div
+                      className="h-full rounded-sm bg-[var(--primary)]"
+                      style={{ width: `${Math.min(100, Math.max(2, displayPred.categoryConfidence * 100))}%` }}
+                    />
+                  </div>
                 </div>
               )}
             </div>
 
-            <div className="rounded-lg border border-neutral-200 bg-white p-2.5">
-              <div className="text-[11px] text-neutral-500">Saran OPD Tujuan</div>
-              <div className="mt-0.5 font-bold text-neutral-900">
+            <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-2.5">
+              <div className="text-[11px] text-[var(--ink-muted)]">Saran OPD Tujuan</div>
+              <div className="mt-0.5 font-semibold text-[var(--ink)]">
                 {displayPred.predictedAgency || 'Tidak tersedia'}
               </div>
               {displayPred.agencyConfidence != null && (
-                <div className="mt-0.5 text-[11px] text-[#007a7a]">
-                  Keyakinan OPD: {(displayPred.agencyConfidence * 100).toFixed(1)}%
+                <div className="mt-1.5 space-y-1">
+                  <div className="font-data flex items-center justify-between text-[11px] font-medium text-[var(--primary)]">
+                    <span>Skor Relatif OPD</span>
+                    <span>{(displayPred.agencyConfidence * 100).toFixed(1)}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[var(--surface-hover)]">
+                    <div
+                      className="h-full rounded-sm bg-[var(--primary)]"
+                      style={{ width: `${Math.min(100, Math.max(2, displayPred.agencyConfidence * 100))}%` }}
+                    />
+                  </div>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-neutral-600">
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--ink-secondary)]">
             {displayPred.confidence != null && (
-              <span>
-                <strong>Keyakinan Gabungan:</strong> {(displayPred.confidence * 100).toFixed(1)}%
+              <span className="font-data">
+                <strong className="font-sans">Skor Gabungan Model:</strong>{' '}
+                {(displayPred.confidence * 100).toFixed(1)}%
               </span>
             )}
             {displayPred.modelVersion && (
-              <span>
-                <strong>Versi Model:</strong> {displayPred.modelVersion}
+              <span className="font-data">
+                <strong className="font-sans">Versi Model:</strong> {displayPred.modelVersion}
               </span>
             )}
           </div>
+          <p className="text-[11px] text-[var(--ink-muted)]">
+            Skor model bersifat relatif (bukan probabilitas terkalibrasi). Keputusan akhir tetap memerlukan verifikasi petugas.
+          </p>
 
-          {/* Alternatives ONLY if returned by backend */}
           {(displayPred.alternatives?.categories?.length || displayPred.alternatives?.agencies?.length) ? (
-            <div className="grid gap-2 border-t border-neutral-200/80 pt-2 sm:grid-cols-2">
+            <div className="grid gap-2 border-t border-[var(--border)] pt-2 sm:grid-cols-2">
               {displayPred.alternatives?.categories && displayPred.alternatives.categories.length > 0 && (
                 <div>
-                  <div className="text-[11px] font-semibold text-neutral-700">Alternatif Kategori:</div>
-                  <ul className="mt-1 space-y-0.5 text-[11px] text-neutral-600">
+                  <div className="text-[11px] font-semibold text-[var(--ink)]">Alternatif Kategori:</div>
+                  <ul className="mt-1 space-y-0.5 text-[11px] text-[var(--ink-secondary)]">
                     {displayPred.alternatives.categories.slice(0, 3).map((alt) => (
-                      <li key={alt.label}>
-                        • {alt.label} ({(alt.confidence * 100).toFixed(1)}%)
+                      <li key={alt.label} className="font-data">
+                        · <span className="font-sans">{alt.label}</span> ({(alt.confidence * 100).toFixed(1)}%)
                       </li>
                     ))}
                   </ul>
@@ -224,11 +268,11 @@ export function AIRecommendationPanel({
               )}
               {displayPred.alternatives?.agencies && displayPred.alternatives.agencies.length > 0 && (
                 <div>
-                  <div className="text-[11px] font-semibold text-neutral-700">Alternatif OPD:</div>
-                  <ul className="mt-1 space-y-0.5 text-[11px] text-neutral-600">
+                  <div className="text-[11px] font-semibold text-[var(--ink)]">Alternatif OPD:</div>
+                  <ul className="mt-1 space-y-0.5 text-[11px] text-[var(--ink-secondary)]">
                     {displayPred.alternatives.agencies.slice(0, 3).map((alt) => (
-                      <li key={alt.label}>
-                        • {alt.label} ({(alt.confidence * 100).toFixed(1)}%)
+                      <li key={alt.label} className="font-data">
+                        · <span className="font-sans">{alt.label}</span> ({(alt.confidence * 100).toFixed(1)}%)
                       </li>
                     ))}
                   </ul>
@@ -237,13 +281,12 @@ export function AIRecommendationPanel({
             </div>
           ) : null}
 
-          {/* Resolution risk strictly separated from statutory SLA */}
           {displayPred.resolutionRiskLabel && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-950">
+            <div className="rounded border border-[var(--warning-border)] bg-[var(--warning-subtle)] px-3 py-2 text-[11px] text-[var(--warning)]">
               <strong>Estimasi Risiko Penyelesaian (&gt;7 Hari):</strong> {displayPred.resolutionRiskLabel}
               {displayPred.resolutionRiskGt7d != null &&
                 ` (${(displayPred.resolutionRiskGt7d * 100).toFixed(1)}%)`}
-              {' '}— <em>Hanya estimasi probabilitas analitik; terpisah dari kepatuhan tenggat SLA hukum daerah.</em>
+              {' '}— <span className="text-[var(--ink-secondary)]">Hanya estimasi probabilitas analitik; terpisah dari kepatuhan tenggat SLA hukum daerah.</span>
             </div>
           )}
         </div>
@@ -252,24 +295,29 @@ export function AIRecommendationPanel({
       {/* Prediction History */}
       {predictions.length > 0 && (
         <div>
-          <h4 className="text-xs font-bold text-neutral-700">Riwayat Prediksi ({predictions.length})</h4>
+          <h4 className="text-xs font-semibold text-[var(--ink-secondary)]">
+            Riwayat Prediksi ({predictions.length})
+          </h4>
           <div className="mt-1.5 max-h-40 space-y-1.5 overflow-y-auto">
             {predictions.map((p) => (
               <div
                 key={p.predictionId}
-                className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 px-2.5 py-2 text-xs"
+                className="flex items-center justify-between gap-2 rounded border border-[var(--border)] px-2.5 py-1.5 text-xs"
               >
                 <div className="min-w-0">
-                  <div className="truncate font-semibold text-neutral-900">
-                    v{p.contextVersion}: {p.predictedCategory || '-'} → {p.predictedAgency || '-'}
+                  <div className="truncate font-medium text-[var(--ink)]">
+                    <span className="font-data">v{p.contextVersion}:</span> {p.predictedCategory || '-'} →{' '}
+                    {p.predictedAgency || '-'}
                   </div>
-                  <div className="text-[11px] text-neutral-500">
-                    {p.modelVersion} • {new Date(p.createdAt).toLocaleString('id-ID')}
+                  <div className="font-data text-[11px] text-[var(--ink-muted)]">
+                    {p.modelVersion} · {new Date(p.createdAt).toLocaleString('id-ID')}
                   </div>
                 </div>
                 <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
-                    p.isStale ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'
+                  className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${
+                    p.isStale
+                      ? 'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning)]'
+                      : 'border-[var(--success-border)] bg-[var(--success-subtle)] text-[var(--success)]'
                   }`}
                 >
                   {p.isStale ? 'Usang (Stale)' : 'Terkini'}

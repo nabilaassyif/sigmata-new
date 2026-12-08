@@ -63,14 +63,14 @@ export function AdminDataTable<T>({
     return (
       <div
         role="alert"
-        className="flex flex-col items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-6 text-center text-xs text-rose-800"
+        className="flex flex-col items-center justify-center gap-2 rounded-md border border-[var(--danger-border)] bg-[var(--danger-subtle)] p-5 text-center text-xs text-[var(--danger)]"
       >
         <p className="font-semibold">{error}</p>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-semibold text-rose-800 hover:bg-rose-100"
+            className="inline-flex h-7 items-center gap-1.5 rounded border border-[var(--danger-border)] bg-[var(--surface)] px-2.5 font-medium text-[var(--danger)] hover:bg-[var(--surface-hover)]"
           >
             <RefreshCw className="h-3.5 w-3.5" /> Muat Ulang
           </button>
@@ -80,11 +80,12 @@ export function AdminDataTable<T>({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xs">
+    <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
       {/* Column Visibility Bar */}
-      <div className="flex items-center justify-between border-b border-neutral-100 bg-neutral-50/70 px-3.5 py-2 text-[11px] text-neutral-600">
-        <span>
-          Menampilkan <strong>{rows.length}</strong> dari <strong>{totalCount}</strong> entri
+      <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--ink-secondary)]">
+        <span className="font-data">
+          Menampilkan <strong className="text-[var(--ink)]">{rows.length}</strong> dari{' '}
+          <strong className="text-[var(--ink)]">{totalCount}</strong> entri
         </span>
 
         <div className="relative">
@@ -92,20 +93,20 @@ export function AdminDataTable<T>({
             type="button"
             onClick={() => setColMenuOpen((p) => !p)}
             aria-expanded={colMenuOpen}
-            className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-700 hover:border-[#007a7a]"
+            className="inline-flex h-7 items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--primary)]"
           >
-            <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+            <Columns3 className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
             Kolom
           </button>
           {colMenuOpen && (
-            <div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-neutral-200 bg-white p-2 shadow-lg">
-              <div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+            <div className="absolute right-0 z-20 mt-1 w-52 rounded-md border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-md">
+              <div className="mb-1 px-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 Tampilkan Kolom
               </div>
               {columns.map((c) => (
                 <label
                   key={c.key}
-                  className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs text-neutral-700 hover:bg-neutral-100"
+                  className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs text-[var(--ink)] hover:bg-[var(--surface-hover)]"
                 >
                   <input
                     type="checkbox"
@@ -113,7 +114,7 @@ export function AdminDataTable<T>({
                     onChange={(e) =>
                       setHiddenCols((prev) => ({ ...prev, [c.key]: !e.target.checked }))
                     }
-                    className="rounded border-neutral-300 text-[#007a7a] focus:ring-[#007a7a]"
+                    className="rounded border-[var(--border-strong)] text-[var(--primary)]"
                   />
                   <span className="truncate">{c.header}</span>
                 </label>
@@ -125,16 +126,16 @@ export function AdminDataTable<T>({
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-neutral-200 text-left text-xs">
-          <thead className="bg-neutral-50 text-[11px] font-bold uppercase tracking-wide text-neutral-500">
-            <tr>
+        <table className="min-w-full divide-y divide-[var(--border)] text-left text-[13px]">
+          <thead className="bg-[var(--surface-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
+            <tr className="h-9">
               {visibleColumns.map((col) => {
                 const isSorted = col.sortKey && sortBy === col.sortKey;
                 return (
                   <th
                     key={col.key}
                     scope="col"
-                    className={`whitespace-nowrap px-3.5 py-2.5 ${col.align === 'right' ? 'text-right' : ''}`}
+                    className={`whitespace-nowrap px-3 py-2 ${col.align === 'right' ? 'text-right' : ''}`}
                   >
                     {col.sortKey && onSortChange ? (
                       <button
@@ -145,14 +146,14 @@ export function AdminDataTable<T>({
                             isSorted && sortDir === 'asc' ? 'desc' : 'asc'
                           )
                         }
-                        className="inline-flex items-center gap-1 font-bold uppercase hover:text-neutral-900"
+                        className="inline-flex items-center gap-1 font-semibold uppercase hover:text-[var(--ink)]"
                       >
                         <span>{col.header}</span>
                         {isSorted &&
                           (sortDir === 'asc' ? (
-                            <ArrowUp className="h-3 w-3 text-[#007a7a]" />
+                            <ArrowUp className="h-3 w-3 text-[var(--primary)]" />
                           ) : (
-                            <ArrowDown className="h-3 w-3 text-[#007a7a]" />
+                            <ArrowDown className="h-3 w-3 text-[var(--primary)]" />
                           ))}
                       </button>
                     ) : (
@@ -164,20 +165,23 @@ export function AdminDataTable<T>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-neutral-100 bg-white">
+          <tbody className="divide-y divide-[var(--border)] bg-[var(--surface)]">
             {loading ? (
               Array.from({ length: 6 }).map((_, idx) => (
-                <tr key={`skeleton-${idx}`}>
+                <tr key={`skeleton-${idx}`} className="h-10">
                   {visibleColumns.map((col) => (
-                    <td key={col.key} className="px-3.5 py-3">
-                      <div className="h-3.5 w-full animate-pulse rounded bg-neutral-200" />
+                    <td key={col.key} className="px-3 py-2">
+                      <div className="h-3 w-full animate-pulse-subtle rounded bg-[var(--surface-hover)]" />
                     </td>
                   ))}
                 </tr>
               ))
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={visibleColumns.length} className="px-4 py-10 text-center text-xs text-neutral-500">
+                <td
+                  colSpan={visibleColumns.length}
+                  className="px-4 py-8 text-center text-xs text-[var(--ink-muted)]"
+                >
                   {emptyMessage}
                 </td>
               </tr>
@@ -188,14 +192,14 @@ export function AdminDataTable<T>({
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                   className={
                     onRowClick
-                      ? 'cursor-pointer transition hover:bg-[#f4f8f8]'
-                      : 'transition hover:bg-neutral-50/70'
+                      ? 'cursor-pointer transition-colors hover:bg-[var(--surface-hover)]'
+                      : 'transition-colors hover:bg-[var(--surface-subtle)]'
                   }
                 >
                   {visibleColumns.map((col) => (
                     <td
                       key={col.key}
-                      className={`px-3.5 py-2.5 align-top ${col.align === 'right' ? 'text-right' : ''}`}
+                      className={`px-3 py-2 align-middle text-xs ${col.align === 'right' ? 'text-right' : ''}`}
                     >
                       {col.render(row)}
                     </td>
@@ -209,16 +213,17 @@ export function AdminDataTable<T>({
 
       {/* Pagination Footer */}
       {onPageChange && totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-neutral-100 bg-neutral-50/60 px-3.5 py-2 text-xs text-neutral-600">
-          <span>
-            Halaman <strong>{page}</strong> dari <strong>{totalPages}</strong>
+        <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--ink-secondary)]">
+          <span className="font-data">
+            Halaman <strong className="text-[var(--ink)]">{page}</strong> dari{' '}
+            <strong className="text-[var(--ink)]">{totalPages}</strong>
           </span>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40"
+              className="inline-flex h-7 items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" /> Sebelumnya
             </button>
@@ -226,7 +231,7 @@ export function AdminDataTable<T>({
               type="button"
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
-              className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold disabled:opacity-40"
+              className="inline-flex h-7 items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
             >
               Berikutnya <ChevronRight className="h-3.5 w-3.5" />
             </button>

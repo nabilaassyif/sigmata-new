@@ -38,7 +38,7 @@ interface StaffSidebarProps {
   ariaLabel?: string;
 }
 
-const DEFAULT_OPR_NAV_GROUPS: StaffNavGroup[] = [
+export const DEFAULT_OPR_NAV_GROUPS: StaffNavGroup[] = [
   {
     key: 'operasional',
     title: 'Operasional',
@@ -80,7 +80,7 @@ export function StaffSidebar({
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+          className="fixed inset-0 z-30 bg-[var(--surface-overlay)] lg:hidden"
           onClick={onCloseMobile}
           aria-hidden="true"
         />
@@ -88,22 +88,22 @@ export function StaffSidebar({
 
       <aside
         aria-label={ariaLabel}
-        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-neutral-200 bg-white transition-all duration-200 lg:static ${
-          collapsed ? 'w-16' : 'w-60'
+        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface-subtle)] transition-[width,transform] duration-150 lg:static ${
+          collapsed ? 'w-14' : 'w-[232px]'
         } ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
-        {/* Brand Row */}
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-neutral-100 px-3.5">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#007a7a] text-sm font-extrabold text-white shadow-2xs">
+        {/* Brand Bar (48px matching header height) */}
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--border)] px-3">
+          <div className="flex items-center gap-2 overflow-hidden">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[var(--primary)] text-xs font-bold text-[var(--primary-foreground)]">
               S
             </div>
             {!collapsed && (
-              <div className="min-w-0">
-                <span className="block truncate text-sm font-extrabold tracking-wide text-neutral-900">
-                  SIGMATA
+              <div className="min-w-0 leading-tight">
+                <span className="block truncate text-[13px] font-bold tracking-tight text-[var(--ink)]">
+                  SIGMATA-LAKSA
                 </span>
-                <span className="block truncate text-[10px] font-semibold text-[#007a7a]">
+                <span className="block truncate text-[11px] font-medium text-[var(--ink-secondary)]">
                   {portalSubtitle}
                 </span>
               </div>
@@ -114,14 +114,14 @@ export function StaffSidebar({
             type="button"
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-            className="hidden rounded-lg p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007a7a] lg:inline-flex"
+            className="hidden rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] lg:inline-flex"
           >
             {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
         </div>
 
         {/* Navigation Groups */}
-        <div className="flex-1 overflow-y-auto px-2.5 py-3">
+        <div className="flex-1 overflow-y-auto px-2 py-2.5">
           {navGroups.map((group) => {
             const isGroupOpen = collapsed || (openGroups[group.key] ?? true);
             return (
@@ -131,7 +131,7 @@ export function StaffSidebar({
                     type="button"
                     onClick={() => toggleGroup(group.key)}
                     aria-expanded={isGroupOpen}
-                    className="mb-1 flex w-full items-center justify-between rounded-md px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-neutral-400 hover:text-neutral-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007a7a]"
+                    className="mb-1 flex w-full items-center justify-between rounded px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                   >
                     <span>{group.title}</span>
                     {navGroups.length > 1 &&
@@ -161,19 +161,21 @@ export function StaffSidebar({
                           title={collapsed ? label : undefined}
                           aria-disabled={disabled}
                           className={({ isActive }) =>
-                            `flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007a7a] ${
+                            `flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
                               disabled
-                                ? 'cursor-not-allowed text-neutral-400 opacity-45'
+                                ? 'cursor-not-allowed text-[var(--ink-muted)] opacity-45'
                                 : isActive
-                                  ? 'bg-[#e6f5f5] text-[#007a7a]'
-                                  : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
-                            } ${collapsed ? 'justify-center px-2' : ''}`
+                                  ? 'bg-[var(--primary-subtle)] font-semibold text-[var(--primary)]'
+                                  : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]'
+                            } ${collapsed ? 'justify-center px-1.5' : ''}`
                           }
                         >
                           {({ isActive }) => (
                             <>
                               <Icon
-                                className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#007a7a]' : 'text-neutral-500'}`}
+                                className={`h-4 w-4 shrink-0 ${
+                                  isActive ? 'text-[var(--primary)]' : 'text-[var(--ink-muted)]'
+                                }`}
                                 aria-hidden="true"
                               />
                               {!collapsed && <span className="truncate">{label}</span>}
@@ -189,11 +191,13 @@ export function StaffSidebar({
           })}
         </div>
 
-        {/* Bottom Role Pill */}
+        {/* Footer Role Scope */}
         {!collapsed && (
-          <div className="shrink-0 border-t border-neutral-100 p-3 text-[11px] text-neutral-500">
-            <div className="font-semibold text-neutral-800">{roleFooterTitle}</div>
-            <div className="mt-0.5 truncate">{municipalityName}</div>
+          <div className="shrink-0 border-t border-[var(--border)] px-3 py-2.5 text-xs">
+            <div className="truncate font-semibold text-[var(--ink)]">{roleFooterTitle}</div>
+            <div className="mt-0.5 truncate text-[11px] text-[var(--ink-secondary)]">
+              {municipalityName}
+            </div>
           </div>
         )}
       </aside>

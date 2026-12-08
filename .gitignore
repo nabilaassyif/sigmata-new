@@ -226,6 +226,8 @@ docs/.cache/
 research
 .agent/
 .agents/
+.codex/
+.impeccable/
 docs/
 qa/
 eval/

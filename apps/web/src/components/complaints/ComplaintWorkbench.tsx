@@ -5,6 +5,7 @@ import {
   Bot,
   CheckCircle2,
   Clock,
+  Cpu,
   FileText,
   History,
   Lock,
@@ -12,7 +13,6 @@ import {
   RefreshCw,
   Send,
   ShieldAlert,
-  Sparkles,
   Undo2,
   UserCheck,
 } from 'lucide-react';
@@ -187,7 +187,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
   };
 
   if (loading && !effective) {
-    return <div className="mt-8 rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm">Memuat meja kerja pengaduan...</div>;
+    return <div className="mt-8 rounded-md border border-neutral-200 bg-white p-8 text-center text-sm">Memuat meja kerja pengaduan...</div>;
   }
 
   if (error || !effective) {
@@ -196,7 +196,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 hover:underline">
           <ArrowLeft className="h-4 w-4" /> Kembali ke Antrean
         </button>
-        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">{error || 'Pengaduan tidak ditemukan atau akses ditolak.'}</div>
+        <div className="rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-900">{error || 'Pengaduan tidak ditemukan atau akses ditolak.'}</div>
       </div>
     );
   }
@@ -216,7 +216,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
   return (
     <div className="mt-6 space-y-6 pb-16">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-200 bg-white p-4">
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -254,7 +254,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
       {toast && (
         <div
           role="status"
-          className={`rounded-xl border p-3.5 text-sm font-medium ${
+          className={`rounded-md border p-3.5 text-sm font-medium ${
             toast.kind === 'ok' ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-red-300 bg-red-50 text-red-900'
           }`}
         >
@@ -264,7 +264,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
 
       {/* 1. Original vs Effective Side-by-Side Comparison + Evidence */}
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <div className="rounded-md border border-neutral-200 bg-white p-5">
           <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-3">
             <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-900">
               <Lock className="h-4 w-4 text-neutral-600" /> Pengajuan Asli Warga (Immutable)
@@ -287,7 +287,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
           </div>
         </div>
 
-        <div className="rounded-xl border border-teal-200 bg-white p-5 shadow-sm">
+        <div className="rounded-md border border-teal-200 bg-white p-5">
           <div className="flex items-center justify-between gap-2 border-b border-teal-100 pb-3">
             <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-teal-900">
               <FileText className="h-4 w-4 text-teal-700" /> Konteks Efektif Saat Ini (v{effective.contextVersion})
@@ -344,7 +344,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
       </section>
 
       {/* Evidence Viewer */}
-      <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
+      <section className="rounded-md border border-neutral-200 bg-white p-5">
         <h2 className="text-sm font-bold text-neutral-900">Bukti &amp; Lampiran Terproteksi ({effective.evidence.length})</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3 md:grid-cols-4">
           {effective.evidence.map((ev) => (
@@ -410,7 +410,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
 
       {/* 2. AI Recommendation & Reclassification + Human Classification Decision */}
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm space-y-4">
+        <div className="rounded-md border border-neutral-200 bg-white p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
             <div>
               <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-900">
@@ -438,7 +438,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
               }
               className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-60"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Cpu className="h-3.5 w-3.5" />
               {busyAction === 'reclassify' ? 'Menjadwalkan...' : 'Klasifikasi Ulang (Reclassify)'}
             </button>
           </div>
@@ -516,7 +516,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
         </div>
 
         {/* Human Classification Form & Audit History */}
-        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm space-y-4">
+        <div className="rounded-md border border-neutral-200 bg-white p-5 space-y-4">
           <h2 className="inline-flex items-center gap-1.5 border-b border-neutral-100 pb-3 text-sm font-bold text-neutral-900">
             <UserCheck className="h-4 w-4 text-teal-700" /> Keputusan Klasifikasi Resmi (Human Authority)
           </h2>
@@ -636,7 +636,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
       </section>
 
       {/* 3. RFI Management & Response Review */}
-      <section id="workbench-rfi-section" className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm space-y-4">
+      <section id="workbench-rfi-section" className="rounded-md border border-neutral-200 bg-white p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
           <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-900">
             <MessageSquarePlus className="h-4 w-4 text-amber-700" /> Permintaan Informasi (RFI) ({rfis.length})
@@ -895,7 +895,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
 
       {/* 4. Role-Scoped Workflow & OPD Disposition / Return / Resolution */}
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm space-y-4">
+        <div className="rounded-md border border-neutral-200 bg-white p-5 space-y-4">
           <h2 className="text-sm font-bold text-neutral-900 border-b border-neutral-100 pb-3">
             Kendali Alur Kerja &amp; Disposisi OPD
           </h2>
@@ -1219,7 +1219,7 @@ export function ComplaintWorkbench({ complaintId, actorScope, onBack }: Props) {
         </div>
 
         {/* SLA Monitoring & Audit Timeline */}
-        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm space-y-4">
+        <div className="rounded-md border border-neutral-200 bg-white p-5 space-y-4">
           <h2 className="inline-flex items-center gap-1.5 border-b border-neutral-100 pb-3 text-sm font-bold text-neutral-900">
             <Clock className="h-4 w-4 text-teal-700" /> Pemantauan SLA Hukum &amp; Audit
           </h2>

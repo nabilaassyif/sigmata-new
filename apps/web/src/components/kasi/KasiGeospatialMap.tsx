@@ -264,7 +264,7 @@ export function KasiGeospatialMap({
   }, [layerMode]);
 
   return (
-    <div className="relative h-[440px] w-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100">
+    <div className="relative h-[440px] w-full overflow-hidden rounded-md border border-neutral-200 bg-neutral-100">
       <div ref={containerRef} className="h-full w-full" />
 
       <div className="absolute top-3 left-3 z-10 flex items-center gap-1 rounded-lg bg-white/95 p-1 shadow-md ring-1 ring-neutral-200">

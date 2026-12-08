@@ -74,7 +74,7 @@ export function ComplaintWorkflowStepper({
   const respondedRfiCount = rfis.filter((r) => r.status === 'responded' || r.status === 'under_review').length;
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-3.5 shadow-2xs">
+    <div className="rounded-md border border-neutral-200 bg-white p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
         <span className="text-xs font-bold text-neutral-900">Alur &amp; Cabang Status Penanganan</span>
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -113,7 +113,7 @@ export function ComplaintWorkflowStepper({
               key={step.key}
               className={`rounded-lg border px-2.5 py-2 text-[11px] transition ${
                 isCurrent
-                  ? 'border-[#007a7a] bg-[#e6f5f5] text-[#005f5f] ring-1 ring-[#007a7a]/30'
+                  ? 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary)] ring-1 ring-[var(--primary)]/30'
                   : isDone
                     ? 'border-emerald-200 bg-emerald-50/60 text-emerald-900'
                     : 'border-neutral-200 bg-neutral-50 text-neutral-500'
@@ -124,22 +124,22 @@ export function ComplaintWorkflowStepper({
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
                 ) : isCurrent ? (
                   step.key === 'pending_verification' ? (
-                    <FileSearch className="h-3.5 w-3.5 shrink-0 text-[#007a7a]" aria-hidden="true" />
+                    <FileSearch className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
                   ) : step.key === 'pending_opd_acceptance' ? (
-                    <Truck className="h-3.5 w-3.5 shrink-0 text-[#007a7a]" aria-hidden="true" />
+                    <Truck className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
                   ) : step.key === 'pending_resolution_review' ? (
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#007a7a]" aria-hidden="true" />
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
                   ) : (
-                    <Clock className="h-3.5 w-3.5 shrink-0 text-[#007a7a]" aria-hidden="true" />
+                    <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
                   )
                 ) : (
-                  <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border border-neutral-300 text-[9px]">
+                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-neutral-300 text-[11px]">
                     {idx + 1}
                   </span>
                 )}
                 <span className="truncate">{step.label}</span>
               </div>
-              <div className="mt-1 truncate text-[10px] opacity-80">
+              <div className="mt-1 truncate text-[11px] opacity-80">
                 {ts
                   ? new Date(ts).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
                   : isCurrent

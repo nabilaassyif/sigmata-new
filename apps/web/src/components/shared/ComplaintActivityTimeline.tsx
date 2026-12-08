@@ -40,7 +40,7 @@ export function ComplaintActivityTimeline({ timeline, loading = false }: Complai
     return (
       <div className="space-y-2">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-14 animate-pulse rounded-lg bg-neutral-100" />
+          <div key={i} className="h-14 animate-pulse-subtle rounded-lg bg-neutral-100" />
         ))}
       </div>
     );
@@ -48,7 +48,7 @@ export function ComplaintActivityTimeline({ timeline, loading = false }: Complai
 
   if (!timeline || timeline.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-xs text-neutral-600">
+      <div className="rounded-md border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-xs text-neutral-600">
         Belum ada catatan audit aktivitas pada pengaduan ini.
       </div>
     );
@@ -58,16 +58,16 @@ export function ComplaintActivityTimeline({ timeline, loading = false }: Complai
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-900">
-          <History className="h-4 w-4 text-[#007a7a]" aria-hidden="true" />
+          <History className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
           Riwayat Audit &amp; Transisi Status ({timeline.length})
         </h3>
         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-500">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#007a7a]" aria-hidden="true" />
+          <ShieldCheck className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
           Catatan kronologis berurut
         </span>
       </div>
 
-      <ol className="relative ml-2.5 space-y-3 border-l-2 border-[#d1e5e5] pl-4">
+      <ol className="relative ml-2.5 space-y-3 border-l-2 border-[var(--primary-border)] pl-4">
         {timeline.map((ev) => {
           const prevStage = (ev.previousState as { workflowStage?: string } | null)?.workflowStage;
           const nextStage = (ev.newState as { workflowStage?: string } | null)?.workflowStage;
@@ -75,9 +75,9 @@ export function ComplaintActivityTimeline({ timeline, loading = false }: Complai
             (ev.metadata as { note?: string } | null)?.note;
 
           return (
-            <li key={ev.id} className="relative rounded-xl border border-neutral-200 bg-white p-3 text-xs shadow-2xs">
+            <li key={ev.id} className="relative rounded-md border border-neutral-200 bg-white p-3 text-xs">
               <span
-                className="absolute -left-[22px] top-3.5 h-2.5 w-2.5 rounded-full border-2 border-[#007a7a] bg-white"
+                className="absolute -left-[22px] top-3.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--primary)] bg-white"
                 aria-hidden="true"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -94,7 +94,7 @@ export function ComplaintActivityTimeline({ timeline, loading = false }: Complai
                   Aktor: <strong>{ROLE_LABELS[ev.actorRole] || ev.actorRole}</strong>
                 </span>
                 {(prevStage || nextStage) && (
-                  <span className="rounded bg-[#f4f8f8] px-2 py-0.5 font-mono text-[10.5px] text-[#007a7a]">
+                  <span className="rounded bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--primary)]">
                     {prevStage || '-'} → {nextStage || '-'}
                   </span>
                 )}

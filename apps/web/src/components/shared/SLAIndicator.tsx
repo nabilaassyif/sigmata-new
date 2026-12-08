@@ -21,7 +21,7 @@ export function computeClientSLADisplay(
     return {
       status: 'not_applicable',
       label: 'Tidak Berlaku',
-      badgeClass: 'border-neutral-300 bg-neutral-100 text-neutral-700',
+      badgeClass: 'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]',
       remainingText: 'Tenggat selesai',
     };
   }
@@ -31,7 +31,7 @@ export function computeClientSLADisplay(
     return {
       status: 'not_applicable',
       label: 'Tidak Berlaku',
-      badgeClass: 'border-neutral-300 bg-neutral-100 text-neutral-700',
+      badgeClass: 'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]',
       remainingText: '-',
     };
   }
@@ -42,7 +42,7 @@ export function computeClientSLADisplay(
     return {
       status: 'overdue',
       label: 'Melewati Tenggat',
-      badgeClass: 'border-rose-300 bg-rose-50 text-rose-800',
+      badgeClass: 'border-[var(--danger-border)] bg-[var(--danger-subtle)] text-[var(--danger)]',
       remainingText: `Terlewat ${formatCompactDuration(overdueSec)}`,
     };
   }
@@ -51,7 +51,7 @@ export function computeClientSLADisplay(
     return {
       status: 'critical',
       label: 'Kritis',
-      badgeClass: 'border-amber-400 bg-amber-50 text-amber-900',
+      badgeClass: 'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning)]',
       remainingText: `Sisa ${formatCompactDuration(diffSec)}`,
     };
   }
@@ -60,7 +60,7 @@ export function computeClientSLADisplay(
     return {
       status: 'approaching',
       label: 'Mendekati Tenggat',
-      badgeClass: 'border-yellow-300 bg-yellow-50 text-yellow-900',
+      badgeClass: 'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning)]',
       remainingText: `Sisa ${formatCompactDuration(diffSec)}`,
     };
   }
@@ -68,7 +68,7 @@ export function computeClientSLADisplay(
   return {
     status: 'within_limit',
     label: 'Dalam Batas Waktu',
-    badgeClass: 'border-emerald-300 bg-emerald-50 text-emerald-800',
+    badgeClass: 'border-[var(--success-border)] bg-[var(--success-subtle)] text-[var(--success)]',
     remainingText: `Sisa ${formatCompactDuration(diffSec)}`,
   };
 }
@@ -128,8 +128,8 @@ export function SLAIndicator({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold ${info.badgeClass} ${
-        compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
+      className={`inline-flex items-center gap-1 rounded border font-medium whitespace-nowrap ${info.badgeClass} ${
+        compact ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-xs'
       }`}
       title={
         info.status === 'not_applicable'
@@ -140,7 +140,7 @@ export function SLAIndicator({
       <StatusIcon status={info.status} />
       <span>{info.label}</span>
       {showRemaining && info.status !== 'not_applicable' && (
-        <span className="font-mono text-[10.5px] opacity-90">({info.remainingText})</span>
+        <span className="font-data text-[11px] opacity-90">({info.remainingText})</span>
       )}
     </span>
   );
@@ -170,13 +170,14 @@ export function SLADetailStrip({ sla }: { sla: SLASummary | null | undefined }) 
 
   if (!sla) {
     return (
-      <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600">
+      <div className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-3 text-xs text-[var(--ink-secondary)]">
         Informasi tenggat SLA resmi sedang dimuat atau belum tersedia untuk pengaduan ini.
       </div>
     );
   }
 
-  const primaryClock = sla.activeClocks?.[0] || sla.responseDeadline || sla.resolutionDeadline || sla.clocks?.[0];
+  const primaryClock =
+    sla.activeClocks?.[0] || sla.responseDeadline || sla.resolutionDeadline || sla.clocks?.[0];
   const displayStatus: OperationalSLAStatus = sla.overdue
     ? 'overdue'
     : INACTIVE_STAGES.has(sla.currentStage)
@@ -188,11 +189,11 @@ export function SLADetailStrip({ sla }: { sla: SLASummary | null | undefined }) 
           : 'within_limit';
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-3.5 shadow-2xs">
+    <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-neutral-900">Pemantauan SLA Resmi</span>
-          <span className="rounded-md bg-[#e6f5f5] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#007a7a]">
+          <span className="text-xs font-semibold text-[var(--ink)]">Pemantauan SLA Resmi</span>
+          <span className="font-data rounded border border-[var(--primary-border)] bg-[var(--primary-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--primary)]">
             {sla.policyCode} (v{sla.policyVersion})
           </span>
           {primaryClock && (
@@ -203,48 +204,57 @@ export function SLADetailStrip({ sla }: { sla: SLASummary | null | undefined }) 
             />
           )}
         </div>
-        <div className="text-[11px] text-neutral-600">
+        <div className="text-xs text-[var(--ink-secondary)]">
           Penanggung Jawab Jam:{' '}
-          <strong className="text-neutral-900">
+          <strong className="text-[var(--ink)]">
             {sla.responsibleAgency || sla.responsibleActor || '-'}
           </strong>
         </div>
       </div>
 
       {primaryClock ? (
-        <div className="mt-2.5 grid gap-2 border-t border-neutral-100 pt-2.5 text-[11.5px] text-neutral-700 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-2.5 grid gap-2.5 border-t border-[var(--border)] pt-2.5 text-xs text-[var(--ink-secondary)] sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="text-[10.5px] text-neutral-500">Aturan &amp; Dasar Hukum</div>
-            <div className="font-semibold text-neutral-900">{primaryClock.ruleName}</div>
-            <div className="text-[10.5px] text-neutral-600">{primaryClock.articleReference || primaryClock.legalBasis}</div>
-          </div>
-          <div>
-            <div className="text-[10.5px] text-neutral-500">Mulai Jam &amp; Satuan</div>
-            <div className="font-medium">{new Date(primaryClock.startedAt).toLocaleString('id-ID')}</div>
-            <div className="text-[10.5px] text-neutral-600">
-              {primaryClock.durationValue} {TIME_UNIT_LABEL[primaryClock.timeUnit] || primaryClock.timeUnit}
+            <div className="text-[11px] text-[var(--ink-muted)]">Aturan &amp; Dasar Hukum</div>
+            <div className="font-semibold text-[var(--ink)]">{primaryClock.ruleName}</div>
+            <div className="text-[11px]">
+              {primaryClock.articleReference || primaryClock.legalBasis}
             </div>
           </div>
           <div>
-            <div className="text-[10.5px] text-neutral-500">Tenggat Berlaku</div>
-            <div className="font-semibold text-neutral-900">{new Date(primaryClock.dueAt).toLocaleString('id-ID')}</div>
+            <div className="text-[11px] text-[var(--ink-muted)]">Mulai Jam &amp; Satuan</div>
+            <div className="font-data font-medium text-[var(--ink)]">
+              {new Date(primaryClock.startedAt).toLocaleString('id-ID')}
+            </div>
+            <div className="text-[11px]">
+              {primaryClock.durationValue}{' '}
+              {TIME_UNIT_LABEL[primaryClock.timeUnit] || primaryClock.timeUnit}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] text-[var(--ink-muted)]">Tenggat Berlaku</div>
+            <div className="font-data font-semibold text-[var(--ink)]">
+              {new Date(primaryClock.dueAt).toLocaleString('id-ID')}
+            </div>
             {primaryClock.originalDueAt !== primaryClock.dueAt && (
-              <div className="text-[10.5px] text-neutral-500">
+              <div className="font-data text-[11px] text-[var(--ink-muted)]">
                 Asli: {new Date(primaryClock.originalDueAt).toLocaleDateString('id-ID')}
               </div>
             )}
           </div>
           <div>
-            <div className="text-[10.5px] text-neutral-500">Status Jam SLA</div>
-            <div className="inline-flex items-center gap-1 font-semibold text-neutral-900">
-              {primaryClock.status === 'paused' && <PauseCircle className="h-3.5 w-3.5 text-amber-600" />}
+            <div className="text-[11px] text-[var(--ink-muted)]">Status Jam SLA</div>
+            <div className="inline-flex items-center gap-1 font-semibold text-[var(--ink)]">
+              {primaryClock.status === 'paused' && (
+                <PauseCircle className="h-3.5 w-3.5 text-[var(--warning)]" />
+              )}
               {CLOCK_STATUS_LABEL[primaryClock.status] || primaryClock.status}
             </div>
-            <div className="text-[10.5px] text-neutral-600">{primaryClock.remainingDisplay}</div>
+            <div className="text-[11px]">{primaryClock.remainingDisplay}</div>
           </div>
         </div>
       ) : (
-        <p className="mt-2 text-xs text-neutral-500">Tidak ada jam SLA aktif pada tahap ini.</p>
+        <p className="mt-2 text-xs text-[var(--ink-muted)]">Tidak ada jam SLA aktif pada tahap ini.</p>
       )}
     </div>
   );

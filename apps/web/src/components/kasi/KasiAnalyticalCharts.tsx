@@ -8,7 +8,7 @@ interface BarItem {
 export function KasiHorizontalBarChart({
   items,
   emptyLabel = 'Belum ada data pada periode terpilih.',
-  barColorClass = 'bg-[#007a7a]',
+  barColorClass = 'bg-[var(--primary)]',
   secondaryColorClass = 'bg-rose-500',
   secondaryLabel,
   onSelectLabel,
@@ -40,7 +40,7 @@ export function KasiHorizontalBarChart({
                 <button
                   type="button"
                   onClick={() => onSelectLabel(item.label)}
-                  className="truncate font-medium text-neutral-800 hover:text-[#007a7a] hover:underline"
+                  className="truncate font-medium text-neutral-800 hover:text-[var(--primary)] hover:underline"
                 >
                   {item.label}
                 </button>
@@ -134,7 +134,7 @@ export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-600">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#007a7a]" /> Pengaduan Masuk
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--primary)]" /> Pengaduan Masuk
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Diselesaikan
@@ -161,10 +161,10 @@ export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
                   y1={y}
                   x2={width - padR}
                   y2={y}
-                  stroke="#e5e7eb"
+                  stroke="var(--chart-grid)"
                   strokeDasharray="3 3"
                 />
-                <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="10" fill="#6b7280">
+                <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="10" fill="var(--chart-axis)">
                   {val}
                 </text>
               </g>
@@ -173,9 +173,9 @@ export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
 
           {series.length > 1 && (
             <>
-              <path d={inflowPath} fill="none" stroke="#007a7a" strokeWidth="2.5" />
-              <path d={resolvedPath} fill="none" stroke="#059669" strokeWidth="2.2" />
-              <path d={rejectedPath} fill="none" stroke="#e11d48" strokeWidth="1.8" strokeDasharray="4 2" />
+              <path d={inflowPath} fill="none" stroke="var(--chart-1)" strokeWidth="2.5" />
+              <path d={resolvedPath} fill="none" stroke="var(--chart-success)" strokeWidth="2.2" />
+              <path d={rejectedPath} fill="none" stroke="var(--chart-danger)" strokeWidth="1.8" strokeDasharray="4 2" />
             </>
           )}
 
@@ -185,13 +185,13 @@ export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
             const ptRej = toPoint(idx, s.rejected);
             return (
               <g key={s.bucketStart}>
-                <circle cx={ptIn.x} cy={ptIn.y} r="3.5" fill="#007a7a">
+                <circle cx={ptIn.x} cy={ptIn.y} r="3.5" fill="var(--chart-1)">
                   <title>{`${s.bucketStart}: Masuk ${s.inflow}, Selesai ${s.resolved}, Ditolak ${s.rejected}`}</title>
                 </circle>
-                <circle cx={ptRes.x} cy={ptRes.y} r="3" fill="#059669">
+                <circle cx={ptRes.x} cy={ptRes.y} r="3" fill="var(--chart-success)">
                   <title>{`${s.bucketStart}: Selesai ${s.resolved}`}</title>
                 </circle>
-                <circle cx={ptRej.x} cy={ptRej.y} r="2.5" fill="#e11d48">
+                <circle cx={ptRej.x} cy={ptRej.y} r="2.5" fill="var(--chart-danger)">
                   <title>{`${s.bucketStart}: Ditolak ${s.rejected}`}</title>
                 </circle>
                 {idx % labelStep === 0 && (
@@ -200,7 +200,7 @@ export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
                     y={height - 10}
                     textAnchor="middle"
                     fontSize="10"
-                    fill="#6b7280"
+                    fill="var(--chart-axis)"
                   >
                     {s.bucketStart.slice(5)}
                   </text>

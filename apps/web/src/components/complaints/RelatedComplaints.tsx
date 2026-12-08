@@ -127,7 +127,7 @@ export function RelatedComplaints({ complaintId }: { complaintId: string }) {
     finally { setBusy(''); }
   }
 
-  return <section className="rounded-xl border border-neutral-200 bg-white p-4 space-y-3">
+  return <section className="rounded-md border border-neutral-200 bg-white p-4 space-y-3">
     <h2 className="font-semibold text-neutral-900">Laporan terkait</h2>
     <p className="text-sm text-neutral-600">Saran kelompok dibuat dari kemiripan teks dan lokasi atau pelapor. Saran belum menjadi kasus resmi; periksa sebelum menghubungkan. Setiap laporan dan SLA tetap terpisah.</p>
     <p className="text-xs text-neutral-600">Pemeriksaan ini memakai paling banyak 24 kandidat terbaru yang memenuhi lokasi atau pelapor; laporan lain mungkin belum tercakup.</p>

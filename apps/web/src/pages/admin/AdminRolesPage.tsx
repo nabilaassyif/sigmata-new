@@ -55,13 +55,13 @@ export function AdminRolesPage() {
   });
 
   if (rolesQuery.isLoading) {
-    return <div className="h-64 animate-pulse rounded-xl bg-neutral-200" />;
+    return <div className="h-64 animate-pulse-subtle rounded-md bg-neutral-200" />;
   }
 
   const data = rolesQuery.data;
   if (!data) {
     return (
-      <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-xs text-rose-800">
+      <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-5 text-xs text-rose-800">
         Gagal memuat inventaris peran dan matriks hak akses.
       </div>
     );
@@ -72,7 +72,7 @@ export function AdminRolesPage() {
       {feedback && (
         <div
           role={feedback.kind === 'err' ? 'alert' : 'status'}
-          className={`rounded-xl border px-4 py-2.5 text-xs font-medium ${
+          className={`rounded-md border px-4 py-2.5 text-xs font-medium ${
             feedback.kind === 'ok'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
               : 'border-rose-200 bg-rose-50 text-rose-900'
@@ -85,11 +85,11 @@ export function AdminRolesPage() {
       {/* 4 Canonical Roles Inventory */}
       <section aria-label="Inventaris empat peran resmi" className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {data.roles.map((r) => (
-          <div key={r.id} className="flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+          <div key={r.id} className="flex flex-col justify-between rounded-md border border-neutral-200 bg-white p-4">
             <div>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-[#007a7a]" aria-hidden="true" />
+                  <ShieldCheck className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
                   <h2 className="text-xs font-bold text-neutral-900">{r.name}</h2>
                 </div>
                 <ResourceStatusBadge status={r.status} />
@@ -108,7 +108,7 @@ export function AdminRolesPage() {
       </section>
 
       {/* Authoritative Read-Only 17-Domain Permission Matrix */}
-      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xs">
+      <section className="overflow-hidden rounded-md border border-neutral-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-3">
           <div>
             <h2 className="text-sm font-bold text-neutral-900">Matriks Batas Wewenang 17 Domain</h2>
@@ -145,7 +145,7 @@ export function AdminRolesPage() {
                         <span
                           className={`inline-flex rounded px-2 py-0.5 text-[11px] font-semibold ${
                             isFull
-                              ? 'bg-[#e6f5f5] text-[#006262]'
+                              ? 'bg-[var(--primary-subtle)] text-[var(--primary)]'
                               : isNone
                                 ? 'bg-neutral-100 text-neutral-400'
                                 : 'bg-sky-50 text-sky-800'
@@ -164,9 +164,9 @@ export function AdminRolesPage() {
       </section>
 
       {/* Predefined Role Assignment Workflow */}
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs">
+      <section className="rounded-md border border-neutral-200 bg-white p-4">
         <h2 className="flex items-center gap-1.5 text-sm font-bold text-neutral-900">
-          <UserCheck className="h-4 w-4 text-[#007a7a]" aria-hidden="true" />
+          <UserCheck className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
           Penugasan Peran Staf Terkendali
         </h2>
         <p className="mt-0.5 text-xs text-neutral-500">
@@ -231,7 +231,7 @@ export function AdminRolesPage() {
         </div>
 
         {selectedStaff && (
-          <div className="mt-3 rounded-lg border border-[#b8e2e2] bg-[#f4fbfb] p-3 text-xs text-neutral-700">
+          <div className="mt-3 rounded-md border border-[var(--primary-border)] bg-[var(--primary-subtle)] p-3 text-xs text-neutral-700">
             <div>
               <strong>Lingkup Efektif:</strong>{' '}
               {targetRole === 'opdStaff'
@@ -248,7 +248,7 @@ export function AdminRolesPage() {
             type="button"
             disabled={!selectedUserId || (targetRole === 'opdStaff' && !targetAgencyId)}
             onClick={() => setConfirmAssign(true)}
-            className="rounded-lg bg-[#007a7a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#006262] disabled:opacity-40"
+            className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-40"
           >
             Terapkan Penugasan Peran
           </button>

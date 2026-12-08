@@ -14,7 +14,7 @@ interface DependencyImpactPanelProps {
 export function DependencyImpactPanel({ title, safeToDeactivate, items }: DependencyImpactPanelProps) {
   return (
     <div
-      className={`rounded-xl border p-3.5 ${
+      className={`rounded-md border p-3.5 ${
         safeToDeactivate ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50/70'
       }`}
     >

@@ -10,6 +10,7 @@ import {
   LogOut,
 } from 'lucide-react'
 import type { TabType } from './Sidebar'
+import { ThemeToggleButton } from '../lib/theme'
 
 interface HeaderProps {
   activeTab: TabType
@@ -41,71 +42,78 @@ export const Header: React.FC<HeaderProps> = ({
   const Icon = current.icon
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-[#d1e5e5] px-6 py-3.5 flex items-center justify-between shadow-xs">
+    <header className="sticky top-0 z-30 flex h-[48px] items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4">
       <div className="flex items-center gap-3">
         <button
+          type="button"
           onClick={onToggleMobileMenu}
-          className="lg:hidden p-1.5 rounded-lg text-neutral-600 hover:bg-[#f0f6f6]"
+          className="lg:hidden rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]"
+          aria-label="Buka menu navigasi"
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="h-4 w-4" />
         </button>
 
         <div className="flex items-center gap-2">
-          <Icon className="w-5 h-5 text-[#069494]" />
-          <h1 className="text-base font-bold text-neutral-900 tracking-tight">
+          <Icon className="h-4 w-4 text-[var(--primary)]" />
+          <h1 className="text-[15px] font-semibold tracking-tight text-[var(--ink)]">
             {current.title}
           </h1>
         </div>
       </div>
 
-      {/* Profile Pill matching Image 1: "Nama - OPR12345 [Daerah]" */}
-      <div className="relative">
-        <button
-          onClick={() => setShowProfileMenu(!showProfileMenu)}
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-[#d1e5e5] bg-[#f0f6f6] hover:bg-[#e6f7f7] hover:border-[#069494] transition-all text-xs font-semibold text-neutral-800"
-        >
-          <div className="w-6 h-6 rounded-full bg-[#069494] text-white flex items-center justify-center">
-            <User className="w-3.5 h-3.5" />
-          </div>
-          <div className="text-left leading-tight hidden sm:block">
-            <span>{operatorName} - {operatorCode}</span>
-            <span className="text-2xs text-[#069494] block font-bold">[{daerah}]</span>
-          </div>
-          <ChevronDown className="w-3.5 h-3.5 text-neutral-400" />
-        </button>
+      <div className="flex items-center gap-2">
+        <ThemeToggleButton compact />
 
-        {/* Profile Dropdown */}
-        {showProfileMenu && (
-          <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-[#b2dede] p-2 text-xs z-40 space-y-1">
-            <div className="px-3 py-2 border-b border-neutral-100">
-              <p className="font-bold text-neutral-800">{operatorName}</p>
-              <p className="text-2xs text-neutral-500 font-mono">ID: {operatorCode}</p>
-              <p className="text-2xs text-[#069494] font-semibold mt-0.5">Wilayah: {daerah}</p>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowProfileMenu(!showProfileMenu)}
+            className="flex items-center gap-2 rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
+          >
+            <div className="flex h-6 w-6 items-center justify-center rounded bg-[var(--primary)] text-[var(--primary-foreground)]">
+              <User className="h-3.5 w-3.5" />
             </div>
+            <div className="hidden text-left leading-tight sm:block">
+              <span>{operatorName} - {operatorCode}</span>
+              <span className="block text-[11px] font-semibold text-[var(--primary)]">[{daerah}]</span>
+            </div>
+            <ChevronDown className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+          </button>
 
-            <button
-              onClick={() => {
-                onSelectTab('profile')
-                setShowProfileMenu(false)
-              }}
-              className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#f0f6f6] text-neutral-700 font-medium flex items-center gap-2"
-            >
-              <UserCheck className="w-4 h-4 text-[#069494]" />
-              <span>Kelola Profil & Afiliasi OPD</span>
-            </button>
+          {showProfileMenu && (
+            <div className="absolute right-0 z-40 mt-1.5 w-56 space-y-1 rounded-md border border-[var(--border)] bg-[var(--surface)] p-1.5 text-xs shadow-md">
+              <div className="border-b border-[var(--border)] px-2.5 py-2">
+                <p className="font-semibold text-[var(--ink)]">{operatorName}</p>
+                <p className="font-data text-[11px] text-[var(--ink-muted)]">ID: {operatorCode}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-[var(--primary)]">Wilayah: {daerah}</p>
+              </div>
 
-            <button
-              onClick={() => {
-                alert('Sesi demo operator pemerintah SIGMATA.')
-                setShowProfileMenu(false)
-              }}
-              className="w-full text-left px-3 py-2 rounded-lg hover:bg-red-50 text-red-600 font-medium flex items-center gap-2"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Keluar (Logout)</span>
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTab('profile')
+                  setShowProfileMenu(false)
+                }}
+                className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left font-medium text-[var(--ink)] hover:bg-[var(--surface-hover)]"
+              >
+                <UserCheck className="h-3.5 w-3.5 text-[var(--primary)]" />
+                <span>Kelola Profil & Afiliasi OPD</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  alert('Sesi demo operator pemerintah SIGMATA.')
+                  setShowProfileMenu(false)
+                }}
+                className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left font-medium text-[var(--danger)] hover:bg-[var(--danger-subtle)]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Keluar (Logout)</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   )

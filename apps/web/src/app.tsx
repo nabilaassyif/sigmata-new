@@ -7,13 +7,16 @@ import {
   FolderKanban,
   History,
   LogOut,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   User,
   Users,
+  X,
 } from 'lucide-react'
 import type { GovernmentOperatorProfile, OperatorNotificationPreferences } from './api/operator'
 import type { StaffActorScope } from './api/lifecycle'
+import { ThemeToggleButton } from './lib/theme'
 
 const AdminCatalogPanel = lazy(() =>
   import('./components/admin/AdminCatalogPanel').then((m) => ({ default: m.AdminCatalogPanel }))
@@ -123,6 +126,7 @@ function App() {
     new URLSearchParams(window.location.search).get('authError')
   )
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const profileMenuRef = useRef<HTMLDivElement | null>(null)
   const workbenchWrapperRef = useRef<HTMLDivElement | null>(null)
@@ -381,12 +385,12 @@ function App() {
   // Clean minimal splash while verifying session (prevents landing/onboarding flash)
   if (status === 'loading') {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#f4f7f8] px-4 text-neutral-900">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#007a7a] text-lg font-extrabold text-white shadow-xs">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--canvas)] px-4 text-[var(--ink)]">
+        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--primary)] text-base font-bold text-[var(--primary-foreground)]">
           S
         </div>
-        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-500">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[#007a7a]" />
+        <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-secondary)]">
+          <span className="h-2 w-2 animate-pulse-subtle rounded bg-[var(--primary)]" />
           <span>Memeriksa sesi...</span>
         </div>
       </main>
@@ -396,43 +400,55 @@ function App() {
   // Signed-out / Error Landing Shell
   if (status !== 'signedIn' || !session) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f4f7f8] px-4 py-10 text-neutral-900">
-        <div className="w-full max-w-xl rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#007a7a] text-lg font-extrabold text-white shadow-xs">
-              S
+      <main className="flex min-h-screen items-center justify-center bg-[var(--canvas)] px-4 py-10 text-[var(--ink)]">
+        <div className="w-full max-w-lg rounded-lg border border-[var(--border)] bg-[var(--surface)] p-6">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded bg-[var(--primary)] text-base font-bold text-[var(--primary-foreground)]">
+                S
+              </div>
+              <div>
+                <h1 className="text-base font-semibold tracking-tight text-[var(--ink)]">
+                  SIGMATA-LAKSA
+                </h1>
+                <p className="text-xs text-[var(--ink-secondary)]">
+                  Portal Operasional Pemerintah Daerah
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-lg font-bold tracking-wide text-neutral-900">SIGMATA</h1>
-              <p className="text-xs text-neutral-500">Portal Operator, OPD &amp; Admin Pemerintah</p>
-            </div>
+            <ThemeToggleButton compact />
           </div>
 
           {status === 'signedOut' && (
-            <div className="mt-6 space-y-5">
+            <div className="mt-5 space-y-4">
               {authError === 'forbidden_role' && (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs leading-relaxed text-red-800">
-                  <p className="font-bold text-red-900">Akses Ditolak — Bukan Akun Petugas</p>
+                <div
+                  role="alert"
+                  className="rounded-md border border-[var(--danger-border)] bg-[var(--danger-subtle)] p-3.5 text-xs leading-relaxed text-[var(--danger)]"
+                >
+                  <p className="font-semibold">Akses Ditolak — Bukan Akun Petugas</p>
                   <p className="mt-1">
-                    Akun yang digunakan tidak memiliki peran staf (<code>operator</code>, <code>sectionHead</code>,{' '}
-                    <code>opdStaff</code>, atau <code>admin</code>). Portal web ini khusus petugas pemerintah (berbeda dari akun warga).
+                    Akun yang digunakan tidak memiliki peran staf (<code className="font-data">operator</code>,{' '}
+                    <code className="font-data">sectionHead</code>, <code className="font-data">opdStaff</code>, atau{' '}
+                    <code className="font-data">admin</code>). Portal web ini khusus petugas pemerintah.
                     Silakan klik <strong>Masuk ke Portal</strong> untuk login menggunakan akun petugas.
                   </p>
                 </div>
               )}
 
-              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-                <h2 className="text-sm font-bold text-neutral-900">Autentikasi Diperlukan</h2>
-                <p className="mt-1 text-xs leading-relaxed text-neutral-600">
-                  Masuk menggunakan akun petugas (peran <code>operator</code>, <code>sectionHead</code>, <code>opdStaff</code>, atau <code>admin</code>)
-                  untuk mengakses dasbor pemantauan laporan, disposisi OPD, RFI, dan percakapan warga.
+              <div className="rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5">
+                <h2 className="text-[13px] font-semibold text-[var(--ink)]">Autentikasi Diperlukan</h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                  Masuk menggunakan akun petugas (peran <code className="font-data">operator</code>,{' '}
+                  <code className="font-data">sectionHead</code>, <code className="font-data">opdStaff</code>, atau{' '}
+                  <code className="font-data">admin</code>) untuk mengakses dasbor pemantauan laporan, disposisi OPD, RFI, dan percakapan warga.
                 </p>
               </div>
 
               <div className="flex justify-end">
                 <a
                   href={`${authPath}/login`}
-                  className="rounded-xl bg-[#007a7a] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#006262]"
+                  className="inline-flex h-9 items-center rounded bg-[var(--primary)] px-4 text-[13px] font-medium text-[var(--primary-foreground)] transition-colors hover:bg-[var(--primary-hover)]"
                 >
                   Masuk ke Portal
                 </a>
@@ -441,7 +457,10 @@ function App() {
           )}
 
           {status === 'error' && (
-            <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
+            <div
+              role="alert"
+              className="mt-5 rounded-md border border-[var(--danger-border)] bg-[var(--danger-subtle)] p-3.5 text-xs text-[var(--danger)]"
+            >
               Tidak dapat terhubung ke layanan autentikasi. Silakan coba beberapa saat lagi.
             </div>
           )}
@@ -490,10 +509,10 @@ function App() {
       : null
 
   const portalFallback = (
-    <div className="min-h-screen bg-[#f4f7f8] p-6">
-      <div className="mx-auto max-w-6xl space-y-4">
-        <div className="h-14 animate-pulse rounded-xl bg-neutral-200" />
-        <div className="h-64 animate-pulse rounded-xl bg-neutral-200" />
+    <div className="min-h-screen bg-[var(--canvas)] p-5">
+      <div className="mx-auto max-w-6xl space-y-3">
+        <div className="h-12 animate-pulse-subtle rounded-md bg-[var(--surface-hover)]" />
+        <div className="h-64 animate-pulse-subtle rounded-md bg-[var(--surface-hover)]" />
       </div>
     </div>
   )
@@ -616,45 +635,68 @@ function App() {
       : []
 
   return (
-    <div className="flex min-h-screen bg-[#f4f7f8] text-neutral-900">
-      {/* Left Navigation Sidebar matching screenshot */}
+    <div className="flex min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Left Navigation Sidebar */}
       <aside
-        className={`flex shrink-0 flex-col border-r border-neutral-200 bg-white transition-all duration-200 ${
-          sidebarCollapsed ? 'w-16' : 'w-56'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-[var(--border)] bg-[var(--surface-subtle)] transition-all duration-150 lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:translate-x-0 ${
+          mobileSidebarOpen ? 'translate-x-0 shadow-lg' : '-translate-x-full'
+        } ${sidebarCollapsed ? 'w-14' : 'w-[232px]'}`}
       >
         {/* Brand Row */}
-        <div className="flex h-16 items-center justify-between border-b border-neutral-100 px-3.5">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#007a7a] text-sm font-extrabold text-white shadow-2xs">
+        <div className="flex h-[48px] items-center justify-between border-b border-[var(--border)] px-3">
+          <div className="flex items-center gap-2 overflow-hidden">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[var(--primary)] text-xs font-bold text-[var(--primary-foreground)]">
               S
             </div>
             {!sidebarCollapsed && (
-              <span className="truncate text-sm font-extrabold tracking-wide text-neutral-900">
-                SIGMATA
-              </span>
+              <div className="min-w-0 leading-tight">
+                <span className="block truncate text-[13px] font-bold tracking-tight text-[var(--ink)]">
+                  SIGMATA-LAKSA
+                </span>
+                <span className="block truncate text-[11px] font-medium text-[var(--ink-secondary)]">
+                  Portal Instansi / OPD
+                </span>
+              </div>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSidebarCollapsed((prev) => !prev)}
-            aria-label={sidebarCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-            className="rounded-lg p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-          >
-            {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              aria-label={sidebarCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+              className="hidden rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] lg:inline-flex"
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(false)}
+              aria-label="Tutup menu navigasi"
+              className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] lg:hidden"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Navigation Links */}
-        <div className="flex-1 px-2.5 py-4">
+        <div className="flex-1 px-2 py-2.5">
           {!sidebarCollapsed && (
-            <div className="mb-2 px-2.5 text-[11px] font-semibold text-neutral-400">
+            <div className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
               Dasbor
             </div>
           )}
 
-          <nav aria-label="Menu utama petugas" className="space-y-1">
+          <nav aria-label="Menu utama petugas" className="space-y-0.5">
             {navItems.map(({ key, label, Icon }) => {
               const active = !needsOnboarding && activeTab === key
               return (
@@ -665,15 +707,20 @@ function App() {
                   onClick={() => {
                     setSelectedComplaintId(null)
                     setActiveTab(key)
+                    setMobileSidebarOpen(false)
                   }}
                   title={sidebarCollapsed ? label : undefined}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+                  className={`flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-[13px] font-medium transition-colors disabled:opacity-50 ${
                     active
-                      ? 'bg-[#e6f5f5] text-[#007a7a]'
-                      : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
-                  } ${sidebarCollapsed ? 'justify-center px-2' : ''}`}
+                      ? 'bg-[var(--primary-subtle)] font-semibold text-[var(--primary)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]'
+                  } ${sidebarCollapsed ? 'justify-center px-1.5' : ''}`}
                 >
-                  <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#007a7a]' : 'text-neutral-500'}`} />
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? 'text-[var(--primary)]' : 'text-[var(--ink-muted)]'
+                    }`}
+                  />
                   {!sidebarCollapsed && <span>{label}</span>}
                 </button>
               )
@@ -681,13 +728,13 @@ function App() {
           </nav>
 
           {adminNavItems.length > 0 && (
-            <div className="mt-5">
+            <div className="mt-4">
               {!sidebarCollapsed && (
-                <div className="mb-2 px-2.5 text-[11px] font-semibold text-neutral-400">
+                <div className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                   Administrasi
                 </div>
               )}
-              <nav aria-label="Menu administrasi" className="space-y-1">
+              <nav aria-label="Menu administrasi" className="space-y-0.5">
                 {adminNavItems.map(({ key, label, Icon }) => {
                   const active = !needsOnboarding && activeTab === key
                   return (
@@ -700,13 +747,17 @@ function App() {
                         setActiveTab(key)
                       }}
                       title={sidebarCollapsed ? label : undefined}
-                      className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+                      className={`flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-[13px] font-medium transition-colors disabled:opacity-50 ${
                         active
-                          ? 'bg-[#e6f5f5] text-[#007a7a]'
-                          : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900'
-                      } ${sidebarCollapsed ? 'justify-center px-2' : ''}`}
+                          ? 'bg-[var(--primary-subtle)] font-semibold text-[var(--primary)]'
+                          : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]'
+                      } ${sidebarCollapsed ? 'justify-center px-1.5' : ''}`}
                     >
-                      <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#007a7a]' : 'text-neutral-500'}`} />
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${
+                          active ? 'text-[var(--primary)]' : 'text-[var(--ink-muted)]'
+                        }`}
+                      />
                       {!sidebarCollapsed && <span>{label}</span>}
                     </button>
                   )
@@ -716,10 +767,10 @@ function App() {
           )}
         </div>
 
-        {/* Bottom Role Pill */}
+        {/* Footer Scope */}
         {!sidebarCollapsed && (
-          <div className="border-t border-neutral-100 p-3 text-[11px] text-neutral-500">
-            <div className="font-semibold text-neutral-700">
+          <div className="border-t border-[var(--border)] px-3 py-2.5 text-xs">
+            <div className="truncate font-semibold text-[var(--ink)]">
               {actorScope.primaryRole === 'admin'
                 ? 'Administrator Sistem'
                 : actorScope.primaryRole === 'sectionHead'
@@ -728,7 +779,7 @@ function App() {
                     ? 'Operator Pusat'
                     : actorScope.agencyLabel || 'Staf OPD'}
             </div>
-            <div className="mt-0.5 truncate">
+            <div className="mt-0.5 truncate text-[11px] text-[var(--ink-secondary)]">
               Peran:{' '}
               {actorScope.primaryRole === 'admin'
                 ? 'Admin'
@@ -744,67 +795,87 @@ function App() {
 
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar matching screenshot */}
-        <header className="flex h-16 items-center justify-between border-b border-neutral-200 bg-white px-6">
-          <div className="flex items-center gap-2.5">
-            <HeaderIcon className="h-4 w-4 text-neutral-800" />
-            <h1 className="text-base font-bold text-neutral-900">{pageTitle}</h1>
-          </div>
-
-          {/* Right Staff Profile Chip + Dropdown */}
-          <div className="relative" ref={profileMenuRef}>
+        {/* Top Bar (48px matching unified StaffHeader) */}
+        <header className="sticky top-0 z-20 flex h-[48px] items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setProfileMenuOpen((prev) => !prev)}
-              className="flex items-center gap-2.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-left shadow-2xs transition hover:border-teal-600"
+              onClick={() => setMobileSidebarOpen(true)}
+              aria-label="Buka menu navigasi"
+              className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] lg:hidden"
             >
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#007a7a] text-white">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt={staffDisplayName} className="h-full w-full object-cover" />
-                ) : (
-                  <User className="h-4 w-4" />
-                )}
-              </div>
-              <div className="hidden min-w-0 sm:block">
-                <div className="max-w-[200px] truncate text-xs font-semibold text-neutral-900">
-                  {staffDisplayName} - <span className="font-bold text-[#007a7a]">{staffBadgeCode}</span>
-                </div>
-                <div className="text-[10.5px] text-neutral-500">{activeMunicipalityName}</div>
-              </div>
-              <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
+              <Menu className="h-4 w-4" />
             </button>
+            <HeaderIcon className="h-4 w-4 text-[var(--ink-secondary)]" />
+            <h1 className="text-sm font-semibold tracking-[-0.01em] text-[var(--ink)]">
+              {pageTitle}
+            </h1>
+          </div>
 
-            {profileMenuOpen && (
-              <div className="absolute right-0 z-30 mt-2 w-56 rounded-xl border border-neutral-200 bg-white p-1.5 text-xs shadow-lg">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileMenuOpen(false)
-                    setSelectedComplaintId(null)
-                    setActiveTab('profile')
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 font-semibold text-neutral-700 hover:bg-neutral-100"
-                >
-                  <User className="h-3.5 w-3.5 text-teal-700" />
-                  Profil &amp; Afiliasi OPD
-                </button>
-                <form action={`${authPath}/logout`} method="post">
+          <div className="flex items-center gap-2">
+            <ThemeToggleButton compact />
+
+            {/* Right Staff Profile Chip + Dropdown */}
+            <div className="relative" ref={profileMenuRef}>
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((prev) => !prev)}
+                className="flex h-8 items-center gap-2 rounded border border-[var(--border)] bg-[var(--surface)] px-2 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
+              >
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded bg-[var(--primary)] text-[var(--primary-foreground)]">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={staffDisplayName} className="h-full w-full object-cover" />
+                  ) : (
+                    <User className="h-3.5 w-3.5" />
+                  )}
+                </div>
+                <div className="hidden min-w-0 sm:block">
+                  <div className="max-w-[180px] truncate text-xs font-medium text-[var(--ink)]">
+                    {staffDisplayName}{' '}
+                    <span className="font-data text-[11px] font-semibold text-[var(--primary)]">
+                      [{staffBadgeCode}]
+                    </span>
+                  </div>
+                </div>
+                <ChevronDown className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+              </button>
+
+              {profileMenuOpen && (
+                <div className="absolute right-0 z-30 mt-1.5 w-56 rounded-md border border-[var(--border)] bg-[var(--surface)] p-1 text-xs shadow-md">
+                  <div className="border-b border-[var(--border)] px-2.5 py-1.5">
+                    <div className="truncate font-semibold text-[var(--ink)]">{staffDisplayName}</div>
+                    <div className="truncate text-[11px] text-[var(--ink-muted)]">{activeMunicipalityName}</div>
+                  </div>
                   <button
-                    type="submit"
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 font-semibold text-rose-700 hover:bg-rose-50"
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false)
+                      setSelectedComplaintId(null)
+                      setActiveTab('profile')
+                    }}
+                    className="mt-1 flex w-full items-center gap-2 rounded px-2.5 py-1.5 font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]"
                   >
-                    <LogOut className="h-3.5 w-3.5" />
-                    Keluar
+                    <User className="h-3.5 w-3.5 text-[var(--primary)]" />
+                    Profil &amp; Afiliasi OPD
                   </button>
-                </form>
-              </div>
-            )}
+                  <form action={`${authPath}/logout`} method="post">
+                    <button
+                      type="submit"
+                      className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 font-medium text-[var(--danger)] hover:bg-[var(--danger-subtle)]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Keluar
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
         {/* Active Page Canvas */}
-        <main className="flex-1 p-5 lg:p-6">
-          <Suspense fallback={<div className="h-48 animate-pulse rounded-xl bg-neutral-200" />}>
+        <main className="flex-1 p-3.5 lg:p-4">
+          <Suspense fallback={<div className="h-48 animate-pulse-subtle rounded-md bg-[var(--surface-hover)]" />}>
             {!needsOnboarding && activeTab === 'dashboard' && (
               <DashboardOverview
                 actorScope={actorScope}
@@ -848,8 +919,8 @@ function App() {
             <div className="grid gap-6 md:grid-cols-3">
               <div className="space-y-4 md:col-span-2">
                 {needsOnboarding && (
-                  <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-                    <div className="mb-1 inline-block rounded-full bg-amber-200/70 px-2.5 py-0.5 text-[11px] font-bold text-amber-950">
+                  <div className="rounded-md border border-[var(--warning-border)] bg-[var(--warning-subtle)] p-3.5 text-[13px] text-[var(--warning)]">
+                    <div className="mb-1 inline-block rounded border border-[var(--warning-border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--warning)]">
                       {actorScope.primaryRole === 'admin'
                         ? 'Onboarding Administrator Sistem'
                         : actorScope.primaryRole === 'sectionHead'
@@ -870,9 +941,9 @@ function App() {
                   </div>
                 )}
 
-                <form onSubmit={handleSave} className="space-y-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-lg font-semibold">
+                <form onSubmit={handleSave} className="space-y-4 rounded-md border border-[var(--border)] bg-[var(--surface)] p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+                    <h2 className="text-sm font-semibold text-[var(--ink)]">
                       {actorScope.primaryRole === 'admin'
                         ? 'Profil Administrator Sistem'
                         : actorScope.primaryRole === 'sectionHead'
@@ -881,7 +952,7 @@ function App() {
                             ? 'Profil Operator Pusat'
                             : 'Profil Staf Instansi / OPD'}
                     </h2>
-                    <span className="rounded-full bg-[#e6f5f5] px-2.5 py-1 text-[11px] font-bold text-[#007a7a]">
+                    <span className="rounded border border-[var(--primary-border)] bg-[var(--primary-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--primary)]">
                       {actorScope.primaryRole === 'admin'
                         ? 'Admin'
                         : actorScope.primaryRole === 'sectionHead'
@@ -1051,43 +1122,43 @@ function App() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                    className="h-9 rounded bg-[var(--primary)] px-4 text-[13px] font-medium text-[var(--primary-foreground)] transition-colors hover:bg-[var(--primary-hover)] disabled:opacity-50"
                   >
                     {saving ? 'Menyimpan...' : profileRes?.onboarded ? 'Simpan Perubahan Profil' : 'Selesaikan Onboarding'}
                   </button>
                 </form>
               </div>
 
-              <aside className="space-y-4">
-                <section className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-                  <h2 className="text-sm font-bold uppercase tracking-wide text-neutral-500">Statistik Pengaduan</h2>
-                  <div className="mt-3 grid grid-cols-2 gap-3 text-center">
-                    <div className="rounded-lg bg-neutral-50 p-3">
-                      <div className="text-xl font-bold text-teal-700">{profileRes?.statistics?.awaitingReviewCount ?? 0}</div>
-                      <div className="text-xs text-neutral-600">Antrean Tinjauan</div>
+              <aside className="space-y-3.5">
+                <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <h2 className="text-xs font-semibold text-[var(--ink-secondary)]">Statistik Pengaduan</h2>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2 text-center">
+                    <div className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5">
+                      <div className="font-data text-lg font-semibold text-[var(--primary)]">{profileRes?.statistics?.awaitingReviewCount ?? 0}</div>
+                      <div className="text-[11px] text-[var(--ink-secondary)]">Antrean Tinjauan</div>
                     </div>
-                    <div className="rounded-lg bg-neutral-50 p-3">
-                      <div className="text-xl font-bold text-teal-700">{profileRes?.statistics?.agencyAssignedCount ?? 0}</div>
-                      <div className="text-xs text-neutral-600">Laporan OPD</div>
+                    <div className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5">
+                      <div className="font-data text-lg font-semibold text-[var(--primary)]">{profileRes?.statistics?.agencyAssignedCount ?? 0}</div>
+                      <div className="text-[11px] text-[var(--ink-secondary)]">Laporan OPD</div>
                     </div>
-                    <div className="rounded-lg bg-neutral-50 p-3">
-                      <div className="text-xl font-bold text-teal-700">{profileRes?.statistics?.decisionsMadeByOperator ?? 0}</div>
-                      <div className="text-xs text-neutral-600">Disposisi Saya</div>
+                    <div className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5">
+                      <div className="font-data text-lg font-semibold text-[var(--primary)]">{profileRes?.statistics?.decisionsMadeByOperator ?? 0}</div>
+                      <div className="text-[11px] text-[var(--ink-secondary)]">Disposisi Saya</div>
                     </div>
-                    <div className="rounded-lg bg-red-50 p-3">
-                      <div className="text-xl font-bold text-red-700">{profileRes?.statistics?.overdueSlaCount ?? 0}</div>
-                      <div className="text-xs text-red-700">SLA Terlewat</div>
+                    <div className="rounded border border-[var(--danger-border)] bg-[var(--danger-subtle)] p-2.5">
+                      <div className="font-data text-lg font-semibold text-[var(--danger)]">{profileRes?.statistics?.overdueSlaCount ?? 0}</div>
+                      <div className="text-[11px] text-[var(--danger)]">SLA Terlewat</div>
                     </div>
                   </div>
                 </section>
 
-                <section className="rounded-xl border border-neutral-200 bg-white p-5 text-xs text-neutral-700 shadow-sm">
-                  <h2 className="text-sm font-bold uppercase tracking-wide text-neutral-500">Informasi Akun</h2>
-                  <dl className="mt-3 space-y-1.5">
-                    <div className="flex justify-between gap-2"><dt>ID Akun</dt><dd className="truncate font-mono">{session.subject}</dd></div>
-                    <div className="flex justify-between gap-2"><dt>Peran</dt><dd className="font-semibold">{session.roles?.join(', ') || '-'}</dd></div>
-                    <div className="flex justify-between gap-2"><dt>Status Akun</dt><dd className="font-semibold">{profileRes?.profile?.accountStatus || 'pending_onboarding'}</dd></div>
-                    <div className="flex justify-between gap-2"><dt>Wilayah Kerja</dt><dd className="font-semibold">{activeMunicipalityName}</dd></div>
+                <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4 text-xs text-[var(--ink-secondary)]">
+                  <h2 className="text-xs font-semibold text-[var(--ink)]">Informasi Akun</h2>
+                  <dl className="mt-2.5 space-y-1.5">
+                    <div className="flex justify-between gap-2"><dt>ID Akun</dt><dd className="font-data truncate text-[var(--ink)]">{session.subject}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>Peran</dt><dd className="font-semibold text-[var(--ink)]">{session.roles?.join(', ') || '-'}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>Status Akun</dt><dd className="font-semibold text-[var(--ink)]">{profileRes?.profile?.accountStatus || 'pending_onboarding'}</dd></div>
+                    <div className="flex justify-between gap-2"><dt>Wilayah Kerja</dt><dd className="font-semibold text-[var(--ink)]">{activeMunicipalityName}</dd></div>
                   </dl>
                 </section>
               </aside>

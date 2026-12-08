@@ -21,30 +21,29 @@ export function AdminSummaryCard({
 }: AdminSummaryCardProps) {
   const accent =
     highlight === 'teal'
-      ? 'border-[#b8e2e2] hover:border-[#007a7a]'
+      ? 'border-[var(--primary-border)] hover:border-[var(--primary)]'
       : highlight === 'amber'
-        ? 'border-amber-200 hover:border-amber-400'
-        : 'border-neutral-200 hover:border-[#007a7a]';
+        ? 'border-[var(--warning-border)] hover:border-[var(--warning)]'
+        : 'border-[var(--border)] hover:border-[var(--primary)]';
 
   return (
     <Link
       to={to}
-      className={`group flex flex-col justify-between rounded-xl border bg-white p-3.5 shadow-2xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007a7a] ${accent}`}
+      className={`group flex flex-col justify-between rounded-md border bg-[var(--surface)] px-3.5 py-2.5 transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${accent}`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-neutral-500">{title}</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-neutral-900">{value}</p>
-        </div>
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#e6f5f5] text-[#007a7a]">
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-xs font-medium text-[var(--ink-secondary)]">{title}</span>
+        <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2 text-[11px] text-neutral-500">
+      <p className="font-data mt-1 text-xl font-semibold tracking-tight text-[var(--ink)]">
+        {value}
+      </p>
+
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-1.5 text-[11px] text-[var(--ink-muted)]">
         <span className="truncate">{subtitle}</span>
         <ArrowRight
-          className="h-3.5 w-3.5 shrink-0 text-neutral-400 transition group-hover:translate-x-0.5 group-hover:text-[#007a7a]"
+          className="h-3 w-3 shrink-0 text-[var(--ink-muted)] transition-colors group-hover:text-[var(--primary)]"
           aria-hidden="true"
         />
       </div>

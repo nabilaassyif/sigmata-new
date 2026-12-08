@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Bell, ChevronDown, ChevronRight, LogOut, Menu, User } from 'lucide-react';
+import { Bell, ChevronDown, ChevronRight, LogOut, Menu, Search, User } from 'lucide-react';
 import type { OperationalActivityItem } from '../../api/lifecycle';
+import { ThemeToggleButton } from '../../lib/theme';
 import { OperatorAvailabilityControl } from './OperatorAvailabilityControl';
 
 export interface BreadcrumbItem {
@@ -36,6 +37,7 @@ interface StaffHeaderProps {
   onSelectNotification: (complaintId: string, targetTab?: string) => void;
   onSelectHeaderAlert?: (targetPath: string) => void;
   onOpenMobileMenu: () => void;
+  onOpenCommandPalette?: () => void;
   authPath?: string;
 }
 
@@ -57,6 +59,7 @@ export function StaffHeader({
   onSelectNotification,
   onSelectHeaderAlert,
   onOpenMobileMenu,
+  onOpenCommandPalette,
   authPath = '/api/auth/internal',
 }: StaffHeaderProps) {
   const [notifOpen, setNotifOpen] = useState(false);
@@ -91,41 +94,62 @@ export function StaffHeader({
   const useCustomAlerts = Boolean(headerAlerts);
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 lg:px-6">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="sticky top-0 z-20 flex h-[48px] items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-3.5 lg:px-5">
+      <div className="flex min-w-0 items-center gap-2.5">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Buka menu navigasi"
-          className="rounded-lg p-1.5 text-neutral-600 hover:bg-neutral-100 lg:hidden"
+          className="rounded p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] lg:hidden"
         >
-          <Menu className="h-5 w-5" />
+          <Menu className="h-4 w-4" />
         </button>
 
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
           {breadcrumbs.length > 0 && (
-            <nav aria-label="Breadcrumb" className="hidden items-center gap-1 text-[11px] text-neutral-500 sm:flex">
+            <nav
+              aria-label="Breadcrumb"
+              className="hidden items-center gap-1 text-xs text-[var(--ink-muted)] sm:flex"
+            >
               {breadcrumbs.map((crumb, idx) => (
                 <span key={`${crumb.label}-${idx}`} className="inline-flex items-center gap-1">
-                  {idx > 0 && <ChevronRight className="h-3 w-3 text-neutral-400" />}
+                  {idx > 0 && <ChevronRight className="h-3 w-3 text-[var(--ink-muted)]" />}
                   {crumb.to ? (
-                    <Link to={crumb.to} className="hover:text-[#007a7a] hover:underline">
+                    <Link to={crumb.to} className="hover:text-[var(--primary)] hover:underline">
                       {crumb.label}
                     </Link>
                   ) : (
-                    <span className="font-medium text-neutral-700">{crumb.label}</span>
+                    <span className="text-[var(--ink-secondary)]">{crumb.label}</span>
                   )}
                 </span>
               ))}
+              <span className="text-[var(--border-strong)]">/</span>
             </nav>
           )}
-          <h1 className="truncate text-base font-bold text-neutral-900">{pageTitle}</h1>
+          <h1 className="truncate text-sm font-semibold tracking-[-0.01em] text-[var(--ink)]">
+            {pageTitle}
+          </h1>
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            aria-label="Buka palet perintah dan navigasi (Ctrl+K)"
+            className="hidden h-8 items-center gap-2 rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 text-xs text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] md:inline-flex"
+          >
+            <Search className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
+            <span>Navigasi cepat…</span>
+            <kbd className="font-data rounded border border-[var(--border)] bg-[var(--surface)] px-1 py-0 text-[11px] text-[var(--ink-muted)]">
+              Ctrl K
+            </kbd>
+          </button>
+        )}
+
         {showAvailabilityControl && availError && (
-          <span role="alert" className="hidden text-xs font-medium text-rose-700 md:inline">
+          <span role="alert" className="hidden text-xs font-medium text-[var(--danger)] md:inline">
             {availError}
           </span>
         )}
@@ -142,6 +166,8 @@ export function StaffHeader({
           />
         )}
 
+        <ThemeToggleButton compact />
+
         {/* Notifications Popover */}
         <div className="relative" ref={notifRef}>
           <button
@@ -149,11 +175,11 @@ export function StaffHeader({
             aria-label={`${notificationTitle} (${unreadAlertsCount} aktif)`}
             aria-expanded={notifOpen}
             onClick={() => setNotifOpen((prev) => !prev)}
-            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-600 transition hover:border-[#007a7a] hover:text-[#007a7a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007a7a]"
+            className="relative flex h-8 w-8 items-center justify-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
             <Bell className="h-4 w-4" />
             {unreadAlertsCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+              <span className="font-data absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded bg-[var(--danger)] px-1 text-[11px] font-semibold text-white">
                 {unreadAlertsCount > 99 ? '99+' : unreadAlertsCount}
               </span>
             )}
@@ -163,18 +189,18 @@ export function StaffHeader({
             <div
               role="region"
               aria-label={`Daftar ${notificationTitle}`}
-              className="absolute right-0 z-30 mt-2 w-80 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg sm:w-96"
+              className="absolute right-0 z-30 mt-1.5 w-80 overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)] shadow-md sm:w-96"
             >
-              <div className="flex items-center justify-between border-b border-neutral-100 px-3.5 py-2.5">
-                <span className="text-xs font-bold text-neutral-900">{notificationTitle}</span>
-                <span className="rounded-full bg-[#e6f5f5] px-2 py-0.5 text-[10.5px] font-bold text-[#007a7a]">
+              <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2">
+                <span className="text-xs font-semibold text-[var(--ink)]">{notificationTitle}</span>
+                <span className="font-data rounded border border-[var(--primary-border)] bg-[var(--primary-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--primary)]">
                   {unreadAlertsCount} Aktif
                 </span>
               </div>
-              <div className="max-h-80 divide-y divide-neutral-100 overflow-y-auto">
+              <div className="max-h-80 divide-y divide-[var(--border)] overflow-y-auto">
                 {useCustomAlerts ? (
                   (headerAlerts?.length || 0) === 0 ? (
-                    <p className="p-4 text-center text-xs text-neutral-500">
+                    <p className="p-4 text-center text-xs text-[var(--ink-muted)]">
                       Tidak ada peringatan konfigurasi atau integrasi aktif.
                     </p>
                   ) : (
@@ -186,19 +212,23 @@ export function StaffHeader({
                           setNotifOpen(false);
                           onSelectHeaderAlert?.(alert.targetPath);
                         }}
-                        className="flex w-full flex-col gap-0.5 px-3.5 py-2.5 text-left transition hover:bg-[#f4f8f8]"
+                        className="flex w-full flex-col gap-0.5 px-3 py-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-semibold text-[#007a7a]">{alert.badge}</span>
-                          {alert.createdAt && <span className="text-neutral-500">{alert.createdAt}</span>}
+                          <span className="font-semibold text-[var(--primary)]">{alert.badge}</span>
+                          {alert.createdAt && (
+                            <span className="font-data text-[var(--ink-muted)]">{alert.createdAt}</span>
+                          )}
                         </div>
-                        <div className="text-xs font-semibold text-neutral-900">{alert.title}</div>
-                        <div className="line-clamp-2 text-[11px] text-neutral-600">{alert.subtitle}</div>
+                        <div className="text-xs font-semibold text-[var(--ink)]">{alert.title}</div>
+                        <div className="line-clamp-2 text-[11px] text-[var(--ink-secondary)]">
+                          {alert.subtitle}
+                        </div>
                       </button>
                     ))
                   )
                 ) : notifications.length === 0 ? (
-                  <p className="p-4 text-center text-xs text-neutral-500">
+                  <p className="p-4 text-center text-xs text-[var(--ink-muted)]">
                     Belum ada aktivitas operasional terbaru.
                   </p>
                 ) : (
@@ -210,13 +240,13 @@ export function StaffHeader({
                         setNotifOpen(false);
                         onSelectNotification(item.complaintId, item.targetTab);
                       }}
-                      className="flex w-full flex-col gap-0.5 px-3.5 py-2.5 text-left transition hover:bg-[#f4f8f8]"
+                      className="flex w-full flex-col gap-0.5 px-3 py-2 text-left transition-colors hover:bg-[var(--surface-hover)]"
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="font-mono font-bold text-[#007a7a]">
+                        <span className="font-data font-semibold text-[var(--primary)]">
                           {item.officialNumber || item.complaintId.slice(0, 8)}
                         </span>
-                        <span className="text-neutral-500">
+                        <span className="font-data text-[var(--ink-muted)]">
                           {new Date(item.createdAt).toLocaleString('id-ID', {
                             day: '2-digit',
                             month: 'short',
@@ -225,8 +255,10 @@ export function StaffHeader({
                           })}
                         </span>
                       </div>
-                      <div className="text-xs font-semibold text-neutral-900">{item.summary}</div>
-                      <div className="truncate text-[11px] text-neutral-600">{item.complaintTitle}</div>
+                      <div className="text-xs font-semibold text-[var(--ink)]">{item.summary}</div>
+                      <div className="truncate text-[11px] text-[var(--ink-secondary)]">
+                        {item.complaintTitle}
+                      </div>
                     </button>
                   ))
                 )}
@@ -241,38 +273,44 @@ export function StaffHeader({
             type="button"
             aria-expanded={profileMenuOpen}
             onClick={() => setProfileMenuOpen((prev) => !prev)}
-            className="flex items-center gap-2.5 rounded-xl border border-neutral-200 bg-white px-2.5 py-1.5 text-left shadow-2xs transition hover:border-[#007a7a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007a7a]"
+            className="flex h-8 items-center gap-2 rounded border border-[var(--border)] bg-[var(--surface)] px-2 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#007a7a] text-white">
+            <div className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded bg-[var(--primary)] text-white">
               {avatarUrl ? (
                 <img src={avatarUrl} alt={staffDisplayName} className="h-full w-full object-cover" />
               ) : (
-                <User className="h-4 w-4" />
+                <User className="h-3.5 w-3.5 text-[var(--primary-foreground)]" />
               )}
             </div>
             <div className="hidden min-w-0 sm:block">
-              <div className="max-w-[200px] truncate text-xs font-semibold text-neutral-900">
-                {staffDisplayName} - <span className="font-bold text-[#007a7a]">{staffBadgeCode}</span>
+              <div className="max-w-[180px] truncate text-xs font-medium text-[var(--ink)]">
+                {staffDisplayName}{' '}
+                <span className="font-data text-[11px] font-semibold text-[var(--primary)]">
+                  [{staffBadgeCode}]
+                </span>
               </div>
-              <div className="text-[10.5px] text-neutral-500">{municipalityName}</div>
             </div>
-            <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
+            <ChevronDown className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
           </button>
 
           {profileMenuOpen && (
-            <div className="absolute right-0 z-30 mt-2 w-56 rounded-xl border border-neutral-200 bg-white p-1.5 text-xs shadow-lg">
+            <div className="absolute right-0 z-30 mt-1.5 w-56 rounded-md border border-[var(--border)] bg-[var(--surface)] p-1 text-xs shadow-md">
+              <div className="border-b border-[var(--border)] px-2.5 py-1.5">
+                <div className="truncate font-semibold text-[var(--ink)]">{staffDisplayName}</div>
+                <div className="truncate text-[11px] text-[var(--ink-muted)]">{municipalityName}</div>
+              </div>
               <Link
                 to="/profil"
                 onClick={() => setProfileMenuOpen(false)}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 font-semibold text-neutral-700 hover:bg-neutral-100"
+                className="mt-1 flex w-full items-center gap-2 rounded px-2.5 py-1.5 font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]"
               >
-                <User className="h-3.5 w-3.5 text-[#007a7a]" />
+                <User className="h-3.5 w-3.5 text-[var(--primary)]" />
                 {profileLinkLabel}
               </Link>
               <form action={`${authPath}/logout`} method="post">
                 <button
                   type="submit"
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 font-semibold text-rose-700 hover:bg-rose-50"
+                  className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 font-medium text-[var(--danger)] hover:bg-[var(--danger-subtle)]"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Keluar

@@ -25,7 +25,7 @@ export function ConfigurationIssueCard({ issue }: ConfigurationIssueCardProps) {
   const Icon = isHigh ? AlertCircle : isMed ? AlertTriangle : Info;
 
   return (
-    <div className={`flex flex-col justify-between gap-2 rounded-xl border p-3 sm:flex-row sm:items-center ${borderClass}`}>
+    <div className={`flex flex-col justify-between gap-2 rounded-md border p-3 sm:flex-row sm:items-center ${borderClass}`}>
       <div className="flex min-w-0 items-start gap-2.5">
         <Icon
           className={`mt-0.5 h-4 w-4 shrink-0 ${
@@ -35,7 +35,7 @@ export function ConfigurationIssueCard({ issue }: ConfigurationIssueCardProps) {
         />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${badgeClass}`}>
+            <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase ${badgeClass}`}>
               {isHigh ? 'Prioritas Tinggi' : isMed ? 'Perlu Perhatian' : 'Informasi'}
             </span>
             <span className="text-[11px] font-medium text-neutral-500">{issue.category}</span>
@@ -47,7 +47,7 @@ export function ConfigurationIssueCard({ issue }: ConfigurationIssueCardProps) {
 
       <Link
         to={issue.targetPath}
-        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-neutral-800 transition hover:border-[#007a7a] hover:text-[#007a7a]"
+        className="inline-flex shrink-0 items-center gap-1 rounded border border-neutral-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-neutral-800 transition hover:border-[var(--primary)] hover:text-[var(--primary)]"
       >
         Tinjau ({issue.count})
         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -86,11 +86,11 @@ export function DispositionForm({
   return (
     <section
       aria-label="Disposisi & Penugasan OPD"
-      className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs"
+      className="space-y-4 rounded-md border border-neutral-200 bg-white p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
         <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-900">
-          <Truck className="h-4 w-4 text-[#007a7a]" aria-hidden="true" />
+          <Truck className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
           Disposisi OPD &amp; Redistribusi Penugasan
         </h3>
         {currentAgency && (
@@ -103,7 +103,7 @@ export function DispositionForm({
 
       {/* Returned Assignment Warning */}
       {latestReturned && workflowStage === 'pending_disposition' && (
-        <div className="rounded-xl border border-orange-300 bg-orange-50 p-3.5 text-xs text-orange-950">
+        <div className="rounded-md border border-orange-300 bg-orange-50 p-3.5 text-xs text-orange-950">
           <div className="flex items-center gap-1.5 font-bold">
             <CornerUpLeft className="h-4 w-4 text-orange-700" aria-hidden="true" />
             Penugasan Dikembalikan oleh {latestReturned.agencyLabel}
@@ -122,7 +122,7 @@ export function DispositionForm({
       {noEligibleOfficerWarning && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950"
+          className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
           <span>
@@ -144,14 +144,14 @@ export function DispositionForm({
                 value={agencyFilter}
                 onChange={(e) => setAgencyFilter(e.target.value)}
                 placeholder="Cari nama dinas / OPD..."
-                className="w-full rounded-t-lg border border-b-0 border-neutral-300 bg-neutral-50 py-1.5 pl-8 pr-2.5 text-[11px] focus:border-[#007a7a] focus:bg-white focus:outline-none"
+                className="w-full rounded-t-lg border border-b-0 border-neutral-300 bg-neutral-50 py-1.5 pl-8 pr-2.5 text-[11px] focus:border-[var(--primary)] focus:bg-white focus:outline-none"
               />
             </div>
             <select
               required
               value={effectiveAgency}
               onChange={(e) => setSelectedAgency(e.target.value)}
-              className="w-full rounded-b-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs focus:border-[#007a7a] focus:outline-none"
+              className="w-full rounded-b-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs focus:border-[var(--primary)] focus:outline-none"
             >
               <option value="">-- Pilih OPD tujuan --</option>
               {filteredAgencies.map((ag) => (
@@ -171,14 +171,14 @@ export function DispositionForm({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Contoh: Mohon verifikasi lapangan dalam 24 jam..."
-              className="mt-1 w-full rounded-lg border border-neutral-300 p-2 text-xs focus:border-[#007a7a] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-neutral-300 p-2 text-xs focus:border-[var(--primary)] focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={submittingAssign || !effectiveAgency}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#006262] disabled:opacity-55"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-55"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             {submittingAssign
@@ -202,7 +202,7 @@ export function DispositionForm({
         >
           <div className="flex items-center justify-between text-xs">
             <span className="inline-flex items-center gap-1.5 font-bold text-neutral-800">
-              <Users className="h-3.5 w-3.5 text-[#007a7a]" aria-hidden="true" />
+              <Users className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
               Pengalihan PIC Operator
             </span>
             <span className="text-[11px] text-neutral-600">

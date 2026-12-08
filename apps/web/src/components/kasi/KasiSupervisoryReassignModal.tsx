@@ -79,18 +79,18 @@ export function KasiSupervisoryReassignModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/55 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--surface-overlay)] p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="kasi-reassign-title"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl">
-        <header className="flex items-start justify-between gap-3 border-b border-neutral-200 px-5 py-4">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] shadow-xl">
+        <header className="flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3">
           <div>
-            <h2 id="kasi-reassign-title" className="text-base font-bold text-neutral-900">
+            <h2 id="kasi-reassign-title" className="text-sm font-semibold text-[var(--ink)]">
               Intervensi Supervisi: Penugasan Ulang Operator
             </h2>
-            <p className="mt-0.5 text-xs text-neutral-500">
+            <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
               Setiap penugasan ulang dicatat permanen (append-only) beserta alasan dan snapshot kondisi.
             </p>
           </div>
@@ -98,22 +98,22 @@ export function KasiSupervisoryReassignModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800"
+            className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]"
           >
             <X className="h-4 w-4" />
           </button>
         </header>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-3.5">
           {optionsQuery.isLoading && (
-            <div className="space-y-3">
-              <div className="h-20 animate-pulse rounded-xl bg-neutral-100" />
-              <div className="h-36 animate-pulse rounded-xl bg-neutral-100" />
+            <div className="space-y-2.5">
+              <div className="h-16 animate-pulse-subtle rounded-md bg-[var(--surface-hover)]" />
+              <div className="h-32 animate-pulse-subtle rounded-md bg-[var(--surface-hover)]" />
             </div>
           )}
 
           {optionsQuery.isError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+            <div className="rounded-md border border-[var(--danger-border)] bg-[var(--danger-subtle)] p-3 text-xs text-[var(--danger)]">
               Gagal memuat kandidat operator:{' '}
               {optionsQuery.error instanceof Error ? optionsQuery.error.message : 'Kesalahan tidak diketahui'}
             </div>
@@ -121,9 +121,9 @@ export function KasiSupervisoryReassignModal({
 
           {comp && (
             <>
-              <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 text-xs">
+              <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono font-bold text-[#007a7a]">
+                  <span className="font-mono font-bold text-[var(--primary)]">
                     {comp.officialNumber || comp.id.slice(0, 8)}
                   </span>
                   <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-neutral-700 ring-1 ring-neutral-200">
@@ -148,8 +148,8 @@ export function KasiSupervisoryReassignModal({
                 </div>
               </div>
 
-              <div className="flex items-start gap-2 rounded-xl border border-teal-200 bg-teal-50/70 p-3 text-xs text-teal-900">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#007a7a]" />
+              <div className="flex items-start gap-2 rounded-md border border-teal-200 bg-teal-50/70 p-3 text-xs text-teal-900">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
                 <span>
                   <strong>Integritas SLA Statutoris:</strong> Mengalihkan operator{' '}
                   <strong>tidak</strong> mengubah atau me-reset tenggat waktu SLA yang sedang berjalan.
@@ -157,7 +157,7 @@ export function KasiSupervisoryReassignModal({
               </div>
 
               {errorMsg && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
                     <span>{errorMsg}</span>
@@ -189,8 +189,8 @@ export function KasiSupervisoryReassignModal({
                     onClick={() => setSelectedOp('auto')}
                     className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                       selectedOp === 'auto'
-                        ? 'bg-[#007a7a] text-white'
-                        : 'border border-[#007a7a]/40 bg-teal-50 text-[#007a7a] hover:bg-teal-100 disabled:opacity-45'
+                        ? 'bg-[var(--primary)] text-white'
+                        : 'border border-[var(--primary)] bg-teal-50 text-[var(--primary)] hover:bg-teal-100 disabled:opacity-45'
                     }`}
                   >
                     <Users className="h-3 w-3" /> Auto-Balance (Beban Terendah)
@@ -211,12 +211,12 @@ export function KasiSupervisoryReassignModal({
                           type="button"
                           disabled={!cand.eligible}
                           onClick={() => setSelectedOp(cand.subject)}
-                          className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left text-xs transition ${
+                          className={`flex w-full items-center justify-between gap-3 rounded-md border p-3 text-left text-xs transition ${
                             !cand.eligible
                               ? 'cursor-not-allowed border-neutral-200 bg-neutral-50 opacity-60'
                               : active
-                                ? 'border-[#007a7a] bg-teal-50/70 ring-1 ring-[#007a7a]'
-                                : 'border-neutral-200 bg-white hover:border-[#007a7a]/50'
+                                ? 'border-[var(--primary)] bg-teal-50/70 ring-1 ring-[var(--primary)]'
+                                : 'border-neutral-200 bg-white hover:border-[var(--primary)]'
                           }`}
                         >
                           <div className="min-w-0">
@@ -264,7 +264,7 @@ export function KasiSupervisoryReassignModal({
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Contoh: Operator sebelumnya sedang overload (12 tiket aktif), dialihkan agar verifikasi tidak melewati batas SLA."
-                  className="w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs text-neutral-900 focus:border-[#007a7a] focus:outline-none"
+                  className="w-full rounded-md border border-neutral-300 px-3 py-2 text-xs text-neutral-900 focus:border-[var(--primary)] focus:outline-none"
                 />
                 <div className="mt-1 text-[11px] text-neutral-500">
                   Tercatat {reason.trim().length} karakter (minimum 5).
@@ -289,7 +289,7 @@ export function KasiSupervisoryReassignModal({
               setErrorMsg(null);
               reassignMut.mutate();
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#006262] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             {reassignMut.isPending ? 'Menyimpan Intervensi...' : 'Simpan & Alihkan Operator'}

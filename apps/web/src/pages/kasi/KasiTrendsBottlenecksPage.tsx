@@ -42,7 +42,7 @@ export function KasiTrendsBottlenecksPage() {
       />
 
       {query.isError && (
-        <div role="alert" className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
           <span>
             Gagal memuat tren &amp; bottleneck:{' '}
             {query.error instanceof Error ? query.error.message : 'Terjadi kesalahan'}
@@ -57,7 +57,7 @@ export function KasiTrendsBottlenecksPage() {
         </div>
       )}
 
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+      <section className="rounded-md border border-neutral-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-neutral-900">
@@ -72,7 +72,7 @@ export function KasiTrendsBottlenecksPage() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+        <section className="rounded-md border border-neutral-200 bg-white p-4">
           <h2 className="text-sm font-bold text-neutral-900">
             Latensi &amp; Bottleneck Tiap Tahap Alur Kerja
           </h2>
@@ -91,7 +91,7 @@ export function KasiTrendsBottlenecksPage() {
                 {d?.stageBottlenecks.map((st) => (
                   <tr key={st.stage}>
                     <td className="py-2 pr-2 font-semibold text-neutral-900">{st.label}</td>
-                    <td className="py-2 pr-2 font-bold text-[#007a7a]">{st.wip}</td>
+                    <td className="py-2 pr-2 font-bold text-[var(--primary)]">{st.wip}</td>
                     <td className="py-2 pr-2">{formatKasiMetric(st.medianHours, ' jam')}</td>
                     <td className="py-2 pr-2">{formatKasiMetric(st.p90Hours, ' jam')}</td>
                     <td className="py-2 text-neutral-500">n = {st.sampleSize}</td>
@@ -102,7 +102,7 @@ export function KasiTrendsBottlenecksPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+        <section className="rounded-md border border-neutral-200 bg-white p-4">
           <h2 className="text-sm font-bold text-neutral-900">Distribusi Usia Tiket Terbuka</h2>
           <div className="mt-3">
             {d && (
@@ -120,9 +120,9 @@ export function KasiTrendsBottlenecksPage() {
       </div>
 
       {d && d.dataAvailabilityNotes.length > 0 && (
-        <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 text-xs text-neutral-700">
+        <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3.5 text-xs text-neutral-700">
           <div className="flex items-center gap-1.5 font-bold text-neutral-900">
-            <Info className="h-4 w-4 text-[#007a7a]" /> Catatan Ketersediaan Data
+            <Info className="h-4 w-4 text-[var(--primary)]" /> Catatan Ketersediaan Data
           </div>
           <ul className="mt-1.5 list-disc space-y-1 pl-5 text-[11px]">
             {d.dataAvailabilityNotes.map((n, idx) => (

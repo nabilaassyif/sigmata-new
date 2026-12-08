@@ -1,7 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import type { OperationalActivityItem } from '../../api/lifecycle';
+import { useTheme } from '../../lib/theme';
+import { CommandPalette } from '../shared/CommandPalette';
 import { StaffHeader, type BreadcrumbItem, type HeaderAlertItem } from './StaffHeader';
-import { StaffSidebar, type StaffNavGroup } from './StaffSidebar';
+import { DEFAULT_OPR_NAV_GROUPS, StaffSidebar, type StaffNavGroup } from './StaffSidebar';
 
 interface StaffAppShellProps {
   pageTitle: string;
@@ -52,11 +55,27 @@ export function StaffAppShell({
   sidebarAriaLabel,
   children,
 }: StaffAppShellProps) {
+  const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const effectiveNavGroups = navGroups ?? DEFAULT_OPR_NAV_GROUPS;
 
   return (
-    <div className="flex min-h-screen bg-[#f4f7f8] text-neutral-900">
+    <div className="flex min-h-screen bg-[var(--canvas)] text-[var(--ink)]">
       <StaffSidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
@@ -64,7 +83,7 @@ export function StaffAppShell({
         onCloseMobile={() => setMobileOpen(false)}
         municipalityName={municipalityName}
         needsOnboarding={needsOnboarding}
-        navGroups={navGroups}
+        navGroups={effectiveNavGroups}
         portalSubtitle={portalSubtitle}
         roleFooterTitle={roleFooterTitle}
         ariaLabel={sidebarAriaLabel}
@@ -89,10 +108,23 @@ export function StaffAppShell({
           onSelectNotification={onSelectNotification}
           onSelectHeaderAlert={onSelectHeaderAlert}
           onOpenMobileMenu={() => setMobileOpen(true)}
+          onOpenCommandPalette={needsOnboarding ? undefined : () => setCommandOpen(true)}
         />
 
-        <main className="flex-1 p-4 lg:p-6">{children}</main>
+        <main className="flex-1 p-3.5 lg:p-4">{children}</main>
       </div>
+
+      {!needsOnboarding && (
+        <CommandPalette
+          open={commandOpen}
+          onClose={() => setCommandOpen(false)}
+          navGroups={effectiveNavGroups}
+          onNavigate={(to) => navigate(to)}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onToggleSidebar={() => setSidebarCollapsed((prev) => !prev)}
+        />
+      )}
     </div>
   );
 }

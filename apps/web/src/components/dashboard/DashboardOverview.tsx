@@ -241,18 +241,18 @@ export function DashboardOverview({
   return (
     <div className="space-y-4">
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
+        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
           {error}
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[1.24fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.24fr_1fr]">
         {/* Left Analytics Column */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {/* Date Range + Period Filter Row matching screenshot */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-600 shadow-2xs">
+              <div className="inline-flex items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-600">
                 <Calendar className="h-3.5 w-3.5 text-neutral-400" />
                 <span>{formatDateRangeLabel(period, periodFiltered)}</span>
               </div>
@@ -262,7 +262,7 @@ export function DashboardOverview({
                   aria-label="Rentang waktu statistik"
                   value={period}
                   onChange={(e) => setPeriod(e.target.value as PeriodOption)}
-                  className="appearance-none rounded-xl border border-neutral-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-neutral-800 shadow-2xs focus:border-teal-600 focus:outline-none"
+                  className="appearance-none rounded-md border border-neutral-200 bg-white py-2 pl-3 pr-8 text-xs font-semibold text-neutral-800 focus:border-teal-600 focus:outline-none"
                 >
                   {(Object.keys(PERIOD_LABELS) as PeriodOption[]).map((key) => (
                     <option key={key} value={key}>
@@ -278,7 +278,7 @@ export function DashboardOverview({
               type="button"
               onClick={() => void loadData()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 shadow-2xs hover:bg-neutral-50 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Segarkan
@@ -288,13 +288,13 @@ export function DashboardOverview({
           {/* 3 KPI Cards matching screenshot */}
           <div className="grid gap-3 sm:grid-cols-3">
             {/* Card 1: Laporan Masuk */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+            <div className="rounded-lg border border-neutral-200 bg-white p-4">
               <div className="text-xs font-medium text-neutral-600">Laporan Masuk</div>
               <div className="mt-2 flex items-center gap-2">
                 <span className="text-3xl font-bold tracking-tight text-neutral-900">
                   {kpis.total.toLocaleString('id-ID')}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">
+                <span className="inline-flex items-center gap-1 rounded bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">
                   {kpis.resolutionRate}% tuntas
                   <TrendingUp className="h-3 w-3" />
                 </span>
@@ -307,13 +307,13 @@ export function DashboardOverview({
             </div>
 
             {/* Card 2: Berdasarkan Kategori */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+            <div className="rounded-lg border border-neutral-200 bg-white p-4">
               <div className="text-xs font-medium text-neutral-600">Berdasarkan Kategori</div>
               <div className="mt-2 flex items-center gap-2">
                 <span className="text-3xl font-bold tracking-tight text-neutral-900">
                   {kpis.distinctCategories}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                <span className="inline-flex items-center gap-1 rounded bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
                   {catalog.categories.length || kpis.distinctCategories} katalog
                   <TrendingDown className="h-3 w-3" />
                 </span>
@@ -322,13 +322,13 @@ export function DashboardOverview({
             </div>
 
             {/* Card 3: Urgensi Tinggi */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+            <div className="rounded-lg border border-neutral-200 bg-white p-4">
               <div className="text-xs font-medium text-neutral-600">Urgensi Tinggi</div>
               <div className="mt-2 flex items-center gap-2">
                 <span className="text-3xl font-bold tracking-tight text-neutral-900">
                   {kpis.urgentCount.toLocaleString('id-ID')}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                <span className="inline-flex items-center gap-1 rounded bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
                   <AlertTriangle className="h-3 w-3" />
                   {kpis.unreadMsgs > 0 ? `${kpis.unreadMsgs} pesan` : 'Prioritas'}
                 </span>
@@ -338,7 +338,7 @@ export function DashboardOverview({
           </div>
 
           {/* Dual-Line Resolution Chart matching screenshot */}
-          <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xs">
+          <div className="rounded-lg border border-neutral-200 bg-white p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold text-neutral-900">
                 Grafik Penyelesaian Laporan di {municipalityName}
@@ -353,7 +353,7 @@ export function DashboardOverview({
             </div>
 
             <div className="w-full overflow-x-auto">
-              <svg viewBox={`0 0 ${chartW} ${chartH}`} className="h-52 w-full min-w-[360px]">
+              <svg viewBox={`0 0 ${chartW} ${chartH}`} className="h-52 w-full">
                 {/* Horizontal gridlines */}
                 {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
                   const val = Math.round(chartSeries.yCeil * ratio);
@@ -365,11 +365,11 @@ export function DashboardOverview({
                         y1={y}
                         x2={chartW - padR}
                         y2={y}
-                        stroke="#e5e7eb"
+                        stroke="var(--chart-grid)"
                         strokeDasharray="3 3"
                         strokeWidth="1"
                       />
-                      <text x={padL - 8} y={y + 3.5} textAnchor="end" fontSize="10" fill="#9ca3af">
+                      <text x={padL - 8} y={y + 3.5} textAnchor="end" fontSize="10" fill="var(--chart-axis)">
                         {val}
                       </text>
                     </g>
@@ -377,9 +377,9 @@ export function DashboardOverview({
                 })}
 
                 {/* Incoming line (Teal) */}
-                <path d={incomingPath} fill="none" stroke="#14b8a6" strokeWidth="2.2" />
+                <path d={incomingPath} fill="none" stroke="var(--chart-1)" strokeWidth="2.2" />
                 {/* Resolved line (Blue) */}
-                <path d={resolvedPath} fill="none" stroke="#4f7df3" strokeWidth="2.2" />
+                <path d={resolvedPath} fill="none" stroke="var(--chart-2)" strokeWidth="2.2" />
 
                 {/* Data nodes + month labels */}
                 {chartSeries.buckets.map((b, i) => {
@@ -393,9 +393,9 @@ export function DashboardOverview({
                       onMouseLeave={() => setHoverBucketIdx(null)}
                       className="cursor-pointer"
                     >
-                      <circle cx={cx} cy={cyIn} r={hoverBucketIdx === i ? 5 : 3.5} fill="#ffffff" stroke="#14b8a6" strokeWidth="2" />
-                      <circle cx={cx} cy={cyRes} r={hoverBucketIdx === i ? 5 : 3.5} fill="#ffffff" stroke="#4f7df3" strokeWidth="2" />
-                      <text x={cx} y={chartH - 6} textAnchor="middle" fontSize="10.5" fill="#9ca3af">
+                      <circle cx={cx} cy={cyIn} r={hoverBucketIdx === i ? 5 : 3.5} fill="var(--surface)" stroke="var(--chart-1)" strokeWidth="2" />
+                      <circle cx={cx} cy={cyRes} r={hoverBucketIdx === i ? 5 : 3.5} fill="var(--surface)" stroke="var(--chart-2)" strokeWidth="2" />
+                      <text x={cx} y={chartH - 6} textAnchor="middle" fontSize="10.5" fill="var(--chart-axis)">
                         {b.label}
                       </text>
                     </g>
@@ -419,7 +419,7 @@ export function DashboardOverview({
           {/* Bottom 2-Card Row: Category Distribution & OPD Performance Ranking */}
           <div className="grid gap-3 md:grid-cols-2">
             {/* Left Bottom Card: Category / Quick Access */}
-            <div className="flex flex-col justify-between rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+            <div className="flex flex-col justify-between rounded-lg border border-neutral-200 bg-white p-4">
               <div>
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-neutral-900">Sebaran Kategori Isu</h3>
@@ -475,7 +475,7 @@ export function DashboardOverview({
 
             {/* Right Bottom Card: Role-scoped KPI/SLA target (Admin sees all OPDs; Operator/OPD see own target only) */}
             {actorScope.primaryRole === 'admin' || actorScope.primaryRole === 'sectionHead' ? (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-lg border border-neutral-200 bg-white p-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-neutral-900">Performa OPD</h3>
                   <button
@@ -498,11 +498,11 @@ export function DashboardOverview({
                       return (
                         <div
                           key={row.agency}
-                          className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-2.5 text-xs"
+                          className="rounded-md border border-neutral-100 bg-neutral-50/70 p-2.5 text-xs"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex min-w-0 items-center gap-2">
-                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-100 text-[10px] font-bold text-teal-800">
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-100 text-[11px] font-bold text-teal-800">
                                 {idx + 1}
                               </span>
                               <span className="truncate font-semibold text-neutral-900">{row.agency}</span>
@@ -535,11 +535,11 @@ export function DashboardOverview({
                 </div>
               </div>
             ) : actorScope.primaryRole === 'operator' ? (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-lg border border-neutral-200 bg-white p-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-neutral-900">Target KPI &amp; SLA Saya</h3>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
                       kpiData?.myTarget?.meetsSloTarget ?? true
                         ? 'bg-emerald-50 text-emerald-700'
                         : 'bg-rose-50 text-rose-700'
@@ -551,7 +551,7 @@ export function DashboardOverview({
 
                 {kpiData?.myTarget ? (
                   <div className="mt-3 space-y-3 text-xs">
-                    <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-3">
+                    <div className="rounded-md border border-neutral-100 bg-neutral-50 p-3">
                       <div className="flex items-center justify-between">
                         <span className="text-neutral-600">Kepatuhan SLA Tugas Saya</span>
                         <span className="font-mono text-sm font-extrabold text-teal-800">
@@ -568,21 +568,21 @@ export function DashboardOverview({
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-xl bg-neutral-50 p-2.5">
+                      <div className="rounded-md bg-neutral-50 p-2.5">
                         <div className="text-[11px] text-neutral-500">Verifikasi</div>
                         <div className="text-base font-bold text-neutral-900">{kpiData.myTarget.verifications}</div>
                       </div>
-                      <div className="rounded-xl bg-neutral-50 p-2.5">
+                      <div className="rounded-md bg-neutral-50 p-2.5">
                         <div className="text-[11px] text-neutral-500">Klasifikasi</div>
                         <div className="text-base font-bold text-neutral-900">{kpiData.myTarget.decisionsMade}</div>
                       </div>
-                      <div className="rounded-xl bg-neutral-50 p-2.5">
+                      <div className="rounded-md bg-neutral-50 p-2.5">
                         <div className="text-[11px] text-neutral-500">RFI Ditangani</div>
                         <div className="text-base font-bold text-neutral-900">
                           {kpiData.myTarget.rfisIssued + kpiData.myTarget.rfisReviewed}
                         </div>
                       </div>
-                      <div className="rounded-xl bg-rose-50 p-2.5">
+                      <div className="rounded-md bg-rose-50 p-2.5">
                         <div className="text-[11px] text-rose-700">Lewat SLA</div>
                         <div className="text-base font-bold text-rose-800">{kpiData.myTarget.handledOverdue}</div>
                       </div>
@@ -593,13 +593,13 @@ export function DashboardOverview({
                 )}
               </div>
             ) : (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+              <div className="rounded-lg border border-neutral-200 bg-white p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="truncate text-sm font-bold text-neutral-900">
                     Target KPI &amp; SLA OPD Saya
                   </h3>
                   <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-semibold ${
                       kpiData?.myOpdTarget?.meetsSloTarget ?? true
                         ? 'bg-emerald-50 text-emerald-700'
                         : 'bg-rose-50 text-rose-700'
@@ -614,7 +614,7 @@ export function DashboardOverview({
                     <div className="truncate font-semibold text-teal-800">
                       {kpiData.myOpdTarget.agencyLabel || actorScope.agencyLabel || 'OPD Anda'}
                     </div>
-                    <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-3">
+                    <div className="rounded-md border border-neutral-100 bg-neutral-50 p-3">
                       <div className="flex items-center justify-between">
                         <span className="text-neutral-600">Kepatuhan SLA OPD</span>
                         <span className="font-mono text-sm font-extrabold text-teal-800">
@@ -631,19 +631,19 @@ export function DashboardOverview({
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-xl bg-neutral-50 p-2.5">
+                      <div className="rounded-md bg-neutral-50 p-2.5">
                         <div className="text-[11px] text-neutral-500">Disposisi Masuk</div>
                         <div className="text-base font-bold text-neutral-900">{kpiData.myOpdTarget.totalAssigned}</div>
                       </div>
-                      <div className="rounded-xl bg-emerald-50 p-2.5">
+                      <div className="rounded-md bg-emerald-50 p-2.5">
                         <div className="text-[11px] text-emerald-700">Selesai</div>
                         <div className="text-base font-bold text-emerald-800">{kpiData.myOpdTarget.resolvedCount}</div>
                       </div>
-                      <div className="rounded-xl bg-neutral-50 p-2.5">
+                      <div className="rounded-md bg-neutral-50 p-2.5">
                         <div className="text-[11px] text-neutral-500">Dalam Proses</div>
                         <div className="text-base font-bold text-neutral-900">{kpiData.myOpdTarget.inProgressCount}</div>
                       </div>
-                      <div className="rounded-xl bg-rose-50 p-2.5">
+                      <div className="rounded-md bg-rose-50 p-2.5">
                         <div className="text-[11px] text-rose-700">Lewat SLA</div>
                         <div className="text-base font-bold text-rose-800">{kpiData.myOpdTarget.overdueCount}</div>
                       </div>

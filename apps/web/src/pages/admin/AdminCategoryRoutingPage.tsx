@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, FolderGit2, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { CheckCircle2, Cpu, FolderGit2, Plus, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { adminPortalApi, type AdminCategoryRichItem } from '../../api/adminPortal';
 import { adminKeys } from '../../lib/queryKeys';
@@ -167,11 +167,11 @@ export function AdminCategoryRoutingPage() {
       header: 'Kompatibilitas Model AI',
       render: (c) =>
         c.isModelSupported ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-800">
-            <Sparkles className="h-3 w-3" /> Didukung Model
+          <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+            <Cpu className="h-3 w-3" /> Didukung Model
           </span>
         ) : (
-          <span className="inline-flex rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10.5px] font-semibold text-sky-800">
+          <span className="inline-flex rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
             Baru (Administratif Saja)
           </span>
         ),
@@ -196,7 +196,7 @@ export function AdminCategoryRoutingPage() {
               setValMun(c.municipalityCode || '36.71');
               setValCat(c.label);
             }}
-            className="rounded-lg bg-[#e6f5f5] px-2.5 py-1 text-[11px] font-semibold text-[#007a7a]"
+            className="rounded-lg bg-[var(--primary-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)]"
           >
             Validasi
           </button>
@@ -208,13 +208,13 @@ export function AdminCategoryRoutingPage() {
   return (
     <div className="space-y-4">
       {toast && (
-        <div role={toast.kind === 'err' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-2.5 text-xs font-medium ${toast.kind === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`}>
+        <div role={toast.kind === 'err' ? 'alert' : 'status'} className={`rounded-md border px-4 py-2.5 text-xs font-medium ${toast.kind === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`}>
           {toast.text}
         </div>
       )}
 
       {/* Honest Model Compatibility Note */}
-      <div className="rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-[11.5px] text-neutral-600">
+      <div className="rounded-md border border-neutral-200 bg-white px-4 py-2.5 text-[11.5px] text-neutral-600">
         Penambahan kategori atau OPD administratif tidak otomatis memperluas label prediksi model AI. Entri baru ditandai sebagai <strong>Baru (Administratif Saja)</strong> dan tetap dapat digunakan operator dalam disposisi manual serta pemetaan routing.
       </div>
 
@@ -223,14 +223,14 @@ export function AdminCategoryRoutingPage() {
         <button
           type="button"
           onClick={() => setSearchParams({})}
-          className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold ${activeTab === 'categories' ? 'border-[#007a7a] bg-[#e6f5f5] text-[#007a7a]' : 'border-neutral-200 bg-white text-neutral-600'}`}
+          className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold ${activeTab === 'categories' ? 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary)]' : 'border-neutral-200 bg-white text-neutral-600'}`}
         >
           Katalog Kategori Laporan
         </button>
         <button
           type="button"
           onClick={() => setSearchParams({ tab: 'mappings' })}
-          className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold ${activeTab === 'mappings' ? 'border-[#007a7a] bg-[#e6f5f5] text-[#007a7a]' : 'border-neutral-200 bg-white text-neutral-600'}`}
+          className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold ${activeTab === 'mappings' ? 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary)]' : 'border-neutral-200 bg-white text-neutral-600'}`}
         >
           Pemetaan Routing Kategori → OPD ({mappingsQuery.data?.total ?? 0})
         </button>
@@ -243,7 +243,7 @@ export function AdminCategoryRoutingPage() {
             onSearchChange={(v) => { setSearch(v); setPage(1); }}
             searchPlaceholder="Cari nama atau kode kategori..."
             actions={
-              <button type="button" onClick={() => openCatModal(null)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-3.5 py-2 text-xs font-semibold text-white">
+              <button type="button" onClick={() => openCatModal(null)} className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 py-2 text-xs font-semibold text-white">
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Tambah Kategori
               </button>
@@ -281,10 +281,10 @@ export function AdminCategoryRoutingPage() {
               e.preventDefault();
               createMapMut.mutate();
             }}
-            className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs"
+            className="rounded-md border border-neutral-200 bg-white p-4"
           >
             <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-neutral-600">
-              <FolderGit2 className="h-3.5 w-3.5 text-[#007a7a]" aria-hidden="true" />
+              <FolderGit2 className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
               Tambah Pemetaan Kategori ke OPD Tujuan
             </h2>
             <div className="mt-3 grid gap-2.5 sm:grid-cols-5">
@@ -312,14 +312,14 @@ export function AdminCategoryRoutingPage() {
                 <input type="number" min={1} max={100} value={mapPrio} onChange={(e) => setMapPrio(Number(e.target.value) || 1)} className="ml-2 w-20 rounded-lg border border-neutral-300 px-2 py-1 text-xs" />
               </label>
               <input value={mapNotes} onChange={(e) => setMapNotes(e.target.value)} placeholder="Catatan pemetaan (opsional)" className="min-w-[200px] flex-1 rounded-lg border border-neutral-300 px-2.5 py-1 text-xs" />
-              <button type="submit" disabled={createMapMut.isPending} className="rounded-lg bg-[#007a7a] px-4 py-1.5 text-xs font-semibold text-white">
+              <button type="submit" disabled={createMapMut.isPending} className="rounded-lg bg-[var(--primary)] px-4 py-1.5 text-xs font-semibold text-white">
                 Simpan Pemetaan
               </button>
             </div>
           </form>
 
           {/* Mappings List */}
-          <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-2xs">
+          <div className="overflow-x-auto rounded-md border border-neutral-200 bg-white">
             <table className="min-w-full divide-y divide-neutral-200 text-left text-xs">
               <thead className="bg-neutral-50 text-[11px] font-bold uppercase text-neutral-500">
                 <tr>
@@ -365,10 +365,10 @@ export function AdminCategoryRoutingPage() {
 
       {/* Read-Only Routing Validation Panel */}
       {valCat && (
-        <section className="rounded-xl border border-[#b8e2e2] bg-white p-4 shadow-2xs">
+        <section className="rounded-md border border-[var(--primary-border)] bg-white p-4">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-xs font-bold text-neutral-900">
-              <CheckCircle2 className="h-4 w-4 text-[#007a7a]" />
+              <CheckCircle2 className="h-4 w-4 text-[var(--primary)]" />
               Pratinjau Validasi Routing (Baca Saja) — {valCat} ({valMun})
             </h2>
             <button type="button" onClick={() => setValCat('')} className="text-xs font-semibold text-neutral-500">Tutup</button>
@@ -389,7 +389,7 @@ export function AdminCategoryRoutingPage() {
 
       {catModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Formulir Kategori">
-          <form onSubmit={(e: FormEvent) => { e.preventDefault(); saveCatMut.mutate(); }} className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-xl">
+          <form onSubmit={(e: FormEvent) => { e.preventDefault(); saveCatMut.mutate(); }} className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-5 shadow-xl">
             <h2 className="text-sm font-bold text-neutral-900">{editingCat ? 'Ubah Kategori Laporan' : 'Tambah Kategori Laporan Baru'}</h2>
             <div className="mt-4 space-y-3">
               <label className="block text-xs font-semibold text-neutral-700">
@@ -423,7 +423,7 @@ export function AdminCategoryRoutingPage() {
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setCatModalOpen(false)} className="rounded-lg border border-neutral-300 px-3.5 py-2 text-xs font-semibold">Batal</button>
-              <button type="submit" disabled={saveCatMut.isPending} className="rounded-lg bg-[#007a7a] px-4 py-2 text-xs font-semibold text-white">Simpan</button>
+              <button type="submit" disabled={saveCatMut.isPending} className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white">Simpan</button>
             </div>
           </form>
         </div>

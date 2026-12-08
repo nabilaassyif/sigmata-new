@@ -73,7 +73,7 @@ export function AdminAuditLogsPage() {
       header: 'Sumber Daya',
       render: (e) => (
         <div className="font-mono text-[11px]">
-          <span className="font-semibold text-[#007a7a]">{e.resourceType}</span>:{e.resourceId.slice(0, 18)}
+          <span className="font-semibold text-[var(--primary)]">{e.resourceType}</span>:{e.resourceId.slice(0, 18)}
         </div>
       ),
     },
@@ -89,7 +89,7 @@ export function AdminAuditLogsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-[11.5px] text-neutral-600">
+      <div className="flex items-center justify-between rounded-md border border-neutral-200 bg-white px-4 py-2.5 text-[11.5px] text-neutral-600">
         <span>
           Rekam audit bersifat <strong>append-only (hanya baca)</strong>. Kredensial dan token sensitif disunting otomatis sebelum penyimpanan.
         </span>
@@ -146,7 +146,7 @@ export function AdminAuditLogsPage() {
       >
         {selected && (
           <div className="space-y-4 text-xs">
-            <div className="grid gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 sm:grid-cols-2">
+            <div className="grid gap-2 rounded-md border border-neutral-200 bg-neutral-50 p-3.5 sm:grid-cols-2">
               <div><span className="text-neutral-500">Aktor:</span> <strong>{selected.actorName}</strong> ({selected.actorRole})</div>
               <div><span className="text-neutral-500">Hasil:</span> <ResourceStatusBadge status={selected.result} /></div>
               <div><span className="text-neutral-500">Sumber Daya:</span> <span className="font-mono">{selected.resourceType}:{selected.resourceId}</span></div>

@@ -50,11 +50,11 @@ export function ConfigurationDiffViewer({
                 const prevVal = previousState ? previousState[key] : undefined;
                 const nextVal = newState ? newState[key] : undefined;
                 return (
-                  <tr key={key} className={isChanged ? 'bg-[#f4fbfb]' : ''}>
+                  <tr key={key} className={isChanged ? 'bg-[var(--primary-subtle)]' : ''}>
                     <td className="px-3 py-2 font-mono text-[11px] font-semibold text-neutral-800">
                       {key}
                       {isChanged && (
-                        <span className="ml-1.5 rounded bg-[#e6f5f5] px-1 py-0.5 text-[9.5px] font-bold text-[#007a7a]">
+                        <span className="ml-1.5 rounded bg-[var(--primary-subtle)] px-1 py-0.5 text-[11px] font-bold text-[var(--primary)]">
                           Diubah
                         </span>
                       )}
@@ -78,7 +78,7 @@ export function ConfigurationDiffViewer({
           type="button"
           onClick={() => setShowRaw((p) => !p)}
           aria-expanded={showRaw}
-          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#007a7a] hover:underline"
+          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--primary)] hover:underline"
         >
           <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
           {showRaw ? 'Sembunyikan Representasi Teknis' : 'Lihat Representasi Teknis'}

@@ -78,7 +78,7 @@ export function ResolutionReviewPanel({
   return (
     <section
       aria-label="Review Penyelesaian OPD"
-      className="space-y-4 rounded-xl border border-purple-200 bg-white p-4 shadow-2xs"
+      className="space-y-4 rounded-md border border-purple-200 bg-white p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 pb-3">
         <div>
@@ -97,7 +97,7 @@ export function ResolutionReviewPanel({
       </div>
 
       {latestResolution?.resolutionNote ? (
-        <div className="rounded-xl border border-purple-100 bg-purple-50/40 p-3 text-xs text-neutral-800">
+        <div className="rounded-md border border-purple-100 bg-purple-50/40 p-3 text-xs text-neutral-800">
           <div className="font-bold text-purple-950">Deskripsi Penyelesaian Terbaru</div>
           <p className="mt-1 whitespace-pre-wrap">{latestResolution.resolutionNote}</p>
         </div>
@@ -200,7 +200,7 @@ export function ResolutionReviewPanel({
       {canReview && (
         <div className="space-y-2.5 border-t border-purple-100 pt-3">
           {confirmMode ? (
-            <div className="space-y-2 rounded-xl border border-neutral-300 bg-neutral-50 p-3 text-xs">
+            <div className="space-y-2 rounded-md border border-neutral-300 bg-neutral-50 p-3 text-xs">
               <div className="font-bold text-neutral-900">
                 {confirmMode === 'approve'
                   ? 'Konfirmasi Persetujuan Penyelesaian'
@@ -225,7 +225,7 @@ export function ResolutionReviewPanel({
                   type="button"
                   disabled={submitting}
                   onClick={() => void handleConfirm()}
-                  className="rounded-lg bg-[#007a7a] px-3 py-1.5 font-semibold text-white hover:bg-[#006262] disabled:opacity-55"
+                  className="rounded-lg bg-[var(--primary)] px-3 py-1.5 font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-55"
                 >
                   {submitting ? 'Memproses...' : 'Konfirmasi Keputusan'}
                 </button>

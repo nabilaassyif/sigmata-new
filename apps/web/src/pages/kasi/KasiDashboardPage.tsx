@@ -63,7 +63,7 @@ export function KasiDashboardPage({
       />
 
       {dashQuery.isError && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
+        <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
           Gagal memuat ringkasan Kasi:{' '}
           {dashQuery.error instanceof Error ? dashQuery.error.message : 'Terjadi kesalahan'}
         </div>
@@ -82,16 +82,17 @@ export function KasiDashboardPage({
           <button
             type="button"
             onClick={() => void dashQuery.refetch()}
-            className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-50"
+            className="inline-flex items-center gap-1 rounded border border-neutral-200 bg-white px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-50"
           >
             <RefreshCw className={`h-3 w-3 ${dashQuery.isFetching ? 'animate-spin' : ''}`} /> Segarkan
           </button>
         </div>
       )}
 
-      {/* Row 1: Primary Executive KPI Cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Unified Datadog Executive Telemetry Strip (8 metrics, hairline grid) */}
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-[var(--border)] bg-[var(--border)] sm:grid-cols-2 lg:grid-cols-4">
         <KasiKpiCard
+          variant="strip"
           title="Volume Pengaduan Masuk"
           value={k ? k.totalComplaints : null}
           deltaPct={k?.volumeDeltaPct}
@@ -101,6 +102,7 @@ export function KasiDashboardPage({
           onClick={() => navigate('/pengaduan')}
         />
         <KasiKpiCard
+          variant="strip"
           title="Kepatuhan SLA Statutoris"
           value={k && k.slaCompliancePct !== null ? k.slaCompliancePct : null}
           unit="%"
@@ -116,6 +118,7 @@ export function KasiDashboardPage({
           onClick={() => navigate('/sla')}
         />
         <KasiKpiCard
+          variant="strip"
           title="Backlog Lewat Tenggat SLA"
           value={k ? k.overdueCount : null}
           subtitle={k ? `${k.approachingSlaCount} mendekati batas (< 24j)` : undefined}
@@ -124,6 +127,7 @@ export function KasiDashboardPage({
           onClick={() => navigate('/sla')}
         />
         <KasiKpiCard
+          variant="strip"
           title="Pengaduan Belum Ditugaskan"
           value={k ? k.unassignedCount : null}
           subtitle={k ? `${k.openBacklog} total aktif terbuka` : undefined}
@@ -131,11 +135,8 @@ export function KasiDashboardPage({
           icon={<Users className="h-4 w-4" />}
           onClick={() => navigate('/beban-kerja')}
         />
-      </div>
-
-      {/* Row 2: Latency & Operational Readiness KPIs */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KasiKpiCard
+          variant="strip"
           title="Median Waktu Verifikasi"
           value={k ? k.medianVerificationMin : null}
           unit="menit"
@@ -144,6 +145,7 @@ export function KasiDashboardPage({
           onClick={() => navigate('/kinerja-operator')}
         />
         <KasiKpiCard
+          variant="strip"
           title="Median Waktu Disposisi"
           value={k ? k.medianDispositionMin : null}
           unit="menit"
@@ -152,6 +154,7 @@ export function KasiDashboardPage({
           onClick={() => navigate('/kinerja-operator')}
         />
         <KasiKpiCard
+          variant="strip"
           title="Kesiapan Operator"
           value={k ? `${k.availableOperatorsCount} / ${k.activeOperatorsCount}` : null}
           subtitle={
@@ -164,6 +167,7 @@ export function KasiDashboardPage({
           onClick={() => navigate('/beban-kerja')}
         />
         <KasiKpiCard
+          variant="strip"
           title="Laporan Viral Publik"
           value={k ? k.viralPublicCount : null}
           subtitle="Dukungan/koroborasi tinggi"
@@ -174,15 +178,15 @@ export function KasiDashboardPage({
       </div>
 
       {/* Alerts + Bottlenecks */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs lg:col-span-1">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <section className="min-w-0 rounded-md border border-neutral-200 bg-white p-4 lg:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-neutral-900">Peringatan Supervisi Aktif</h2>
-            <ShieldAlert className="h-4 w-4 text-[#007a7a]" />
+            <ShieldAlert className="h-4 w-4 text-[var(--primary)]" />
           </div>
           <div className="mt-3 space-y-2.5">
             {(!d?.alerts || d.alerts.length === 0) && (
-              <div className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">
+              <div className="rounded border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
                 Tidak ada kondisi kritis (overdue, antrean unassigned, atau operator overload) saat ini.
               </div>
             )}
@@ -191,7 +195,7 @@ export function KasiDashboardPage({
                 key={al.id}
                 type="button"
                 onClick={() => navigate(al.targetPath)}
-                className="flex w-full items-start justify-between gap-2 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 text-left transition hover:border-[#007a7a]/50 hover:bg-teal-50/40"
+                className="flex w-full items-start justify-between gap-2 rounded-md border border-neutral-200 bg-neutral-50/70 p-3 text-left transition hover:border-[var(--primary)] hover:bg-teal-50/40"
               >
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold uppercase text-rose-700">{al.category}</div>
@@ -204,7 +208,7 @@ export function KasiDashboardPage({
           </div>
         </section>
 
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs lg:col-span-2">
+        <section className="min-w-0 rounded-md border border-neutral-200 bg-white p-4 lg:col-span-2">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-neutral-900">
               Antrean &amp; Bottleneck Tahap Aktif (WIP vs Lewat SLA)
@@ -212,7 +216,7 @@ export function KasiDashboardPage({
             <button
               type="button"
               onClick={() => navigate('/tren')}
-              className="text-xs font-semibold text-[#007a7a] hover:underline"
+              className="text-xs font-semibold text-[var(--primary)] hover:underline"
             >
               Analisis Mendalam &rarr;
             </button>
@@ -232,8 +236,8 @@ export function KasiDashboardPage({
       </div>
 
       {/* Category & District Snapshots */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section className="min-w-0 rounded-md border border-neutral-200 bg-white p-4">
           <h2 className="text-sm font-bold text-neutral-900">Top Kategori Pengaduan</h2>
           <div className="mt-3">
             <KasiHorizontalBarChart
@@ -243,13 +247,13 @@ export function KasiDashboardPage({
           </div>
         </section>
 
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+        <section className="min-w-0 rounded-md border border-neutral-200 bg-white p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-neutral-900">Top Kecamatan / Wilayah</h2>
             <button
               type="button"
               onClick={() => navigate('/geospasial')}
-              className="text-xs font-semibold text-[#007a7a] hover:underline"
+              className="text-xs font-semibold text-[var(--primary)] hover:underline"
             >
               Buka Peta Sebaran &rarr;
             </button>
@@ -267,7 +271,7 @@ export function KasiDashboardPage({
       </div>
 
       {/* Recent Supervisory Interventions */}
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+      <section className="rounded-md border border-neutral-200 bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-neutral-900">Intervensi Supervisi Terbaru</h2>
@@ -278,7 +282,7 @@ export function KasiDashboardPage({
           <button
             type="button"
             onClick={() => navigate('/intervensi')}
-            className="text-xs font-semibold text-[#007a7a] hover:underline"
+            className="text-xs font-semibold text-[var(--primary)] hover:underline"
           >
             Semua Log Intervensi &rarr;
           </button>
@@ -286,7 +290,7 @@ export function KasiDashboardPage({
 
         <div className="mt-3 overflow-x-auto">
           {!d?.recentInterventions || d.recentInterventions.length === 0 ? (
-            <div className="flex items-center gap-2 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">
+            <div className="flex items-center gap-2 rounded bg-neutral-50 p-3 text-xs text-neutral-500">
               <FileWarning className="h-4 w-4" /> Belum ada riwayat intervensi supervisi tercatat pada pemerintah daerah ini.
             </div>
           ) : (
@@ -308,7 +312,7 @@ export function KasiDashboardPage({
                       <button
                         type="button"
                         onClick={() => onInspectComplaint(iv.complaintId)}
-                        className="font-mono font-semibold text-[#007a7a] hover:underline"
+                        className="font-mono font-semibold text-[var(--primary)] hover:underline"
                       >
                         {iv.officialNumber || iv.complaintId.slice(0, 8)}
                       </button>
@@ -318,7 +322,7 @@ export function KasiDashboardPage({
                     <td className="max-w-xs truncate py-2 pr-3 text-neutral-600">{iv.reason}</td>
                     <td className="py-2 pr-3">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
                           iv.outcome === 'succeeded'
                             ? 'bg-emerald-100 text-emerald-800'
                             : iv.outcome === 'conflict'

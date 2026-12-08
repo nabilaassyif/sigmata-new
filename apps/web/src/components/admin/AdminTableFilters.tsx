@@ -33,7 +33,7 @@ export function AdminTableFilters({
   }, [draft, searchValue, onSearchChange]);
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl border border-neutral-200 bg-white p-3 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-2.5 rounded-md border border-neutral-200 bg-white p-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-1 flex-wrap items-center gap-2">
         <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
           <Search
@@ -46,7 +46,7 @@ export function AdminTableFilters({
             onChange={(e) => setDraft(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="w-full rounded-lg border border-neutral-300 bg-white py-1.5 pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-[#007a7a] focus:outline-none"
+            className="w-full rounded-lg border border-neutral-300 bg-white py-1.5 pl-8 pr-7 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-[var(--primary)] focus:outline-none"
           />
           {draft && (
             <button

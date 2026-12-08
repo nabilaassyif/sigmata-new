@@ -33,12 +33,21 @@ interface ResourceStatusBadgeProps {
 export function ResourceStatusBadge({ status, label }: ResourceStatusBadgeProps) {
   const norm = status.toLowerCase();
 
-  let classes = 'border-neutral-200 bg-neutral-100 text-neutral-700';
+  let classes =
+    'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]';
   let Icon = HelpCircle;
   let defaultLabel = label || status;
 
-  if (norm === 'active' || norm === 'aktif' || norm === 'operational' || norm === 'operasional' || norm === 'synced' || norm === 'success') {
-    classes = 'border-emerald-200 bg-emerald-50 text-emerald-800';
+  if (
+    norm === 'active' ||
+    norm === 'aktif' ||
+    norm === 'operational' ||
+    norm === 'operasional' ||
+    norm === 'synced' ||
+    norm === 'success'
+  ) {
+    classes =
+      'border-[var(--success-border)] bg-[var(--success-subtle)] text-[var(--success)]';
     Icon = CheckCircle2;
     defaultLabel =
       label ||
@@ -50,15 +59,24 @@ export function ResourceStatusBadge({ status, label }: ResourceStatusBadgeProps)
             ? 'Berhasil'
             : 'Aktif');
   } else if (norm === 'published' || norm === 'dipublikasikan' || norm === 'verified') {
-    classes = 'border-[#b3e0e0] bg-[#e6f5f5] text-[#005f5f]';
+    classes =
+      'border-[var(--primary-border)] bg-[var(--primary-subtle)] text-[var(--primary)]';
     Icon = CheckCircle2;
     defaultLabel = label || 'Dipublikasikan';
   } else if (norm === 'draft' || norm === 'pending_onboarding') {
-    classes = 'border-sky-200 bg-sky-50 text-sky-800';
+    classes = 'border-[var(--info-border)] bg-[var(--info-subtle)] text-[var(--info)]';
     Icon = FileEdit;
     defaultLabel = label || (norm === 'draft' ? 'Draft' : 'Menunggu Profil');
-  } else if (norm === 'degraded' || norm === 'terdegradasi' || norm === 'partial' || norm === 'parsial' || norm === 'stale' || norm === 'usang') {
-    classes = 'border-amber-200 bg-amber-50 text-amber-800';
+  } else if (
+    norm === 'degraded' ||
+    norm === 'terdegradasi' ||
+    norm === 'partial' ||
+    norm === 'parsial' ||
+    norm === 'stale' ||
+    norm === 'usang'
+  ) {
+    classes =
+      'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning)]';
     Icon = norm === 'stale' || norm === 'usang' ? Clock : AlertTriangle;
     defaultLabel =
       label ||
@@ -76,7 +94,8 @@ export function ResourceStatusBadge({ status, label }: ResourceStatusBadgeProps)
     norm === 'superseded' ||
     norm === 'archived'
   ) {
-    classes = 'border-neutral-300 bg-neutral-100 text-neutral-700';
+    classes =
+      'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]';
     Icon = norm === 'archived' || norm === 'superseded' ? Archive : PauseCircle;
     defaultLabel =
       label ||
@@ -85,19 +104,26 @@ export function ResourceStatusBadge({ status, label }: ResourceStatusBadgeProps)
         : norm === 'archived'
           ? 'Diarsipkan'
           : 'Nonaktif');
-  } else if (norm === 'unavailable' || norm === 'failed' || norm === 'failure' || norm === 'tidak tersedia') {
-    classes = 'border-rose-200 bg-rose-50 text-rose-800';
+  } else if (
+    norm === 'unavailable' ||
+    norm === 'tidak_tersedia' ||
+    norm === 'failed' ||
+    norm === 'gagal' ||
+    norm === 'error'
+  ) {
+    classes = 'border-[var(--danger-border)] bg-[var(--danger-subtle)] text-[var(--danger)]';
     Icon = XCircle;
     defaultLabel = label || (norm === 'unavailable' ? 'Tidak Tersedia' : 'Gagal');
-  } else if (norm === 'unknown' || norm === 'tidak diketahui') {
-    classes = 'border-neutral-200 bg-neutral-50 text-neutral-600';
+  } else if (norm === 'unknown') {
+    classes =
+      'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-muted)]';
     Icon = HelpCircle;
     defaultLabel = label || 'Tidak Diketahui';
   }
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${classes}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-[11px] font-medium ${classes}`}
     >
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{defaultLabel}</span>

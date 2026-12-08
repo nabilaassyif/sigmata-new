@@ -80,7 +80,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isMobileOpen && (
         <div
           onClick={onToggleMobile}
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
         />
       )}
 
@@ -88,28 +88,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside
         className={`
           fixed left-0 top-0 z-50
-          flex h-dvh w-64 flex-col
-          border-r border-[#e8eeee]
-          bg-white p-4
-          transition-transform duration-300 ease-in-out
+          flex h-dvh w-[232px] flex-col
+          border-r border-[var(--border)]
+          bg-[var(--surface-subtle)] p-3
+          transition-transform duration-150 ease-out
 
           lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:z-30 lg:translate-x-0
 
           ${
             isMobileOpen
-              ? 'translate-x-0 shadow-xl'
+              ? 'translate-x-0 shadow-lg'
               : '-translate-x-full'
           }
         `}
       >
         {/* Brand Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] bg-[#078e8e] text-xl font-extrabold text-white">
+        <div className="mb-5 flex items-center justify-between px-1">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[var(--primary)] text-sm font-bold text-[var(--primary-foreground)]">
               S
             </div>
 
-            <span className="text-[19px] font-semibold tracking-tight text-[#28313d]">
+            <span className="text-[15px] font-semibold tracking-tight text-[var(--ink)]">
               SIGMATA
             </span>
           </div>
@@ -118,21 +118,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onToggleMobile}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 lg:hidden"
+              className="flex h-7 w-7 items-center justify-center rounded text-[var(--ink-muted)] transition hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] lg:hidden"
               aria-label="Tutup sidebar"
             >
-              <X size={19} />
+              <X size={16} />
             </button>
           )}
         </div>
 
         {/* Section Label */}
-        <div className="mb-2 px-4 text-xs font-medium text-slate-400">
+        <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
           Dasbor
         </div>
 
         {/* Main Navigation */}
-        <nav className="flex flex-col gap-1">
+        <nav className="flex flex-col gap-0.5">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -144,29 +144,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleSelect(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={`
-                  flex min-h-11 w-full items-center justify-between
-                  rounded-xl px-4 py-2.5
-                  text-[13px] transition-all duration-200
+                  flex min-h-9 w-full items-center justify-between
+                  rounded px-3 py-1.5
+                  text-[13px] transition-colors
 
                   ${
                     isActive
-                      ? 'bg-[#e2f2f2] font-semibold text-[#007b7b]'
-                      : 'font-medium text-gray-600 hover:bg-[#f0f8f8] hover:text-[#007b7b]'
+                      ? 'bg-[var(--primary-subtle)] font-semibold text-[var(--primary)]'
+                      : 'font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]'
                   }
                 `}
               >
-                <span className="flex items-center gap-3">
+                <span className="flex items-center gap-2.5">
                   <Icon
-                    size={17}
+                    size={16}
                     strokeWidth={1.8}
-                    className="shrink-0 text-[#078e8e]"
+                    className={`shrink-0 ${isActive ? 'text-[var(--primary)]' : 'text-[var(--ink-muted)]'}`}
                   />
 
                   <span>{item.label}</span>
                 </span>
 
                 {item.badge && (
-                  <span className="rounded-full bg-red-500 px-2 py-0.5 text-[9px] font-bold text-white">
+                  <span className="font-data rounded bg-[var(--danger)] px-1.5 py-0.5 text-[11px] font-semibold text-white">
                     {item.badge}
                   </span>
                 )}
@@ -179,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="mt-auto flex flex-col gap-2">
 
           {/* Divider */}
-          <div className="mb-2 h-px bg-[#e8eeee]" />
+          <div className="mb-1 h-px bg-[var(--border)]" />
 
           {/* Profile */}
           <button
@@ -189,19 +189,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
               activeTab === 'profile' ? 'page' : undefined
             }
             className={`
-              flex w-full items-center gap-3
-              rounded-xl px-3 py-2.5
-              text-left transition-all duration-200
+              flex w-full items-center gap-2.5
+              rounded px-2.5 py-2
+              text-left transition-colors
 
               ${
                 activeTab === 'profile'
-                  ? 'bg-[#e2f2f2] text-[#007b7b]'
-                  : 'text-gray-700 hover:bg-[#f0f8f8]'
+                  ? 'bg-[var(--primary-subtle)] text-[var(--primary)]'
+                  : 'text-[var(--ink)] hover:bg-[var(--surface-hover)]'
               }
             `}
           >
-            <div className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-[#e5f3f3] text-[#078e8e]">
-              <Building2 size={16} strokeWidth={1.8} />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[var(--primary-subtle)] text-[var(--primary)]">
+              <Building2 size={15} strokeWidth={1.8} />
             </div>
 
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -209,7 +209,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 Profil Instansi
               </span>
 
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[11px] text-[var(--ink-muted)]">
                 Pengaturan akun
               </span>
             </div>
@@ -220,16 +220,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={handleLogout}
             className="
-              flex min-h-10 w-full items-center gap-3
-              rounded-xl border border-[#f1e4e4]
-              bg-white px-3
-              text-xs font-semibold text-[#e05252]
-              transition-all duration-200
-              hover:border-[#f3caca]
-              hover:bg-[#fff3f3]
+              flex min-h-9 w-full items-center gap-2.5
+              rounded border border-[var(--danger-border)]
+              bg-[var(--surface)] px-3
+              text-xs font-semibold text-[var(--danger)]
+              transition-colors
+              hover:bg-[var(--danger-subtle)]
             "
           >
-            <LogOut size={17} strokeWidth={1.8} />
+            <LogOut size={15} strokeWidth={1.8} />
             <span>Logout</span>
           </button>
 

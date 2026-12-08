@@ -10,14 +10,23 @@ interface KasiKpiCardProps {
   tone?: 'teal' | 'neutral' | 'amber' | 'rose' | 'emerald';
   icon?: ReactNode;
   onClick?: () => void;
+  variant?: 'card' | 'strip';
 }
 
 const TONE_MAP: Record<NonNullable<KasiKpiCardProps['tone']>, string> = {
-  teal: 'border-[#007a7a]/20 bg-white',
-  neutral: 'border-neutral-200 bg-white',
-  amber: 'border-amber-200 bg-amber-50/40',
-  rose: 'border-rose-200 bg-rose-50/50',
-  emerald: 'border-emerald-200 bg-emerald-50/40',
+  teal: 'border-[var(--primary-border)] bg-[var(--surface)]',
+  neutral: 'border-[var(--border)] bg-[var(--surface)]',
+  amber: 'border-[var(--warning-border)] bg-[var(--surface)]',
+  rose: 'border-[var(--danger-border)] bg-[var(--surface)]',
+  emerald: 'border-[var(--success-border)] bg-[var(--surface)]',
+};
+
+const VALUE_TONE_MAP: Record<NonNullable<KasiKpiCardProps['tone']>, string> = {
+  teal: 'text-[var(--primary)]',
+  neutral: 'text-[var(--ink)]',
+  amber: 'text-[var(--warning)]',
+  rose: 'text-[var(--danger)]',
+  emerald: 'text-[var(--success)]',
 };
 
 export function KasiKpiCard({
@@ -30,6 +39,7 @@ export function KasiKpiCard({
   tone = 'neutral',
   icon,
   onClick,
+  variant = 'card',
 }: KasiKpiCardProps) {
   const isEmpty = value === null || value === undefined;
   const formatted = isEmpty
@@ -39,43 +49,41 @@ export function KasiKpiCard({
       : `${value}${unit ? ` ${unit}` : ''}`;
 
   const body = (
-    <div className="flex items-start justify-between gap-2">
-      <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-[11.5px] font-medium text-[var(--ink-secondary)]">
           {title}
-        </div>
-        <div
-          className={`mt-1.5 font-bold tracking-tight ${
-            isEmpty ? 'text-sm text-neutral-400' : 'text-2xl text-neutral-900'
-          }`}
-        >
-          {formatted}
-        </div>
-        {(subtitle || deltaPct !== undefined || sampleSize !== undefined) && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-neutral-600">
-            {deltaPct !== null && deltaPct !== undefined && (
-              <span
-                className={`rounded-full px-1.5 py-0.5 font-semibold ${
-                  deltaPct > 0
-                    ? 'bg-amber-100 text-amber-800'
-                    : deltaPct < 0
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-neutral-100 text-neutral-700'
-                }`}
-              >
-                {deltaPct > 0 ? `+${deltaPct}%` : `${deltaPct}%`} vs periode lalu
-              </span>
-            )}
-            {sampleSize !== undefined && (
-              <span className="text-neutral-500">n = {sampleSize}</span>
-            )}
-            {subtitle && <span className="text-neutral-500">{subtitle}</span>}
-          </div>
-        )}
+        </span>
+        {icon && <span className="shrink-0 text-[var(--ink-muted)]">{icon}</span>}
       </div>
-      {icon && (
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#007a7a]/10 text-[#007a7a]">
-          {icon}
+      <div
+        className={`leading-tight tracking-tight ${
+          isEmpty
+            ? 'text-xs font-medium text-[var(--ink-muted)]'
+            : `font-data text-xl font-semibold ${VALUE_TONE_MAP[tone]}`
+        }`}
+      >
+        {formatted}
+      </div>
+      {(subtitle || deltaPct !== undefined || sampleSize !== undefined) && (
+        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--ink-secondary)]">
+          {deltaPct !== null && deltaPct !== undefined && (
+            <span
+              className={`font-data rounded border px-1 py-0 text-[10.5px] font-medium ${
+                deltaPct > 0
+                  ? 'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning)]'
+                  : deltaPct < 0
+                    ? 'border-[var(--success-border)] bg-[var(--success-subtle)] text-[var(--success)]'
+                    : 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]'
+              }`}
+            >
+              {deltaPct > 0 ? `+${deltaPct}%` : `${deltaPct}%`} vs lalu
+            </span>
+          )}
+          {sampleSize !== undefined && (
+            <span className="font-data text-[var(--ink-muted)]">n={sampleSize}</span>
+          )}
+          {subtitle && <span className="truncate text-[var(--ink-muted)]">{subtitle}</span>}
         </div>
       )}
     </div>
@@ -86,14 +94,28 @@ export function KasiKpiCard({
       <button
         type="button"
         onClick={onClick}
-        className={`w-full rounded-xl border p-4 text-left shadow-xs transition hover:border-[#007a7a]/50 hover:shadow-sm ${TONE_MAP[tone]}`}
+        className={
+          variant === 'strip'
+            ? 'h-full w-full bg-[var(--surface)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)]'
+            : `w-full rounded-md border px-3 py-2.5 text-left transition-colors hover:border-[var(--primary)] hover:bg-[var(--surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${TONE_MAP[tone]}`
+        }
       >
         {body}
       </button>
     );
   }
 
-  return <div className={`rounded-xl border p-4 shadow-xs ${TONE_MAP[tone]}`}>{body}</div>;
+  return (
+    <div
+      className={
+        variant === 'strip'
+          ? 'h-full bg-[var(--surface)] px-3.5 py-3'
+          : `rounded-md border px-3 py-2.5 ${TONE_MAP[tone]}`
+      }
+    >
+      {body}
+    </div>
+  );
 }
 
 export function formatKasiMetric(value: number | null | undefined, suffix = ''): string {

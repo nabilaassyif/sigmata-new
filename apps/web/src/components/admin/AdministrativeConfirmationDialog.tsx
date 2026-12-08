@@ -37,7 +37,7 @@ export function AdministrativeConfirmationDialog({
       ? 'bg-rose-600 hover:bg-rose-700 text-white'
       : tone === 'amber'
         ? 'bg-amber-600 hover:bg-amber-700 text-white'
-        : 'bg-[#007a7a] hover:bg-[#006262] text-white';
+        : 'bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-white';
 
   return (
     <div
@@ -46,12 +46,12 @@ export function AdministrativeConfirmationDialog({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-xl">
+      <div className="w-full max-w-md rounded-lg border border-neutral-200 bg-white p-5 shadow-xl">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-2.5">
             <div
               className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                tone === 'danger' ? 'bg-rose-50 text-rose-700' : 'bg-[#e6f5f5] text-[#007a7a]'
+                tone === 'danger' ? 'bg-rose-50 text-rose-700' : 'bg-[var(--primary-subtle)] text-[var(--primary)]'
               }`}
             >
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />
@@ -78,7 +78,7 @@ export function AdministrativeConfirmationDialog({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Catat alasan untuk rekam audit administratif..."
-            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs focus:border-[#007a7a] focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-xs focus:border-[var(--primary)] focus:outline-none"
           />
         </label>
 

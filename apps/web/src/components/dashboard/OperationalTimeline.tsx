@@ -72,7 +72,7 @@ export function OperationalTimeline({ onSelectComplaint }: Props) {
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-4">
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -102,7 +102,7 @@ export function OperationalTimeline({ onSelectComplaint }: Props) {
           type="button"
           onClick={() => void loadTimeline()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           Segarkan
@@ -110,17 +110,17 @@ export function OperationalTimeline({ onSelectComplaint }: Props) {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-900">
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-xs text-red-900">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
+        <div className="rounded-lg border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
           Memuat linimasa operasional...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
+        <div className="rounded-lg border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
           Tidak ada aktivitas pengaduan pada filter ini.
         </div>
       ) : (
@@ -134,7 +134,7 @@ export function OperationalTimeline({ onSelectComplaint }: Props) {
             return (
               <div
                 key={item.complaintId}
-                className="relative rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs transition hover:border-teal-500"
+                className="relative rounded-lg border border-neutral-200 bg-white p-4 transition hover:border-teal-500"
               >
                 <span className="absolute -left-[18px] top-5 h-3 w-3 rounded-full border-2 border-white bg-teal-600 shadow" />
 

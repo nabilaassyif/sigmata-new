@@ -51,22 +51,22 @@ export function KasiGlobalFilterBar({
   return (
     <section
       aria-label="Filter Analisis Kasi"
-      className="rounded-xl border border-neutral-200 bg-white p-3.5 shadow-xs"
+      className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 pr-1 text-xs font-semibold text-neutral-600">
-            <Filter className="h-3.5 w-3.5 text-[#007a7a]" /> Periode WIB:
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="inline-flex items-center gap-1.5 pr-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
+            <Filter className="h-3.5 w-3.5 text-[var(--primary)]" /> Periode WIB:
           </span>
           {PRESETS.map((p) => (
             <button
               key={p.value}
               type="button"
               onClick={() => onChange({ ...filters, preset: p.value })}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+              className={`h-7 rounded border px-2.5 text-xs font-medium transition-colors ${
                 activePreset === p.value
-                  ? 'bg-[#007a7a] text-white'
-                  : 'border border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100'
+                  ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+                  : 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]'
               }`}
             >
               {p.label}
@@ -77,42 +77,42 @@ export function KasiGlobalFilterBar({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-50"
+          className="inline-flex h-7 items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]"
         >
           <RotateCcw className="h-3.5 w-3.5" /> Atur Ulang Filter
         </button>
       </div>
 
       {activePreset === 'custom' && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-2.5 text-xs">
-          <label className="flex items-center gap-1.5 text-neutral-600">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-2.5 text-xs">
+          <label className="flex items-center gap-1.5 text-[var(--ink-secondary)]">
             Dari:
             <input
               type="date"
               value={filters.from || ''}
               onChange={(e) => onChange({ ...filters, from: e.target.value })}
-              className="rounded-lg border border-neutral-300 px-2 py-1 text-xs"
+              className="font-data h-7 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
             />
           </label>
-          <label className="flex items-center gap-1.5 text-neutral-600">
+          <label className="flex items-center gap-1.5 text-[var(--ink-secondary)]">
             Sampai:
             <input
               type="date"
               value={filters.to || ''}
               onChange={(e) => onChange({ ...filters, to: e.target.value })}
-              className="rounded-lg border border-neutral-300 px-2 py-1 text-xs"
+              className="font-data h-7 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
             />
           </label>
         </div>
       )}
 
       {!compact && (
-        <div className="mt-2.5 grid gap-2 border-t border-neutral-100 pt-2.5 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-2.5 grid grid-cols-1 gap-2 border-t border-[var(--border)] pt-2.5 sm:grid-cols-2 lg:grid-cols-5">
           <select
             aria-label="Filter Kategori"
             value={filters.category || ''}
             onChange={(e) => onChange({ ...filters, category: e.target.value || undefined })}
-            className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-800"
+            className="h-8 w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
           >
             <option value="">Semua Kategori</option>
             {categories.map((cat) => (
@@ -126,7 +126,7 @@ export function KasiGlobalFilterBar({
             aria-label="Filter OPD"
             value={filters.agencyId || ''}
             onChange={(e) => onChange({ ...filters, agencyId: e.target.value || undefined })}
-            className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-800"
+            className="h-8 w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
           >
             <option value="">Semua OPD</option>
             {agencies.map((ag) => (
@@ -140,7 +140,7 @@ export function KasiGlobalFilterBar({
             aria-label="Filter Kecamatan"
             value={filters.district || ''}
             onChange={(e) => onChange({ ...filters, district: e.target.value || undefined })}
-            className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-800"
+            className="h-8 w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
           >
             <option value="">Semua Kecamatan</option>
             {districts.map((dist) => (
@@ -155,7 +155,7 @@ export function KasiGlobalFilterBar({
               aria-label="Filter Tahap"
               value={filters.stage || ''}
               onChange={(e) => onChange({ ...filters, stage: e.target.value || undefined })}
-              className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-800"
+              className="h-8 w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
             >
               {STAGES.map((st) => (
                 <option key={st.value || 'all'} value={st.value}>
@@ -175,7 +175,7 @@ export function KasiGlobalFilterBar({
                   priority: (e.target.value as KasiFilterParams['priority']) || undefined,
                 })
               }
-              className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-800"
+              className="h-8 w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
             >
               <option value="">Semua Prioritas</option>
               <option value="critical">Kritis (&le; 6 jam / Skor &ge; 15)</option>
@@ -194,7 +194,7 @@ export function KasiGlobalFilterBar({
                   granularity: e.target.value as KasiFilterParams['granularity'],
                 })
               }
-              className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-neutral-800"
+              className="h-8 w-full min-w-0 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
             >
               <option value="daily">Harian (WIB)</option>
               <option value="weekly">Mingguan</option>

@@ -310,11 +310,11 @@ export function ComplaintMap({
   }, [selectedComplaintId]);
 
   return (
-    <div className="relative h-[540px] w-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 shadow-2xs lg:h-[640px]">
+    <div className="relative h-[540px] w-full overflow-hidden rounded-md border border-neutral-200 bg-neutral-100 lg:h-[640px]">
       <div ref={containerRef} className="h-full w-full" />
 
       {/* Legend */}
-      <div className="pointer-events-auto absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-neutral-700 shadow-sm backdrop-blur">
+      <div className="pointer-events-auto absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-3 rounded-md border border-neutral-200 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-neutral-700">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-rose-600" /> Lewat Tenggat
         </span>
@@ -330,7 +330,7 @@ export function ComplaintMap({
       </div>
 
       {/* Zoom Controls */}
-      <div className="absolute bottom-3 right-3 z-10 flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white/95 shadow-sm">
+      <div className="absolute bottom-3 right-3 z-10 flex flex-col overflow-hidden rounded-md border border-neutral-200 bg-white/95">
         <button
           type="button"
           onClick={() => mapRef.current?.zoomIn()}

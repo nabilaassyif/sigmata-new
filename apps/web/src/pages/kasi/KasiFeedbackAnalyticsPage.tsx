@@ -50,10 +50,22 @@ const SENTIMENT_OPTIONS: Array<{
 ];
 
 const SENTIMENT_BADGE: Record<string, { label: string; cls: string }> = {
-  positive: { label: 'Positif', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  negative: { label: 'Negatif', cls: 'bg-rose-50 text-rose-800 border-rose-200' },
-  mixed: { label: 'Campuran', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-  neutral: { label: 'Netral', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+  positive: {
+    label: 'Positif',
+    cls: 'border-[var(--success-border)] bg-[var(--success-subtle)] text-[var(--success)]',
+  },
+  negative: {
+    label: 'Negatif',
+    cls: 'border-[var(--danger-border)] bg-[var(--danger-subtle)] text-[var(--danger)]',
+  },
+  mixed: {
+    label: 'Campuran',
+    cls: 'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning)]',
+  },
+  neutral: {
+    label: 'Netral',
+    cls: 'border-[var(--border-strong)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]',
+  },
 };
 
 function RatingDistributionBars({
@@ -63,7 +75,7 @@ function RatingDistributionBars({
   mean,
   median,
   distribution,
-  accentClass,
+  barColor,
 }: {
   title: string;
   subtitle: string;
@@ -71,7 +83,7 @@ function RatingDistributionBars({
   mean: number | null;
   median: number | null;
   distribution: Record<string, number>;
-  accentClass: string;
+  barColor: string;
 }) {
   const maxBucket = Math.max(
     1,
@@ -79,27 +91,25 @@ function RatingDistributionBars({
   );
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+    <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-neutral-900">{title}</h3>
-          <p className="text-[11px] text-neutral-500">{subtitle}</p>
+          <h3 className="text-[13px] font-semibold text-[var(--ink)]">{title}</h3>
+          <p className="text-[11px] text-[var(--ink-secondary)]">{subtitle}</p>
         </div>
         <div className="flex items-center gap-3 text-right">
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-              Rata-rata
-            </div>
-            <div className="text-lg font-extrabold text-neutral-900">
+            <div className="text-[11px] font-medium text-[var(--ink-muted)]">Rata-rata</div>
+            <div className="font-data text-base font-semibold text-[var(--ink)]">
               {mean !== null ? mean.toFixed(2) : '—'}
-              {mean !== null && <span className="text-xs font-medium text-neutral-400"> / 5</span>}
+              {mean !== null && (
+                <span className="text-xs font-normal text-[var(--ink-muted)]"> / 5</span>
+              )}
             </div>
           </div>
-          <div className="border-l border-neutral-200 pl-3">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-neutral-400">
-              Median
-            </div>
-            <div className="text-lg font-extrabold text-neutral-900">
+          <div className="border-l border-[var(--border)] pl-3">
+            <div className="text-[11px] font-medium text-[var(--ink-muted)]">Median</div>
+            <div className="font-data text-base font-semibold text-[var(--ink)]">
               {median !== null ? median.toFixed(1) : '—'}
             </div>
           </div>
@@ -110,17 +120,20 @@ function RatingDistributionBars({
         {[5, 4, 3, 2, 1].map((score) => {
           const n = Number(distribution[String(score)] || 0);
           const pct = count > 0 ? Math.round((n / count) * 1000) / 10 : null;
-          const widthPct = count > 0 ? Math.max(n > 0 ? 4 : 0, Math.round((n / maxBucket) * 100)) : 0;
+          const widthPct =
+            count > 0 ? Math.max(n > 0 ? 4 : 0, Math.round((n / maxBucket) * 100)) : 0;
           return (
             <div key={score} className="flex items-center gap-2 text-xs">
-              <span className="w-10 shrink-0 font-semibold text-neutral-700">{score} ★</span>
-              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-neutral-100">
+              <span className="font-data w-9 shrink-0 font-medium text-[var(--ink-secondary)]">
+                {score} / 5
+              </span>
+              <div className="h-2 flex-1 overflow-hidden rounded-sm bg-[var(--surface-hover)]">
                 <div
-                  className={`h-full rounded-full transition-all ${accentClass}`}
-                  style={{ width: `${widthPct}%` }}
+                  className="h-full rounded-sm transition-all duration-150"
+                  style={{ width: `${widthPct}%`, backgroundColor: barColor }}
                 />
               </div>
-              <span className="w-20 shrink-0 text-right font-medium text-neutral-600">
+              <span className="font-data w-20 shrink-0 text-right text-[var(--ink-secondary)]">
                 {n} ({pct !== null ? `${pct}%` : '—'})
               </span>
             </div>
@@ -144,18 +157,18 @@ function SatisfactionTrendSvgChart({
 }) {
   if (series.length === 0) {
     return (
-      <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-xs text-neutral-500">
+      <div className="flex h-40 items-center justify-center rounded border border-dashed border-[var(--border)] text-xs text-[var(--ink-muted)]">
         Belum ada deret waktu penilaian kepuasan pada periode ini.
       </div>
     );
   }
 
   const width = 640;
-  const height = 180;
-  const padL = 34;
+  const height = 175;
+  const padL = 32;
   const padR = 16;
   const padT = 14;
-  const padB = 28;
+  const padB = 26;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
@@ -178,12 +191,12 @@ function SatisfactionTrendSvgChart({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-4 text-[11px] font-medium text-neutral-600">
+      <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[var(--ink-secondary)]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#007a7a]" /> Pelayanan (1–5)
+          <span className="h-2.5 w-2.5 rounded-sm bg-[var(--primary)]" /> Pelayanan (1–5)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Kecepatan (1–5)
+          <span className="h-2.5 w-2.5 rounded-sm bg-[var(--warning)]" /> Kecepatan (1–5)
         </span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="h-44 w-full overflow-visible">
@@ -191,33 +204,65 @@ function SatisfactionTrendSvgChart({
           const y = toY(tick);
           return (
             <g key={tick}>
-              <line x1={padL} x2={width - padR} y1={y} y2={y} stroke="#e5e7eb" strokeDasharray="3 3" />
-              <text x={padL - 8} y={y + 3} textAnchor="end" fontSize="10" fill="#6b7280">
+              <line
+                x1={padL}
+                x2={width - padR}
+                y1={y}
+                y2={y}
+                stroke="var(--border)"
+                strokeDasharray="3 3"
+              />
+              <text
+                x={padL - 8}
+                y={y + 3}
+                textAnchor="end"
+                fontSize="10"
+                fill="var(--ink-muted)"
+                className="font-data"
+              >
                 {tick}
               </text>
             </g>
           );
         })}
-        {svcPath && <path d={svcPath} fill="none" stroke="#007a7a" strokeWidth="2.2" />}
-        {spdPath && <path d={spdPath} fill="none" stroke="#f59e0b" strokeWidth="2.2" strokeDasharray="5 3" />}
+        {svcPath && <path d={svcPath} fill="none" stroke="var(--primary)" strokeWidth="2" />}
+        {spdPath && (
+          <path
+            d={spdPath}
+            fill="none"
+            stroke="var(--warning)"
+            strokeWidth="2"
+            strokeDasharray="5 3"
+          />
+        )}
         {series.map((row, idx) => {
           const x = toX(idx);
           const showLabel =
-            series.length <= 8 || idx === 0 || idx === series.length - 1 || idx % Math.ceil(series.length / 6) === 0;
+            series.length <= 8 ||
+            idx === 0 ||
+            idx === series.length - 1 ||
+            idx % Math.ceil(series.length / 6) === 0;
           return (
             <g key={row.bucketKey}>
               {row.avgServiceRating !== null && (
-                <circle cx={x} cy={toY(row.avgServiceRating)} r="3.2" fill="#007a7a">
+                <circle cx={x} cy={toY(row.avgServiceRating)} r="3" fill="var(--primary)">
                   <title>{`${row.bucketKey}: Pelayanan ${row.avgServiceRating} (n=${row.responseCount})`}</title>
                 </circle>
               )}
               {row.avgSpeedRating !== null && (
-                <circle cx={x} cy={toY(row.avgSpeedRating)} r="3" fill="#f59e0b">
+                <circle cx={x} cy={toY(row.avgSpeedRating)} r="3" fill="var(--warning)">
                   <title>{`${row.bucketKey}: Kecepatan ${row.avgSpeedRating} (n=${row.responseCount})`}</title>
                 </circle>
               )}
               {showLabel && (
-                <text x={x} y={height - 6} textAnchor="middle" fontSize="9.5" fill="#6b7280">
+                <text
+                  x={x}
+                  y={height - 6}
+                  textAnchor="middle"
+                  fontSize="9.5"
+                  fill="var(--ink-muted)"
+                  className="font-data"
+                >
                   {row.bucketKey}
                 </text>
               )}
@@ -239,7 +284,6 @@ export function KasiFeedbackAnalyticsPage() {
   const [excerptPage, setExcerptPage] = useState(0);
   const excerptLimit = 10;
 
-  // Populate filter options (categories + agencies) from Kasi dashboard endpoint
   const dashOptionsQuery = useQuery({
     queryKey: kasiKeys.dashboard({ preset: '30d' }),
     queryFn: ({ signal }) => kasiApi.getDashboard({ preset: '30d' }, signal),
@@ -315,12 +359,12 @@ export function KasiFeedbackAnalyticsPage() {
       {/* Mandatory AI Sentiment & Institutional Boundary Notice */}
       <div
         role="note"
-        className="flex items-start gap-2.5 rounded-xl border border-teal-200 bg-teal-50/80 px-4 py-3 text-xs text-teal-950"
+        className="flex items-start gap-2.5 rounded-md border border-[var(--primary-border)] bg-[var(--primary-subtle)] px-3.5 py-2.5 text-xs text-[var(--ink)]"
       >
-        <Bot className="mt-0.5 h-4 w-4 shrink-0 text-[#007a7a]" />
+        <Bot className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
         <div className="space-y-0.5">
-          <div className="font-bold">Transparansi Analisis Kepuasan &amp; AI ABSA</div>
-          <p>{disclosureText}</p>
+          <div className="font-semibold">Transparansi Analisis Kepuasan &amp; AI ABSA</div>
+          <p className="text-[var(--ink-secondary)]">{disclosureText}</p>
         </div>
       </div>
 
@@ -336,8 +380,8 @@ export function KasiFeedbackAnalyticsPage() {
         showGranularity={true}
       />
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-xs shadow-xs">
-        <span className="font-semibold text-neutral-600">Filter ABSA Tambahan:</span>
+      <div className="flex flex-wrap items-center gap-2.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs">
+        <span className="font-semibold text-[var(--ink-secondary)]">Filter ABSA Tambahan:</span>
         <select
           aria-label="Filter Aspek Sentimen"
           value={filters.aspect || ''}
@@ -345,7 +389,7 @@ export function KasiFeedbackAnalyticsPage() {
             setExcerptPage(0);
             setFilters((prev) => ({ ...prev, aspect: e.target.value as FeedbackAspectKey | '' }));
           }}
-          className="rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-xs text-neutral-800"
+          className="h-7 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
         >
           {ASPECT_OPTIONS.map((opt) => (
             <option key={opt.value || 'all'} value={opt.value}>
@@ -364,7 +408,7 @@ export function KasiFeedbackAnalyticsPage() {
               sentiment: e.target.value as Exclude<FeedbackSentimentKey, 'not_mentioned'> | '',
             }));
           }}
-          className="rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-xs text-neutral-800"
+          className="h-7 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-xs text-[var(--ink)]"
         >
           {SENTIMENT_OPTIONS.map((opt) => (
             <option key={opt.value || 'all'} value={opt.value}>
@@ -374,7 +418,7 @@ export function KasiFeedbackAnalyticsPage() {
         </select>
 
         {ov && !ov.absaCoverage.absaEnabled && (
-          <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+          <span className="ml-auto inline-flex items-center gap-1 rounded border border-[var(--warning-border)] bg-[var(--warning-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning)]">
             <Info className="h-3 w-3" /> Inferensi ABSA eksternal nonaktif (rating &amp; umpan balik tetap tercatat)
           </span>
         )}
@@ -383,7 +427,7 @@ export function KasiFeedbackAnalyticsPage() {
       {anyError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800"
+          className="flex items-center justify-between gap-2 rounded-md border border-[var(--danger-border)] bg-[var(--danger-subtle)] px-3.5 py-2.5 text-xs text-[var(--danger)]"
         >
           <span>Gagal memuat sebagian data analitik kepuasan masyarakat.</span>
           <button
@@ -395,7 +439,7 @@ export function KasiFeedbackAnalyticsPage() {
               void aspectsQuery.refetch();
               void excerptsQuery.refetch();
             }}
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1 font-semibold text-rose-800 hover:bg-rose-100"
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded border border-[var(--danger-border)] bg-[var(--surface)] px-2.5 font-medium text-[var(--danger)] hover:bg-[var(--surface-hover)]"
           >
             <RefreshCw className="h-3.5 w-3.5" /> Muat Ulang
           </button>
@@ -403,23 +447,25 @@ export function KasiFeedbackAnalyticsPage() {
       )}
 
       {ov?.insufficientSample && (
-        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-900">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+        <div className="flex items-center gap-2 rounded-md border border-[var(--warning-border)] bg-[var(--warning-subtle)] px-3.5 py-2 text-xs text-[var(--warning)]">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
-            <strong>Sampel Terbatas (n = {ov.totalFeedback} &lt; {minSample}):</strong> Interpretasikan
-            rata-rata kepuasan dan distribusi sentimen secara hati-hati hingga jumlah responden minimal tercapai.
+            <strong className="font-data">
+              Sampel Terbatas (n = {ov.totalFeedback} &lt; {minSample}):
+            </strong>{' '}
+            Interpretasikan rata-rata kepuasan dan distribusi sentimen secara hati-hati hingga jumlah responden minimal tercapai.
           </span>
         </div>
       )}
 
-      {/* Overview KPI Cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      {/* Overview KPI Strip */}
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
         <KasiKpiCard
           title="Total Responden Kepuasan"
           value={ov ? ov.totalFeedback : null}
           subtitle={
             ov
-              ? `Tingkat respon ${formatKasiMetric(ov.responseRatePct, '%')} dari ${ov.totalResolvedComplaints} laporan selesai`
+              ? `Respon ${formatKasiMetric(ov.responseRatePct, '%')} dari ${ov.totalResolvedComplaints} selesai`
               : undefined
           }
           tone="teal"
@@ -431,7 +477,7 @@ export function KasiFeedbackAnalyticsPage() {
           unit="/ 5"
           subtitle={
             ov?.serviceRating.median !== null && ov?.serviceRating.median !== undefined
-              ? `Median ${ov.serviceRating.median.toFixed(1)} • n=${ov.serviceRating.count}`
+              ? `Median ${ov.serviceRating.median.toFixed(1)}`
               : 'Belum ada responden'
           }
           sampleSize={ov?.serviceRating.count}
@@ -444,7 +490,7 @@ export function KasiFeedbackAnalyticsPage() {
           unit="/ 5"
           subtitle={
             ov?.speedRating.median !== null && ov?.speedRating.median !== undefined
-              ? `Median ${ov.speedRating.median.toFixed(1)} • n=${ov.speedRating.count}`
+              ? `Median ${ov.speedRating.median.toFixed(1)}`
               : 'Belum ada responden'
           }
           sampleSize={ov?.speedRating.count}
@@ -457,7 +503,7 @@ export function KasiFeedbackAnalyticsPage() {
           unit="%"
           subtitle={
             ov
-              ? `${ov.alignedSlaComparison.compliantInstances}/${ov.alignedSlaComparison.evaluatedInstances} instansi patuh (objektif)`
+              ? `${ov.alignedSlaComparison.compliantInstances}/${ov.alignedSlaComparison.evaluatedInstances} patuh (objektif)`
               : undefined
           }
           tone="emerald"
@@ -469,7 +515,7 @@ export function KasiFeedbackAnalyticsPage() {
           unit="%"
           subtitle={
             ov
-              ? `${ov.absaCoverage.analyzedCount} selesai dari ${ov.absaCoverage.totalWithComment} komentar (${ov.absaCoverage.pendingCount} antre, ${ov.absaCoverage.failedCount} gagal)`
+              ? `${ov.absaCoverage.analyzedCount}/${ov.absaCoverage.totalWithComment} komentar`
               : undefined
           }
           tone="neutral"
@@ -477,8 +523,8 @@ export function KasiFeedbackAnalyticsPage() {
         />
       </div>
 
-      {/* Independent 1-5 Rating Distributions + Trend Chart */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      {/* Independent 1-5 Rating Distributions */}
+      <div className="grid gap-3.5 lg:grid-cols-2">
         <RatingDistributionBars
           title="Distribusi Kepuasan terhadap Pelayanan"
           subtitle="Kualitas & efektivitas penanganan (skala independen 1–5, tidak digabungkan otomatis)"
@@ -486,7 +532,7 @@ export function KasiFeedbackAnalyticsPage() {
           mean={ov?.serviceRating.mean ?? null}
           median={ov?.serviceRating.median ?? null}
           distribution={ov?.serviceRating.distribution ?? {}}
-          accentClass="bg-[#007a7a]"
+          barColor="var(--primary)"
         />
         <RatingDistributionBars
           title="Distribusi Kepuasan terhadap Kecepatan"
@@ -495,22 +541,22 @@ export function KasiFeedbackAnalyticsPage() {
           mean={ov?.speedRating.mean ?? null}
           median={ov?.speedRating.median ?? null}
           distribution={ov?.speedRating.distribution ?? {}}
-          accentClass="bg-amber-500"
+          barColor="var(--warning)"
         />
       </div>
 
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-neutral-900">
+            <h3 className="text-[13px] font-semibold text-[var(--ink)]">
               Tren Kepuasan Masyarakat (WIB / Asia/Jakarta)
             </h3>
-            <p className="text-[11px] text-neutral-500">
+            <p className="text-[11px] text-[var(--ink-secondary)]">
               Menampilkan rata-rata Pelayanan &amp; Kecepatan secara terpisah per periode{' '}
               {trendsQuery.data?.granularity || filters.granularity || 'daily'}.
             </p>
           </div>
-          <span className="text-[11px] text-neutral-500">
+          <span className="font-data text-[11px] text-[var(--ink-muted)]">
             Ambang kecukupan sampel: n &ge; {minSample}
           </span>
         </div>
@@ -518,89 +564,96 @@ export function KasiFeedbackAnalyticsPage() {
       </section>
 
       {/* Aspect-Level ABSA Breakdown & Top Dissatisfaction Factors */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs lg:col-span-2">
+      <div className="grid gap-3.5 lg:grid-cols-3">
+        <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5 lg:col-span-2">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-neutral-900">
+              <h3 className="text-[13px] font-semibold text-[var(--ink)]">
                 Distribusi Sentimen per Aspek (ABSA)
               </h3>
-              <p className="text-[11px] text-neutral-500">
-                Persentase polaritas dihitung strictly dari komentar yang menyebut aspek tersebut
-                (mengeluarkan <code>not_mentioned</code> dari penyebut).
+              <p className="text-[11px] text-[var(--ink-secondary)]">
+                Persentase polaritas dihitung dari komentar yang menyebut aspek tersebut (mengeluarkan{' '}
+                <code className="font-data">not_mentioned</code> dari penyebut).
               </p>
             </div>
             {aspectsQuery.data && (
-              <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
-                Taksonomi {aspectsQuery.data.taxonomyVersion} • {aspectsQuery.data.analyzedFeedbackCount} komentar teranalisis
+              <span className="font-data rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
+                Taksonomi {aspectsQuery.data.taxonomyVersion} · {aspectsQuery.data.analyzedFeedbackCount} komentar
               </span>
             )}
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2">
             {(aspectsQuery.data?.aspects || []).map((asp) => {
               const posW = asp.positivePct ?? 0;
               const neuW = asp.neutralPct ?? 0;
               const mixW = asp.mixedPct ?? 0;
               const negW = asp.negativePct ?? 0;
               return (
-                <div key={asp.aspect} className="rounded-lg border border-neutral-100 bg-neutral-50/60 p-2.5">
+                <div
+                  key={asp.aspect}
+                  className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] p-2.5"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-neutral-800">{asp.aspectLabel}</span>
+                      <span className="font-semibold text-[var(--ink)]">{asp.aspectLabel}</span>
                       {asp.insufficientSample && (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                        <span className="font-data rounded border border-[var(--warning-border)] bg-[var(--warning-subtle)] px-1.5 py-0 text-[10.5px] font-medium text-[var(--warning)]">
                           Sampel &lt; {minSample}
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-neutral-600">
-                      Frekuensi disebut: <strong>{asp.mentionedCount}</strong> (
+                    <span className="font-data text-[11px] text-[var(--ink-secondary)]">
+                      Disebut: <strong className="text-[var(--ink)]">{asp.mentionedCount}</strong> (
                       {asp.mentionFrequencyPct !== null ? `${asp.mentionFrequencyPct}%` : '—'})
                     </span>
                   </div>
 
                   {asp.mentionedCount > 0 ? (
                     <>
-                      <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-neutral-200">
+                      <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-sm bg-[var(--surface-hover)]">
                         {posW > 0 && (
                           <div
-                            className="bg-emerald-500"
-                            style={{ width: `${posW}%` }}
+                            style={{ width: `${posW}%`, backgroundColor: 'var(--success)' }}
                             title={`Positif: ${asp.positiveCount} (${posW}%)`}
                           />
                         )}
                         {neuW > 0 && (
                           <div
-                            className="bg-slate-400"
-                            style={{ width: `${neuW}%` }}
+                            style={{ width: `${neuW}%`, backgroundColor: 'var(--ink-muted)' }}
                             title={`Netral: ${asp.neutralCount} (${neuW}%)`}
                           />
                         )}
                         {mixW > 0 && (
                           <div
-                            className="bg-amber-400"
-                            style={{ width: `${mixW}%` }}
+                            style={{ width: `${mixW}%`, backgroundColor: 'var(--warning)' }}
                             title={`Campuran: ${asp.mixedCount} (${mixW}%)`}
                           />
                         )}
                         {negW > 0 && (
                           <div
-                            className="bg-rose-500"
-                            style={{ width: `${negW}%` }}
+                            style={{ width: `${negW}%`, backgroundColor: 'var(--danger)' }}
                             title={`Negatif: ${asp.negativeCount} (${negW}%)`}
                           />
                         )}
                       </div>
-                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-neutral-600">
-                        <span className="text-emerald-700">Positif: {asp.positiveCount} ({posW}%)</span>
-                        <span className="text-slate-600">Netral: {asp.neutralCount} ({neuW}%)</span>
-                        <span className="text-amber-700">Campuran: {asp.mixedCount} ({mixW}%)</span>
-                        <span className="font-semibold text-rose-700">Negatif: {asp.negativeCount} ({negW}%)</span>
+                      <div className="font-data mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[var(--ink-secondary)]">
+                        <span className="text-[var(--success)]">
+                          Positif: {asp.positiveCount} ({posW}%)
+                        </span>
+                        <span>
+                          Netral: {asp.neutralCount} ({neuW}%)
+                        </span>
+                        <span className="text-[var(--warning)]">
+                          Campuran: {asp.mixedCount} ({mixW}%)
+                        </span>
+                        <span className="font-semibold text-[var(--danger)]">
+                          Negatif: {asp.negativeCount} ({negW}%)
+                        </span>
                       </div>
                     </>
                   ) : (
-                    <div className="mt-1.5 text-[11px] italic text-neutral-400">
+                    <div className="mt-1 text-[11px] text-[var(--ink-muted)]">
                       Belum ada komentar yang secara eksplisit menyebut aspek ini.
                     </div>
                   )}
@@ -610,34 +663,34 @@ export function KasiFeedbackAnalyticsPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
-          <h3 className="text-sm font-bold text-neutral-900">
+        <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5">
+          <h3 className="text-[13px] font-semibold text-[var(--ink)]">
             Faktor Keluhan Terbanyak (Negatif)
           </h3>
-          <p className="mt-0.5 text-[11px] text-neutral-500">
+          <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
             Aspek yang paling sering mendapat sentimen negatif dari narasi warga.
           </p>
 
           <div className="mt-3 space-y-2">
             {(aspectsQuery.data?.topDissatisfactionFactors || []).length === 0 ? (
-              <div className="rounded-lg border border-dashed border-neutral-200 p-4 text-center text-xs text-neutral-500">
+              <div className="rounded border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--ink-muted)]">
                 Belum ada temuan aspek negatif terklasifikasi pada periode ini.
               </div>
             ) : (
               aspectsQuery.data!.topDissatisfactionFactors.map((fac, idx) => (
                 <div
                   key={fac.aspect}
-                  className="flex items-center justify-between rounded-lg border border-rose-100 bg-rose-50/50 px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded border border-[var(--danger-border)] bg-[var(--danger-subtle)] px-3 py-2 text-xs"
                 >
                   <div>
-                    <div className="font-semibold text-neutral-900">
+                    <div className="font-semibold text-[var(--ink)]">
                       {idx + 1}. {fac.aspectLabel}
                     </div>
-                    <div className="text-[11px] text-neutral-500">
+                    <div className="font-data text-[11px] text-[var(--ink-secondary)]">
                       {fac.negativeCount} negatif dari {fac.mentionedCount} kali disebut
                     </div>
                   </div>
-                  <span className="rounded-md bg-rose-100 px-2 py-0.5 font-bold text-rose-800">
+                  <span className="font-data rounded border border-[var(--danger-border)] bg-[var(--surface)] px-2 py-0.5 font-semibold text-[var(--danger)]">
                     {fac.negativePct !== null ? `${fac.negativePct}%` : '—'}
                   </span>
                 </div>
@@ -648,65 +701,68 @@ export function KasiFeedbackAnalyticsPage() {
       </div>
 
       {/* Historical OPD Comparison Table */}
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-bold text-neutral-900">
-              Perbandingan Pengalaman Warga &amp; SLA per OPD (Atribusi Historis)
-            </h3>
-            <p className="text-[11px] text-neutral-500">
-              Menggunakan snapshot OPD saat pengaduan diselesaikan. Tidak membentuk skor peringkat gabungan ataupun penalti otomatis.
-            </p>
-          </div>
+      <section className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+        <div className="border-b border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2.5">
+          <h3 className="text-[13px] font-semibold text-[var(--ink)]">
+            Perbandingan Pengalaman Warga &amp; SLA per OPD (Atribusi Historis)
+          </h3>
+          <p className="text-[11px] text-[var(--ink-secondary)]">
+            Menggunakan snapshot OPD saat pengaduan diselesaikan. Tidak membentuk skor peringkat gabungan ataupun penalti otomatis.
+          </p>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-neutral-200 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
-                <th className="py-2 pr-3">Instansi / OPD</th>
-                <th className="px-2 py-2 text-right">Selesai</th>
-                <th className="px-2 py-2 text-right">Responden</th>
-                <th className="px-2 py-2 text-right">Respon Rate</th>
-                <th className="px-2 py-2 text-right">Rata² Pelayanan</th>
-                <th className="px-2 py-2 text-right">Rata² Kecepatan</th>
-                <th className="px-2 py-2 text-right">SLA Patuh (Kohort)</th>
-                <th className="pl-2 py-2">Aspek Negatif Dominan</th>
+              <tr className="h-9 border-b border-[var(--border)] bg-[var(--surface-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
+                <th className="px-3 py-2">Instansi / OPD</th>
+                <th className="px-2.5 py-2 text-right">Selesai</th>
+                <th className="px-2.5 py-2 text-right">Responden</th>
+                <th className="px-2.5 py-2 text-right">Respon Rate</th>
+                <th className="px-2.5 py-2 text-right">Rata² Pelayanan</th>
+                <th className="px-2.5 py-2 text-right">Rata² Kecepatan</th>
+                <th className="px-2.5 py-2 text-right">SLA Patuh (Kohort)</th>
+                <th className="px-3 py-2">Aspek Negatif Dominan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-[var(--border)]">
               {(opdQuery.data?.items || []).length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-6 text-center text-neutral-500">
+                  <td colSpan={8} className="py-6 text-center text-[var(--ink-muted)]">
                     Belum ada data pengaduan selesai atau penilaian kepuasan pada filter aktif.
                   </td>
                 </tr>
               ) : (
                 opdQuery.data!.items.map((row) => (
-                  <tr key={`${row.responsibleOpdId || 'none'}-${row.responsibleOpdLabel}`} className="hover:bg-neutral-50/70">
-                    <td className="py-2.5 pr-3 font-semibold text-neutral-900">
+                  <tr
+                    key={`${row.responsibleOpdId || 'none'}-${row.responsibleOpdLabel}`}
+                    className="h-10 transition-colors hover:bg-[var(--surface-hover)]"
+                  >
+                    <td className="px-3 py-2 font-medium text-[var(--ink)]">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span>{row.responsibleOpdLabel}</span>
                         {row.insufficientSample && (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                          <span className="font-data rounded border border-[var(--warning-border)] bg-[var(--warning-subtle)] px-1.5 py-0 text-[10.5px] font-medium text-[var(--warning)]">
                             Sampel &lt; {minSample}
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="px-2 py-2.5 text-right">{row.resolvedComplaints}</td>
-                    <td className="px-2 py-2.5 text-right font-semibold">{row.feedbackCount}</td>
-                    <td className="px-2 py-2.5 text-right">{formatKasiMetric(row.responseRatePct, '%')}</td>
-                    <td className="px-2 py-2.5 text-right">
+                    <td className="font-data px-2.5 py-2 text-right">{row.resolvedComplaints}</td>
+                    <td className="font-data px-2.5 py-2 text-right font-semibold">{row.feedbackCount}</td>
+                    <td className="font-data px-2.5 py-2 text-right">
+                      {formatKasiMetric(row.responseRatePct, '%')}
+                    </td>
+                    <td className="font-data px-2.5 py-2 text-right">
                       {row.avgServiceRating !== null ? row.avgServiceRating.toFixed(2) : '—'}
                     </td>
-                    <td className="px-2 py-2.5 text-right">
+                    <td className="font-data px-2.5 py-2 text-right">
                       {row.avgSpeedRating !== null ? row.avgSpeedRating.toFixed(2) : '—'}
                     </td>
-                    <td className="px-2 py-2.5 text-right">
+                    <td className="font-data px-2.5 py-2 text-right">
                       {formatKasiMetric(row.alignedSlaCompliancePct, '%')}
                     </td>
-                    <td className="pl-2 py-2.5 text-neutral-700">
+                    <td className="px-3 py-2 text-[var(--ink-secondary)]">
                       {row.topNegativeAspectLabel || '—'}
                     </td>
                   </tr>
@@ -718,53 +774,50 @@ export function KasiFeedbackAnalyticsPage() {
       </section>
 
       {/* Supporting PII-Redacted Evidence Excerpts */}
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
+      <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-neutral-900">
+            <h3 className="text-[13px] font-semibold text-[var(--ink)]">
               Kutipan Bukti Komentar Terselektif (PII-Redacted)
             </h3>
-            <p className="text-[11px] text-neutral-500">
+            <p className="text-[11px] text-[var(--ink-secondary)]">
               Menampilkan kutipan verbatim yang telah melalui penyaringan PII otomatis. Pengaduan rahasia/pengawasan dikecualikan.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500">
-            <ShieldAlert className="h-3.5 w-3.5 text-[#007a7a]" /> Total {excerptTotal} kutipan
+          <span className="font-data inline-flex items-center gap-1 text-[11px] text-[var(--ink-secondary)]">
+            <ShieldAlert className="h-3.5 w-3.5 text-[var(--primary)]" /> Total {excerptTotal} kutipan
           </span>
         </div>
 
         {(excerptsQuery.data?.items || []).length === 0 ? (
-          <div className="rounded-lg border border-dashed border-neutral-200 p-6 text-center text-xs text-neutral-500">
+          <div className="rounded border border-dashed border-[var(--border)] p-5 text-center text-xs text-[var(--ink-muted)]">
             Tidak ada kutipan bukti sentimen non-rahasia untuk kombinasi filter saat ini.
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="divide-y divide-[var(--border)] rounded border border-[var(--border)]">
             {excerptsQuery.data!.items.map((item) => {
               const badge = SENTIMENT_BADGE[item.sentiment] || SENTIMENT_BADGE.neutral;
               return (
-                <article
-                  key={item.analysisId}
-                  className="rounded-lg border border-neutral-200/80 bg-neutral-50/50 p-3 text-xs"
-                >
+                <article key={item.analysisId} className="bg-[var(--surface)] p-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-md bg-white px-2 py-0.5 font-bold text-neutral-800 ring-1 ring-neutral-200">
+                      <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-semibold text-[var(--ink)]">
                         {item.aspectLabel}
                       </span>
-                      <span className={`rounded-md border px-2 py-0.5 font-semibold ${badge.cls}`}>
+                      <span className={`rounded border px-1.5 py-0.5 font-medium ${badge.cls}`}>
                         {badge.label}
                       </span>
-                      <span className="text-neutral-500">• {item.responsibleOpdLabel}</span>
+                      <span className="text-[var(--ink-secondary)]">· {item.responsibleOpdLabel}</span>
                       {item.categoryLabel && (
-                        <span className="text-neutral-400">({item.categoryLabel})</span>
+                        <span className="text-[var(--ink-muted)]">({item.categoryLabel})</span>
                       )}
                     </div>
-                    <span className="text-[11px] text-neutral-400">
-                      Pelayanan {item.serviceRating}/5 • Kecepatan {item.speedRating}/5 •{' '}
+                    <span className="font-data text-[11px] text-[var(--ink-muted)]">
+                      Pelayanan {item.serviceRating}/5 · Kecepatan {item.speedRating}/5 ·{' '}
                       {new Date(item.createdAt).toLocaleDateString('id-ID')}
                     </span>
                   </div>
-                  <blockquote className="mt-2 border-l-2 border-[#007a7a] pl-2.5 text-neutral-800 italic">
+                  <blockquote className="mt-2 rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2 text-[var(--ink)]">
                     &ldquo;{item.evidenceExcerpt}&rdquo;
                   </blockquote>
                 </article>
@@ -774,16 +827,16 @@ export function KasiFeedbackAnalyticsPage() {
         )}
 
         {excerptTotal > excerptLimit && (
-          <div className="mt-3 flex items-center justify-between border-t border-neutral-100 pt-3 text-xs">
-            <span className="text-neutral-500">
+          <div className="mt-3 flex items-center justify-between border-t border-[var(--border)] pt-2.5 text-xs">
+            <span className="font-data text-[var(--ink-secondary)]">
               Halaman {excerptPage + 1} dari {totalPages}
             </span>
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 disabled={excerptPage <= 0}
                 onClick={() => setExcerptPage((p) => Math.max(0, p - 1))}
-                className="rounded-lg border border-neutral-200 px-3 py-1 font-medium text-neutral-700 disabled:opacity-40"
+                className="h-7 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
               >
                 Sebelumnya
               </button>
@@ -791,7 +844,7 @@ export function KasiFeedbackAnalyticsPage() {
                 type="button"
                 disabled={excerptPage + 1 >= totalPages}
                 onClick={() => setExcerptPage((p) => p + 1)}
-                className="rounded-lg border border-neutral-200 px-3 py-1 font-medium text-neutral-700 disabled:opacity-40"
+                className="h-7 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 font-medium text-[var(--ink)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
               >
                 Berikutnya
               </button>

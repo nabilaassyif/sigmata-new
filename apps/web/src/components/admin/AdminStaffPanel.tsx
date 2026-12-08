@@ -190,7 +190,7 @@ export function AdminStaffPanel({ currentUserId }: Props) {
             type="button"
             onClick={() => void loadData()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Segarkan
@@ -198,7 +198,7 @@ export function AdminStaffPanel({ currentUserId }: Props) {
           <button
             type="button"
             onClick={() => setShowCreate((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#007a7a] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#006262]"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
           >
             <Plus className="h-3.5 w-3.5" />
             Tambah Akun Petugas
@@ -207,14 +207,14 @@ export function AdminStaffPanel({ currentUserId }: Props) {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">{error}</div>
+        <div className="rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-800">{error}</div>
       )}
       {feedback && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">{feedback}</div>
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">{feedback}</div>
       )}
 
       {showCreate && (
-        <form onSubmit={handleCreate} className="rounded-2xl border border-teal-200 bg-white p-5 shadow-2xs space-y-4">
+        <form onSubmit={handleCreate} className="rounded-lg border border-teal-200 bg-white p-5 space-y-4">
           <h3 className="text-sm font-bold text-neutral-900">Buat Akun Petugas Baru</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block text-xs font-semibold text-neutral-700">
@@ -314,7 +314,7 @@ export function AdminStaffPanel({ currentUserId }: Props) {
             <button
               type="submit"
               disabled={creating}
-              className="rounded-lg bg-[#007a7a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#006262] disabled:opacity-60"
+              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-60"
             >
               {creating ? 'Menyimpan...' : 'Simpan Akun Petugas'}
             </button>
@@ -322,7 +322,7 @@ export function AdminStaffPanel({ currentUserId }: Props) {
         </form>
       )}
 
-      <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xs">
+      <section className="rounded-lg border border-neutral-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 pb-3">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
             <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-neutral-400" />
@@ -377,7 +377,7 @@ export function AdminStaffPanel({ currentUserId }: Props) {
                         <div className="font-semibold text-neutral-900">
                           {u.fullName || u.email}
                           {isSelf && (
-                            <span className="ml-2 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                            <span className="ml-2 rounded bg-teal-50 px-1.5 py-0.5 text-[11px] font-bold text-teal-800">
                               Anda
                             </span>
                           )}
@@ -414,7 +414,7 @@ export function AdminStaffPanel({ currentUserId }: Props) {
                       </td>
                       <td className="px-3 py-2.5 text-center">
                         <span
-                          className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          className={`inline-block rounded px-2 py-0.5 text-[11px] font-semibold ${
                             u.enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
                           }`}
                         >

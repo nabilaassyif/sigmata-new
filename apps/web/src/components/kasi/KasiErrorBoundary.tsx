@@ -30,7 +30,7 @@ export class KasiErrorBoundary extends Component<KasiErrorBoundaryProps, KasiErr
       return (
         <div
           role="alert"
-          className="rounded-xl border border-rose-300 bg-rose-50/90 p-5 text-rose-950 shadow-xs"
+          className="rounded-md border border-rose-300 bg-rose-50/90 p-5 text-rose-950"
         >
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700">
@@ -51,7 +51,7 @@ export class KasiErrorBoundary extends Component<KasiErrorBoundaryProps, KasiErr
                 <button
                   type="button"
                   onClick={this.handleRetry}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#006363]"
+                  className="inline-flex items-center gap-1.5 rounded bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" /> Coba Lagi
                 </button>

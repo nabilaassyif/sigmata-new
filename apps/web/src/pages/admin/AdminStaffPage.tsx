@@ -231,7 +231,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
         <div>
           <div className="font-bold text-neutral-900">{r.fullName || r.username}</div>
           <div className="text-[11px] text-neutral-500">{r.email}</div>
-          <div className="font-mono text-[10px] text-neutral-400">{r.id.slice(0, 12)}…</div>
+          <div className="font-mono text-[11px] text-neutral-400">{r.id.slice(0, 12)}…</div>
         </div>
       ),
     },
@@ -245,7 +245,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
       header: 'Peran',
       sortKey: 'role',
       render: (r) => (
-        <span className="inline-flex rounded-md border border-[#b8e2e2] bg-[#e6f5f5] px-2 py-0.5 text-[11px] font-semibold text-[#006262]">
+        <span className="inline-flex rounded border border-[var(--primary-border)] bg-[var(--primary-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--primary)]">
           {ROLE_LABELS[r.primaryRole] || r.primaryRole}
         </span>
       ),
@@ -306,7 +306,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
             e.stopPropagation();
             openDetail(r);
           }}
-          className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-700 hover:border-[#007a7a] hover:text-[#007a7a]"
+          className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-700 hover:border-[var(--primary)] hover:text-[var(--primary)]"
         >
           Kelola
         </button>
@@ -324,7 +324,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
       {toast && (
         <div
           role={toast.kind === 'err' ? 'alert' : 'status'}
-          className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-xs font-medium ${
+          className={`flex items-center justify-between rounded-md border px-4 py-2.5 text-xs font-medium ${
             toast.kind === 'ok'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
               : 'border-rose-200 bg-rose-50 text-rose-900'
@@ -357,7 +357,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
             onClick={tab.onClick}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
               tab.active
-                ? 'border-[#007a7a] bg-[#e6f5f5] text-[#007a7a]'
+                ? 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary)]'
                 : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50'
             }`}
           >
@@ -378,7 +378,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#006262]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)]"
           >
             <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
             Provisi Akun Staf
@@ -407,8 +407,8 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
       </AdminTableFilters>
 
       {/* Notice for IAM-only Administrator accounts */}
-      <div className="flex items-start gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 text-[11.5px] text-neutral-600">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#007a7a]" aria-hidden="true" />
+      <div className="flex items-start gap-2 rounded-md border border-neutral-200 bg-white px-3.5 py-2.5 text-[11.5px] text-neutral-600">
+        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
         <span>
           Akun dengan peran <strong>Administrator</strong> hanya dapat dibuat atau ditingkatkan hak aksesnya langsung melalui konsol penyedia identitas untuk mencegah eskalasi hak akses tidak sah.
         </span>
@@ -445,11 +445,11 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
         >
           <form
             onSubmit={handleCreateSubmit}
-            className="w-full max-w-xl rounded-2xl border border-neutral-200 bg-white p-5 shadow-xl"
+            className="w-full max-w-xl rounded-lg border border-neutral-200 bg-white p-5 shadow-xl"
           >
             <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-[#007a7a]" aria-hidden="true" />
+                <Users className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
                 <h2 className="text-sm font-bold text-neutral-900">Provisi Akun Staf Baru</h2>
               </div>
               <button
@@ -593,7 +593,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
               <button
                 type="submit"
                 disabled={createMut.isPending}
-                className="rounded-lg bg-[#007a7a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#006262] disabled:opacity-50"
+                className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
               >
                 {createMut.isPending ? 'Memprovisikan...' : 'Simpan & Provisikan Akun'}
               </button>
@@ -642,7 +642,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
             </div>
 
             {selectedStaff.primaryRole === 'admin' ? (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 Akun Administrator dilindungi dari pengubahan peran, kata sandi, atau penghapusan melalui API portal dan hanya dikelola di konsol penyedia identitas.
               </div>
             ) : (
@@ -661,7 +661,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
                     officialPhoneNumber: ePhone || undefined,
                   });
                 }}
-                className="space-y-3 rounded-xl border border-neutral-200 p-4"
+                className="space-y-3 rounded-md border border-neutral-200 p-4"
               >
                 <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-500">
                   Perbarui Profil & Lingkup Organisasi
@@ -757,7 +757,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
                   <button
                     type="submit"
                     disabled={updateMut.isPending}
-                    className="rounded-lg bg-[#007a7a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#006262] disabled:opacity-50"
+                    className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-50"
                   >
                     {updateMut.isPending ? 'Menyimpan...' : 'Simpan Perubahan'}
                   </button>
@@ -767,9 +767,9 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
 
             {/* Password Reset Card */}
             {selectedStaff.primaryRole !== 'admin' && (
-              <div className="rounded-xl border border-neutral-200 p-4">
+              <div className="rounded-md border border-neutral-200 p-4">
                 <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-neutral-500">
-                  <KeyRound className="h-3.5 w-3.5 text-[#007a7a]" aria-hidden="true" />
+                  <KeyRound className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
                   Reset Kata Sandi Sementara
                 </h3>
                 <p className="mt-1 text-[11px] text-neutral-500">
@@ -788,7 +788,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
                     type="button"
                     disabled={tempPassword.length < 8 || resetPwMut.isPending}
                     onClick={() => resetPwMut.mutate({ id: selectedStaff.id, pw: tempPassword })}
-                    className="rounded-lg border border-[#007a7a] px-3 py-1.5 text-xs font-semibold text-[#007a7a] hover:bg-[#e6f5f5] disabled:opacity-40"
+                    className="rounded-lg border border-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-subtle)] disabled:opacity-40"
                   >
                     Terapkan Reset
                   </button>
@@ -797,7 +797,7 @@ export function AdminStaffPage({ currentSubject }: { currentSubject: string }) {
             )}
 
             {/* Account Audit History */}
-            <div className="rounded-xl border border-neutral-200 p-4">
+            <div className="rounded-md border border-neutral-200 p-4">
               <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-500">
                 Riwayat Audit Akun
               </h3>

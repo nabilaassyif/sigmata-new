@@ -27,7 +27,7 @@ export function ComplaintEvidenceGallery({ complaintId, evidence }: ComplaintEvi
 
   if (!evidence || evidence.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-10 text-center">
+      <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-neutral-300 bg-neutral-50 p-10 text-center">
         <ImageOff className="mb-2 h-6 w-6 text-neutral-400" aria-hidden="true" />
         <p className="text-sm font-semibold text-neutral-800">Tidak ada bukti atau lampiran tersedia</p>
         <p className="mt-1 text-xs text-neutral-500">
@@ -66,13 +66,13 @@ export function ComplaintEvidenceGallery({ complaintId, evidence }: ComplaintEvi
                 return (
                   <div
                     key={ev.evidenceId}
-                    className="flex flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-2xs"
+                    className="flex flex-col overflow-hidden rounded-md border border-neutral-200 bg-white"
                   >
                     {isImage ? (
                       <button
                         type="button"
                         onClick={() => setLightboxItem(ev)}
-                        className="group relative h-36 w-full overflow-hidden bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007a7a]"
+                        className="group relative h-36 w-full overflow-hidden bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                       >
                         <img
                           src={url}
@@ -86,7 +86,7 @@ export function ComplaintEvidenceGallery({ complaintId, evidence }: ComplaintEvi
                       </button>
                     ) : (
                       <div className="flex h-36 flex-col items-center justify-center bg-neutral-50 p-3 text-xs font-semibold text-neutral-700">
-                        <FileText className="mb-1.5 h-6 w-6 text-[#007a7a]" />
+                        <FileText className="mb-1.5 h-6 w-6 text-[var(--primary)]" />
                         <span className="uppercase">{ev.mimeType.split('/')[1] || 'Berkas'}</span>
                       </div>
                     )}
@@ -116,7 +116,7 @@ export function ComplaintEvidenceGallery({ complaintId, evidence }: ComplaintEvi
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-[#007a7a] hover:underline"
+                          className="inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline"
                         >
                           <Download className="h-3 w-3" /> Buka
                         </a>
@@ -139,7 +139,7 @@ export function ComplaintEvidenceGallery({ complaintId, evidence }: ComplaintEvi
           onClick={() => setLightboxItem(null)}
         >
           <div
-            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-2xl bg-white p-3 shadow-2xl"
+            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-lg bg-white p-3 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-2 flex items-center justify-between gap-4 px-1">
@@ -158,7 +158,7 @@ export function ComplaintEvidenceGallery({ complaintId, evidence }: ComplaintEvi
             <img
               src={lifecycleApi.evidenceUrl(complaintId, lightboxItem.evidenceId)}
               alt={lightboxItem.fileName}
-              className="max-h-[78vh] w-auto rounded-xl object-contain"
+              className="max-h-[78vh] w-auto rounded-md object-contain"
             />
           </div>
         </div>

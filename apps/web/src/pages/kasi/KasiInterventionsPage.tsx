@@ -31,14 +31,14 @@ export function KasiInterventionsPage({ onInspectComplaint }: KasiInterventionsP
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-2 rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-2.5 text-xs text-teal-900">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#007a7a]" />
+      <div className="flex items-start gap-2 rounded-md border border-teal-200 bg-teal-50/70 px-4 py-2.5 text-xs text-teal-900">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
         <span>
           <strong>Log Audit Append-Only Permanen:</strong> Seluruh intervensi supervisi Kasi (berhasil, ditolak, maupun konflik pembaruan) diamankan dengan trigger PostgreSQL yang melarang <code>UPDATE</code> maupun <code>DELETE</code>.
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-xs">
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-200 bg-white p-3">
         <select
           aria-label="Filter Jenis Intervensi"
           value={interventionType}
@@ -72,7 +72,7 @@ export function KasiInterventionsPage({ onInspectComplaint }: KasiInterventionsP
         </select>
       </div>
 
-      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-md border border-neutral-200 bg-white">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-neutral-50 text-[11px] uppercase text-neutral-500">
@@ -109,7 +109,7 @@ export function KasiInterventionsPage({ onInspectComplaint }: KasiInterventionsP
                     <button
                       type="button"
                       onClick={() => onInspectComplaint(iv.complaintId)}
-                      className="font-mono font-bold text-[#007a7a] hover:underline"
+                      className="font-mono font-bold text-[var(--primary)] hover:underline"
                     >
                       {iv.officialNumber || iv.complaintId.slice(0, 8)}
                     </button>
@@ -189,7 +189,7 @@ export function KasiInterventionsPage({ onInspectComplaint }: KasiInterventionsP
         {selectedItem && (
           <div className="space-y-4 text-xs">
             <div className="flex items-center gap-2 rounded-lg bg-neutral-50 p-3">
-              <ShieldCheck className="h-4 w-4 text-[#007a7a]" />
+              <ShieldCheck className="h-4 w-4 text-[var(--primary)]" />
               <div>
                 <div className="font-semibold text-neutral-900">
                   {selectedItem.interventionType} · Hasil: {selectedItem.outcome}

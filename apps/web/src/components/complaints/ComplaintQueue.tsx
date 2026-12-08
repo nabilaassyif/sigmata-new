@@ -108,7 +108,7 @@ export function ComplaintQueue({ onSelectComplaint }: Props) {
 
   return (
     <section className="mt-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-200 bg-white p-4">
         <div>
           <h2 className="text-lg font-bold text-neutral-900">Antrean Siklus Pengaduan</h2>
           <p className="text-xs text-neutral-600">
@@ -194,17 +194,17 @@ export function ComplaintQueue({ onSelectComplaint }: Props) {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+        <div className="rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-900">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
+        <div className="rounded-md border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
           Memuat antrean pengaduan...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
+        <div className="rounded-md border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
           Tidak ada pengaduan pada filter atau cakupan instansi ini.
         </div>
       ) : (
@@ -218,7 +218,7 @@ export function ComplaintQueue({ onSelectComplaint }: Props) {
                 key={item.complaintId}
                 type="button"
                 onClick={() => onSelectComplaint(item.complaintId)}
-                className="w-full rounded-xl border border-neutral-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                className="w-full rounded-md border border-neutral-200 bg-white p-4 text-left transition hover:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">

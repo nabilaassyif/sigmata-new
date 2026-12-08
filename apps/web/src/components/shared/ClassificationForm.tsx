@@ -61,7 +61,7 @@ function SearchableCatalogSelect({
           value={filterText}
           onChange={(e) => setFilterText(e.target.value)}
           placeholder={`Filter daftar ${label.toLowerCase()}...`}
-          className="w-full rounded-t-lg border border-b-0 border-neutral-300 bg-neutral-50 py-1.5 pl-8 pr-2.5 text-[11px] focus:border-[#007a7a] focus:bg-white focus:outline-none disabled:opacity-60"
+          className="w-full rounded-t-lg border border-b-0 border-neutral-300 bg-neutral-50 py-1.5 pl-8 pr-2.5 text-[11px] focus:border-[var(--primary)] focus:bg-white focus:outline-none disabled:opacity-60"
         />
       </div>
       <select
@@ -69,7 +69,7 @@ function SearchableCatalogSelect({
         required={required}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-b-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs focus:border-[#007a7a] focus:outline-none disabled:opacity-60"
+        className="w-full rounded-b-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs focus:border-[var(--primary)] focus:outline-none disabled:opacity-60"
       >
         <option value="">{placeholder}</option>
         {filteredOptions.map((opt) => (
@@ -121,11 +121,11 @@ export function ClassificationForm({
   return (
     <section
       aria-label="Penetapan Klasifikasi Resmi"
-      className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs"
+      className="space-y-4 rounded-md border border-neutral-200 bg-white p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
         <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-900">
-          <UserCheck className="h-4 w-4 text-[#007a7a]" aria-hidden="true" />
+          <UserCheck className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
           Penetapan Klasifikasi Resmi (Wewenang Operator)
         </h3>
         {currentCategory && (
@@ -143,7 +143,7 @@ export function ClassificationForm({
                 key={mode}
                 className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition ${
                   decisionType === mode
-                    ? 'border-[#007a7a] bg-[#e6f5f5] text-[#005f5f]'
+                    ? 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary)]'
                     : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50'
                 }`}
               >
@@ -220,7 +220,7 @@ export function ClassificationForm({
                 value={overrideReason}
                 onChange={(e) => setOverrideReason(e.target.value)}
                 placeholder="Jelaskan dasar penyesuaian kategori atau OPD dibanding rekomendasi otomatis..."
-                className="mt-1 w-full rounded-lg border border-neutral-300 p-2 text-xs focus:border-[#007a7a] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-neutral-300 p-2 text-xs focus:border-[var(--primary)] focus:outline-none"
               />
             </div>
           )}
@@ -228,7 +228,7 @@ export function ClassificationForm({
           <button
             type="submit"
             disabled={submitting || !effectiveCat}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#007a7a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#006262] disabled:opacity-55"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--primary-hover)] disabled:opacity-55"
           >
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
             {submitting ? 'Menyimpan...' : 'Simpan Keputusan Klasifikasi'}

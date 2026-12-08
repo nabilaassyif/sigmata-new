@@ -43,7 +43,7 @@ export function KasiGeospatialPage({ onInspectComplaint }: KasiGeospatialPagePro
       />
 
       {/* Explicit governance & missing boundary disclosure */}
-      <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950">
+      <div className="rounded-md border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950">
         <div className="flex items-start gap-2">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <div className="space-y-1">
@@ -83,13 +83,13 @@ export function KasiGeospatialPage({ onInspectComplaint }: KasiGeospatialPagePro
         />
       </div>
 
-      <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-xs">
+      <div className="flex items-center justify-between rounded-md border border-neutral-200 bg-white px-4 py-2.5 text-xs">
         <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-neutral-800">
           <input
             type="checkbox"
             checked={viewportFilterEnabled}
             onChange={(e) => setViewportFilterEnabled(e.target.checked)}
-            className="h-4 w-4 accent-[#007a7a]"
+            className="h-4 w-4 accent-[var(--primary)]"
           />
           Sinkronkan agregat tabel kecamatan sesuai area peta yang terlihat (BBox)
         </label>
@@ -107,7 +107,7 @@ export function KasiGeospatialPage({ onInspectComplaint }: KasiGeospatialPagePro
       />
 
       {/* District Aggregation Table */}
-      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
+      <section className="overflow-hidden rounded-md border border-neutral-200 bg-white">
         <div className="border-b border-neutral-200 px-4 py-3">
           <h2 className="text-sm font-bold text-neutral-900">
             Rekapitulasi Pengaduan per Kecamatan / Wilayah
