@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
-import { UploadTrayIcon, CloseIcon } from '../icons/Icons';
+import { UploadTrayIcon, CloseIcon, PlusIcon, SendPlaneIcon } from '../icons/Icons';
 import { ImageViewerModal } from '../common/ImageViewerModal';
 
 const TYPE_LABEL = {
@@ -32,7 +32,10 @@ export function ComplaintChatPanel({
   onSelectRfiReferences,
   selectedReferenceIds = [],
   onLifecycleSignal,
+  onReceiptsUpdated,
   onShowToast,
+  variant = 'embedded', // 'embedded' | 'room'
+  contextCard = null,
 }) {
   const [messages, setMessages] = useState([]);
   const [receipts, setReceipts] = useState([]);
@@ -48,6 +51,7 @@ export function ComplaintChatPanel({
   const [highlightedId, setHighlightedId] = useState(null);
   const [queuedOffline, setQueuedOffline] = useState([]);
   const [previewAttachment, setPreviewAttachment] = useState(null);
+  const [fallbackWeekday] = useState(() => new Date().toLocaleDateString('id-ID', { weekday: 'long' }));
 
   const latestSeqRef = useRef(0);
   const msgRefs = useRef(new Map());
@@ -55,10 +59,15 @@ export function ComplaintChatPanel({
   const bottomRef = useRef(null);
   const initialScrolledRef = useRef(false);
   const onLifecycleSignalRef = useRef(onLifecycleSignal);
+  const onReceiptsUpdatedRef = useRef(onReceiptsUpdated);
 
   useEffect(() => {
     onLifecycleSignalRef.current = onLifecycleSignal;
   }, [onLifecycleSignal]);
+
+  useEffect(() => {
+    onReceiptsUpdatedRef.current = onReceiptsUpdated;
+  }, [onReceiptsUpdated]);
 
   const mergeMessages = useCallback((incoming) => {
     setMessages((prev) => {
@@ -87,7 +96,9 @@ export function ComplaintChatPanel({
       if (list.length > 0) {
         const maxSeq = list[list.length - 1].seq;
         latestSeqRef.current = maxSeq;
-        void api.updateReceipts?.(complaintId, { lastDeliveredSeq: maxSeq, lastReadSeq: maxSeq }).catch(() => {});
+        void api.updateReceipts?.(complaintId, { lastDeliveredSeq: maxSeq, lastReadSeq: maxSeq })
+          .then(() => onReceiptsUpdatedRef.current?.())
+          .catch(() => {});
       }
     } catch {
       // keep state
@@ -147,7 +158,9 @@ export function ComplaintChatPanel({
               void api.updateReceipts?.(complaintId, {
                 lastDeliveredSeq: parsed.payload.seq,
                 lastReadSeq: parsed.payload.seq,
-              }).catch(() => {});
+              })
+                .then(() => onReceiptsUpdatedRef.current?.())
+                .catch(() => {});
             }
             if (parsed.payload.isSystem) {
               onLifecycleSignalRef.current?.();
@@ -333,25 +346,39 @@ export function ComplaintChatPanel({
         ? 'is-offline'
         : 'is-syncing';
 
+  const isRoom = variant === 'room';
+
+  const formatWibTime = (iso) => {
+    const t = new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+    return `${t} WIB`;
+  };
+
+  const formatSize = (bytes = 0) => {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  };
+
   return (
-    <div className="sig-chat-panel">
-      {/* Conversation Header */}
-      <div className="sig-chat-header">
-        <div className="sig-chat-header__meta">
-          <div className="sig-chat-header__title">
-            {officialNumber} • {stageLabel}
+    <div className={`sig-chat-panel ${isRoom ? 'sig-chat-panel--room' : ''}`}>
+      {/* Conversation Header (hidden in full-room view where teal header is shown above) */}
+      {!isRoom && (
+        <div className="sig-chat-header">
+          <div className="sig-chat-header__meta">
+            <div className="sig-chat-header__title">
+              {officialNumber} • {stageLabel}
+            </div>
+            <div className="sig-chat-header__sub">
+              {assignedAgency || 'Operator Verifikator SIGMATA'}
+            </div>
           </div>
-          <div className="sig-chat-header__sub">
-            {assignedAgency || 'Operator Verifikator SIGMATA'}
-          </div>
+          <span className={`sig-chat-status-pill ${statusPillTone}`}>
+            {statusPillLabel}
+          </span>
         </div>
-        <span className={`sig-chat-status-pill ${statusPillTone}`}>
-          {statusPillLabel}
-        </span>
-      </div>
+      )}
 
       {/* Message Stream */}
-      <div className="sig-chat-stream">
+      <div className={`sig-chat-stream ${isRoom ? 'is-room' : ''}`}>
         {hasMoreOlder && (
           <button
             type="button"
@@ -361,6 +388,26 @@ export function ComplaintChatPanel({
           >
             {loadingOlder ? 'Memuat pesan lama...' : 'Muat pesan lebih lama'}
           </button>
+        )}
+
+        {isRoom && contextCard && (
+          <>
+            {messages.length === 0 && (
+              <div className="sig-chat-date-divider">
+                <span className="sig-chat-date-pill">
+                  {fallbackWeekday}
+                </span>
+              </div>
+            )}
+            {messages.length > 0 && (
+              <div className="sig-chat-date-divider">
+                <span className="sig-chat-date-pill">
+                  {new Date(messages[0].createdAt).toLocaleDateString('id-ID', { weekday: 'long' })}
+                </span>
+              </div>
+            )}
+            {contextCard}
+          </>
         )}
 
         {loading && messages.length === 0 ? (
@@ -373,7 +420,9 @@ export function ComplaintChatPanel({
           <div className="sig-chat-messages">
             {messages.map((m, idx) => {
               const dLabel = groupDateLabel(m.createdAt);
-              const showDate = idx === 0 || groupDateLabel(messages[idx - 1].createdAt) !== dLabel;
+              const showDate = isRoom
+                ? idx > 0 && groupDateLabel(messages[idx - 1].createdAt) !== dLabel
+                : idx === 0 || groupDateLabel(messages[idx - 1].createdAt) !== dLabel;
               const isOwnCitizen = m.senderRole === 'citizen' && !m.isSystem;
               const isRfiCard = m.messageType === 'rfiRequest';
               const isSystemCard = m.isSystem && !isRfiCard;
@@ -389,6 +438,7 @@ export function ComplaintChatPanel({
 
               const bubbleClass = [
                 'sig-chat-bubble',
+                isRoom ? 'is-room' : '',
                 isRfiCard ? 'is-rfi' : isSystemCard ? 'is-system' : isOwnCitizen ? 'is-citizen' : 'is-staff',
                 isHighlighted ? 'is-highlighted' : '',
               ]
@@ -422,22 +472,24 @@ export function ComplaintChatPanel({
                     className={`sig-chat-row ${rowClass}`}
                   >
                     <div className={bubbleClass}>
-                      <div className="sig-chat-bubble__header">
-                        <span className={`sig-chat-bubble__sender ${isRfiCard ? 'is-rfi' : ''}`}>
-                          {m.isSystem ? TYPE_LABEL[m.messageType] || 'Sistem' : m.senderDisplayName}
-                          {m.senderAgencyLabel ? ` (${m.senderAgencyLabel})` : ''}
-                        </span>
-                        {!m.isRedacted && (
-                          <button
-                            type="button"
-                            onClick={() => setReplyTarget(m)}
-                            aria-label={`Balas pesan ${m.seq}`}
-                            className="sig-chat-bubble__reply-btn"
-                          >
-                            Balas
-                          </button>
-                        )}
-                      </div>
+                      {(!isRoom || isSystemCard || isRfiCard) && (
+                        <div className="sig-chat-bubble__header">
+                          <span className={`sig-chat-bubble__sender ${isRfiCard ? 'is-rfi' : ''}`}>
+                            {m.isSystem ? TYPE_LABEL[m.messageType] || 'Sistem' : m.senderDisplayName}
+                            {m.senderAgencyLabel ? ` (${m.senderAgencyLabel})` : ''}
+                          </span>
+                          {!m.isRedacted && (
+                            <button
+                              type="button"
+                              onClick={() => setReplyTarget(m)}
+                              aria-label={`Balas pesan ${m.seq}`}
+                              className="sig-chat-bubble__reply-btn"
+                            >
+                              Balas
+                            </button>
+                          )}
+                        </div>
+                      )}
 
                       {m.replyTo && (
                         <button
@@ -455,9 +507,11 @@ export function ComplaintChatPanel({
                         </button>
                       )}
 
-                      <p className={`sig-chat-bubble__body ${m.isRedacted ? 'is-redacted' : ''}`}>
-                        {m.body}
-                      </p>
+                      {m.body && (
+                        <p className={`sig-chat-bubble__body ${m.isRedacted ? 'is-redacted' : ''}`}>
+                          {m.body}
+                        </p>
+                      )}
 
                       {!m.isRedacted && m.attachments?.length > 0 && (
                         <div className="sig-chat-attachments">
@@ -487,9 +541,32 @@ export function ComplaintChatPanel({
                                     className="sig-chat-att-img"
                                   />
                                   <span className="sig-chat-att-meta">
-                                    {att.fileName} ({Math.max(1, Math.round((att.sizeBytes || 0) / 1024))} KB)
+                                    {att.fileName} ({formatSize(att.sizeBytes)})
                                   </span>
                                 </button>
+                              );
+                            }
+                            const isPdf = att.mimeType === 'application/pdf' || /\.pdf$/i.test(att.fileName || '');
+                            if (isRoom) {
+                              return (
+                                <a
+                                  key={att.attachmentId}
+                                  href={attUrl || '#'}
+                                  target={attUrl ? '_blank' : undefined}
+                                  rel={attUrl ? 'noreferrer' : undefined}
+                                  onClick={(e) => {
+                                    if (!attUrl) e.preventDefault();
+                                  }}
+                                  className="sig-chat-file-card"
+                                >
+                                  <span className="sig-chat-file-card__badge">
+                                    {isPdf ? 'PDF' : 'FILE'}
+                                  </span>
+                                  <span className="sig-chat-file-card__info">
+                                    <strong>{att.fileName || 'Judul file'}</strong>
+                                    <small>{formatSize(att.sizeBytes)}</small>
+                                  </span>
+                                </a>
                               );
                             }
                             return (
@@ -500,7 +577,7 @@ export function ComplaintChatPanel({
                                 rel="noreferrer"
                                 className="sig-chat-att-link"
                               >
-                                {att.fileName} ({Math.max(1, Math.round((att.sizeBytes || 0) / 1024))} KB)
+                                {att.fileName} ({formatSize(att.sizeBytes)})
                               </a>
                             );
                           })}
@@ -540,17 +617,34 @@ export function ComplaintChatPanel({
                         </label>
                       )}
 
-                      <div className="sig-chat-bubble__footer">
-                        <span>
-                          #{m.seq} • {new Date(m.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                        {isOwnCitizen && (
-                          <span aria-label={staffMaxReadSeq >= m.seq ? 'Dibaca petugas' : 'Terkirim'}>
-                            {staffMaxReadSeq >= m.seq ? '✓✓' : '✓'}
+                      {!isRoom && (
+                        <div className="sig-chat-bubble__footer">
+                          <span>
+                            #{m.seq} • {new Date(m.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
                           </span>
+                          {isOwnCitizen && (
+                            <span aria-label={staffMaxReadSeq >= m.seq ? 'Dibaca petugas' : 'Terkirim'}>
+                              {staffMaxReadSeq >= m.seq ? '✓✓' : '✓'}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {isRoom && !isSystemCard && (
+                      <div className={`sig-chat-room-time ${isOwnCitizen ? 'is-citizen' : 'is-staff'}`}>
+                        <span>{formatWibTime(m.createdAt)}</span>
+                        {!m.isRedacted && (
+                          <button
+                            type="button"
+                            onClick={() => setReplyTarget(m)}
+                            className="sig-chat-room-reply-trigger"
+                          >
+                            Balas
+                          </button>
                         )}
                       </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               );
@@ -607,8 +701,11 @@ export function ComplaintChatPanel({
       )}
 
       {/* Message Composer */}
-      <form onSubmit={handleSend} className="sig-chat-composer">
-        <label className="sig-chat-composer__attach" title="Lampirkan foto atau PDF">
+      <form onSubmit={handleSend} className={`sig-chat-composer ${isRoom ? 'is-room' : ''}`}>
+        <label
+          className={`sig-chat-composer__attach ${isRoom ? 'is-room' : ''}`}
+          title="Lampirkan foto atau PDF"
+        >
           <input
             type="file"
             accept="image/*,application/pdf"
@@ -620,24 +717,39 @@ export function ComplaintChatPanel({
               e.target.value = '';
             }}
           />
-          <UploadTrayIcon size={18} color="var(--teal-normal)" />
+          {isRoom ? (
+            <PlusIcon size={17} color="var(--teal-normal)" />
+          ) : (
+            <UploadTrayIcon size={18} color="var(--teal-normal)" />
+          )}
         </label>
 
         <input
           type="text"
           value={composerText}
           onChange={(e) => setComposerText(e.target.value)}
-          placeholder={uploading ? 'Mengunggah lampiran...' : 'Tulis pesan tindak lanjut...'}
+          placeholder={uploading ? 'Mengunggah lampiran...' : isRoom ? 'Tulis pesan...' : 'Tulis pesan tindak lanjut...'}
           className="sig-chat-composer__input"
         />
 
-        <button
-          type="submit"
-          className="sig-button sig-button--primary sig-button--sm sig-chat-composer__send"
-          disabled={sending || uploading || (!composerText.trim() && pendingAttachments.length === 0)}
-        >
-          {sending ? '...' : 'Kirim'}
-        </button>
+        {isRoom ? (
+          <button
+            type="submit"
+            className="sig-chat-composer__send-icon-btn"
+            aria-label="Kirim pesan"
+            disabled={sending || uploading || (!composerText.trim() && pendingAttachments.length === 0)}
+          >
+            <SendPlaneIcon size={22} color="var(--teal-normal)" />
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className="sig-button sig-button--primary sig-button--sm sig-chat-composer__send"
+            disabled={sending || uploading || (!composerText.trim() && pendingAttachments.length === 0)}
+          >
+            {sending ? '...' : 'Kirim'}
+          </button>
+        )}
       </form>
 
       <ImageViewerModal

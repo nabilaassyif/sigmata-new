@@ -42,7 +42,7 @@ const AUDIT_EVENT_LABEL = {
   resolution_request_revision: 'Petugas Meminta Perbaikan Penyelesaian',
 };
 
-export function DetailLaporanPage({ report, onBack, onShowToast }) {
+export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'chat' }) {
   const primaryImage = report?.image || report?.images?.[0] || null;
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [viewerImages, setViewerImages] = useState(() => (primaryImage ? [primaryImage] : ['placeholder']));
@@ -57,7 +57,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast }) {
   const [lifecycleLoading, setLifecycleLoading] = useState(true);
   const [lifecycleError, setLifecycleError] = useState('');
   const [viewMode, setViewMode] = useState('effective'); // effective | original
-  const [activeTab, setActiveTab] = useState('chat'); // chat | detail
+  const [activeTab, setActiveTab] = useState(initialTab); // chat | detail
   const [rfiReferencedMessageIds, setRfiReferencedMessageIds] = useState([]);
 
   // RFI Response Modal State

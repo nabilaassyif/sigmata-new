@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowRightIcon,
+  ChatIcon,
   ClockHistoryIcon,
   HomeIcon,
   LocationPinIconSolid,
   PlusIcon,
   SearchIcon,
-  SigmataLogo,
   TrendingUpIcon,
   UserIcon,
 } from '../icons/Icons';
@@ -35,6 +35,7 @@ export function DesktopLeftRail({
   municipalityLabel = '',
   avatarUrl = null,
   myReportsCount = 0,
+  unreadChatCount = 0,
 }) {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -53,17 +54,28 @@ export function DesktopLeftRail({
     <>
       <aside className="sig-left-rail" aria-label="Navigasi Desktop SIGMATA">
         <div className="sig-left-rail__top">
-          <button
-            type="button"
-            className="sig-left-rail__brand"
-            onClick={() => onSelectPage('beranda')}
-          >
-            <SigmataLogo size={38} />
-            <div className="sig-left-rail__brand-text">
-              <strong>SIGMATA</strong>
-              <span>Layanan Aspirasi Warga</span>
+          <div className="sig-left-rail__profile-header">
+            <div className="sig-left-rail__avatar-lg">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={username} />
+              ) : (
+                <UserIcon size={26} color="#ffffff" />
+              )}
             </div>
-          </button>
+            <div className="sig-left-rail__profile-name">{username}</div>
+            {municipalityLabel && (
+              <div className="sig-left-rail__profile-loc">{municipalityLabel}</div>
+            )}
+            <button
+              type="button"
+              className="sig-left-rail__edit-link"
+              onClick={() => onSelectPage('profile')}
+            >
+              Edit profile
+            </button>
+          </div>
+
+          <div className="sig-left-rail__section-title">HALAMAN</div>
 
           <nav className="sig-left-rail__nav" aria-label="Menu utama">
             <button
@@ -72,7 +84,7 @@ export function DesktopLeftRail({
               onClick={() => onSelectPage('beranda')}
             >
               <span className="sig-left-rail__nav-icon">
-                <HomeIcon size={21} />
+                <HomeIcon size={20} />
               </span>
               <span className="sig-left-rail__nav-label">Beranda</span>
             </button>
@@ -83,7 +95,7 @@ export function DesktopLeftRail({
               onClick={() => onSelectPage('search')}
             >
               <span className="sig-left-rail__nav-icon">
-                <SearchIcon size={21} />
+                <SearchIcon size={20} />
               </span>
               <span className="sig-left-rail__nav-label">Jelajahi</span>
             </button>
@@ -94,7 +106,7 @@ export function DesktopLeftRail({
               onClick={() => onSelectPage('riwayat')}
             >
               <span className="sig-left-rail__nav-icon">
-                <ClockHistoryIcon size={21} />
+                <ClockHistoryIcon size={20} />
               </span>
               <span className="sig-left-rail__nav-label">Riwayat &amp; SLA</span>
               {myReportsCount > 0 && (
@@ -104,11 +116,25 @@ export function DesktopLeftRail({
 
             <button
               type="button"
+              className={`sig-left-rail__nav-item ${activePage === 'chat' ? 'is-active' : ''}`}
+              onClick={() => onSelectPage('chat')}
+            >
+              <span className="sig-left-rail__nav-icon">
+                <ChatIcon size={20} filled={activePage === 'chat'} />
+              </span>
+              <span className="sig-left-rail__nav-label">Chat</span>
+              {unreadChatCount > 0 && (
+                <span className="sig-nav-unread-pill">+{unreadChatCount}</span>
+              )}
+            </button>
+
+            <button
+              type="button"
               className={`sig-left-rail__nav-item ${activePage === 'profile' ? 'is-active' : ''}`}
               onClick={() => onSelectPage('profile')}
             >
               <span className="sig-left-rail__nav-icon">
-                <UserIcon size={21} />
+                <UserIcon size={20} />
               </span>
               <span className="sig-left-rail__nav-label">Profil Warga</span>
             </button>
@@ -127,36 +153,14 @@ export function DesktopLeftRail({
         <div className="sig-left-rail__bottom">
           <ThemeToggleButton variant="pill" />
 
-          <div className="sig-left-rail__account">
           <button
             type="button"
-            className="sig-left-rail__profile-card"
-            onClick={() => onSelectPage('profile')}
-            title="Edit profil & preferensi"
-          >
-            <div className="sig-left-rail__avatar">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt={username} />
-              ) : (
-                <UserIcon size={20} color="#ffffff" />
-              )}
-            </div>
-            <div className="sig-left-rail__user-meta">
-              <strong>{username}</strong>
-              <span>{municipalityLabel || 'Warga Terdaftar'}</span>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className="sig-left-rail__logout-btn"
+            className="sig-drawer__logout-btn"
             onClick={() => setShowLogoutModal(true)}
-            aria-label="Keluar dari akun"
-            title="Keluar"
           >
-            <ArrowRightIcon size={17} />
+            <span>Logout</span>
+            <ArrowRightIcon size={16} />
           </button>
-          </div>
         </div>
       </aside>
 
@@ -176,7 +180,7 @@ export function DesktopLeftRail({
             <p className="sig-modal__body" style={{ textAlign: 'center', marginBottom: '16px' }}>
               Kamu masuk sebagai <strong>{username}</strong>. Kamu bisa masuk kembali kapan saja untuk memantau status &amp; SLA laporanmu.
             </p>
-            <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
+            <div className="sig-logout-modal__actions">
               <Button
                 type="button"
                 variant="secondary"

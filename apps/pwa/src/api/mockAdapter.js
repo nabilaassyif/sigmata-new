@@ -674,64 +674,284 @@ export const mockAdapter = {
     return { rfiId, status: 'responded' };
   },
   async listConversations() {
-    return [];
+    await delay(100);
+    const convStoreKey = 'sigmata.mock.conversations.v1';
+    let convMap = JSON.parse(localStorage.getItem(convStoreKey) || 'null');
+    if (!convMap) {
+      const now = Date.now();
+      convMap = {
+        'mock-r-1': {
+          conversationId: 'mock-conv-mock-r-1',
+          complaintId: 'mock-r-1',
+          officialNumber: 'LKS-2026-0041',
+          title: 'Jalan berlubang di persimpangan utama',
+          category: 'INFRASTRUKTUR JALAN',
+          description:
+            'Jalan berlubang cukup dalam di persimpangan jalan utama sangat membahayakan pengendara motor saat malam hari.',
+          district: 'Cipondoh',
+          city: 'Kota Tangerang',
+          workflowStage: 'pending_verification',
+          operatorName: 'Rina Kusuma',
+          agency: 'Dinas Pekerjaan Umum',
+          siteLabel: 'Kota Tangerang',
+          activeRfiCount: 0,
+          slaDueAt: new Date(now + 44 * 3600 * 1000).toISOString(),
+          unreadCount: 1,
+          lastReadSeq: 2,
+          messages: [
+            {
+              messageId: 'mock-m-101',
+              conversationId: 'mock-conv-mock-r-1',
+              complaintId: 'mock-r-1',
+              seq: 1,
+              messageType: 'text',
+              visibility: 'public_participants',
+              senderRole: 'operator',
+              senderDisplayName: 'Rina Kusuma',
+              senderAgencyLabel: 'Dinas Pekerjaan Umum',
+              body: 'Halo, laporan Anda mengenai jalan berlubang sudah kami terima dan sedang dijadwalkan untuk survei lapangan.',
+              attachments: [],
+              isSystem: false,
+              isRedacted: false,
+              createdAt: new Date(now - 90 * 60 * 1000).toISOString(),
+            },
+            {
+              messageId: 'mock-m-102',
+              conversationId: 'mock-conv-mock-r-1',
+              complaintId: 'mock-r-1',
+              seq: 2,
+              messageType: 'text',
+              visibility: 'public_participants',
+              senderRole: 'citizen',
+              senderDisplayName: 'Warga Pelapor',
+              body: 'Baik Bu, terima kasih. Lokasi tepatnya dekat persimpangan lampu merah arah sekolah.',
+              attachments: [],
+              isSystem: false,
+              isRedacted: false,
+              createdAt: new Date(now - 65 * 60 * 1000).toISOString(),
+            },
+            {
+              messageId: 'mock-m-103',
+              conversationId: 'mock-conv-mock-r-1',
+              complaintId: 'mock-r-1',
+              seq: 3,
+              messageType: 'text',
+              visibility: 'public_participants',
+              senderRole: 'operator',
+              senderDisplayName: 'Rina Kusuma',
+              senderAgencyLabel: 'Dinas Pekerjaan Umum',
+              body: 'Terima kasih atas detail tambahan lokasinya. Tim kami akan memverifikasi sore ini.',
+              attachments: [],
+              isSystem: false,
+              isRedacted: false,
+              createdAt: new Date(now - 15 * 60 * 1000).toISOString(),
+            },
+          ],
+        },
+        'mock-r-2': {
+          conversationId: 'mock-conv-mock-r-2',
+          complaintId: 'mock-r-2',
+          officialNumber: 'LKS-2026-0038',
+          title: 'Penumpukan sampah liar di bantaran sungai',
+          category: 'KEBERSIHAN LINGKUNGAN',
+          description:
+            'Penumpukan sampah liar di bantaran sungai belum diangkut selama lebih dari 4 hari. Mohon dinas terkait segera menindaklanjuti.',
+          district: 'Ciledug',
+          city: 'Kota Tangerang',
+          workflowStage: 'in_progress',
+          operatorName: 'Ahmad Fauzi',
+          agency: 'Dinas Lingkungan Hidup',
+          siteLabel: 'Kota Tangerang',
+          activeRfiCount: 0,
+          slaDueAt: new Date(now + 18 * 3600 * 1000).toISOString(),
+          unreadCount: 0,
+          lastReadSeq: 1,
+          messages: [
+            {
+              messageId: 'mock-m-201',
+              conversationId: 'mock-conv-mock-r-2',
+              complaintId: 'mock-r-2',
+              seq: 1,
+              messageType: 'text',
+              visibility: 'public_participants',
+              senderRole: 'opdStaff',
+              senderDisplayName: 'Ahmad Fauzi',
+              senderAgencyLabel: 'Dinas Lingkungan Hidup',
+              body: 'Armada pengangkut sampah dijadwalkan menuju titik lokasi besok pagi pukul 08.00 WIB.',
+              attachments: [],
+              isSystem: false,
+              isRedacted: false,
+              createdAt: new Date(now - 3 * 3600 * 1000).toISOString(),
+            },
+          ],
+        },
+      };
+      localStorage.setItem(convStoreKey, JSON.stringify(convMap));
+    }
+
+    const own = load();
+    for (const item of Object.values(own)) {
+      if (!convMap[item.complaintId]) {
+        convMap[item.complaintId] = {
+          conversationId: `mock-conv-${item.complaintId}`,
+          complaintId: item.complaintId,
+          officialNumber: item.officialNumber || `LKS-MOCK-${String(item.complaintId).slice(0, 6).toUpperCase()}`,
+          title: item.title || '',
+          category: (item.category || 'MENUNGGU VERIFIKASI').toUpperCase(),
+          description: item.description || '',
+          district: item.district || 'Cipondoh',
+          city: item.city || 'Kota Tangerang',
+          workflowStage: 'pending_verification',
+          operatorName: 'Operator Verifikator',
+          agency: item.agency || 'SIGMATA',
+          siteLabel: item.city || 'Kota Tangerang',
+          activeRfiCount: 0,
+          slaDueAt: new Date(item.createdAt + 3 * 24 * 3600 * 1000).toISOString(),
+          unreadCount: 0,
+          lastReadSeq: 1,
+          messages: [
+            {
+              messageId: `mock-msg-init-${item.complaintId}`,
+              conversationId: `mock-conv-${item.complaintId}`,
+              complaintId: item.complaintId,
+              seq: 1,
+              messageType: 'statusUpdated',
+              visibility: 'public_participants',
+              senderRole: 'system',
+              senderDisplayName: 'Sistem SIGMATA',
+              body: 'Laporan resmi telah diterima dan masuk antrean verifikasi.',
+              attachments: [],
+              isSystem: true,
+              isRedacted: false,
+              createdAt: new Date(item.createdAt).toISOString(),
+            },
+          ],
+        };
+      }
+    }
+    localStorage.setItem(convStoreKey, JSON.stringify(convMap));
+
+    return Object.values(convMap)
+      .map((c) => {
+        const lastMsg = c.messages?.[c.messages.length - 1];
+        return {
+          conversationId: c.conversationId,
+          complaintId: c.complaintId,
+          officialNumber: c.officialNumber,
+          title: c.title,
+          category: c.category,
+          description: c.description,
+          district: c.district,
+          city: c.city,
+          workflowStage: c.workflowStage,
+          operatorName: c.operatorName,
+          agency: c.agency,
+          siteLabel: c.siteLabel,
+          activeRfiCount: c.activeRfiCount || 0,
+          slaDueAt: c.slaDueAt,
+          lastMessageSeq: lastMsg?.seq || 0,
+          lastMessageAt: lastMsg?.createdAt || null,
+          lastMessageType: lastMsg?.messageType || '',
+          lastMessagePreview: lastMsg?.body || '',
+          unreadCount: Math.max(0, (lastMsg?.seq || 0) - (c.lastReadSeq || 0)),
+        };
+      })
+      .sort((a, b) => (b.lastMessageAt || '').localeCompare(a.lastMessageAt || ''));
   },
   async listMessages(complaintId) {
+    await mockAdapter.listConversations();
+    const convStoreKey = 'sigmata.mock.conversations.v1';
+    const convMap = JSON.parse(localStorage.getItem(convStoreKey) || '{}');
+    const conv = convMap[complaintId];
+    const msgs = conv?.messages || [
+      {
+        messageId: `mock-msg-1-${complaintId}`,
+        conversationId: `mock-conv-${complaintId}`,
+        complaintId,
+        seq: 1,
+        messageType: 'statusUpdated',
+        visibility: 'public_participants',
+        senderRole: 'system',
+        senderDisplayName: 'Sistem SIGMATA',
+        body: 'Laporan resmi telah diterima dan masuk antrean verifikasi.',
+        attachments: [],
+        isSystem: true,
+        isRedacted: false,
+        createdAt: new Date().toISOString(),
+      },
+    ];
     return {
-      conversationId: `mock-conv-${complaintId}`,
+      conversationId: conv?.conversationId || `mock-conv-${complaintId}`,
       complaintId,
-      lastMessageSeq: 1,
-      unreadCount: 0,
+      lastMessageSeq: msgs[msgs.length - 1]?.seq || 1,
+      unreadCount: conv ? Math.max(0, (msgs[msgs.length - 1]?.seq || 0) - (conv.lastReadSeq || 0)) : 0,
       hasMoreOlder: false,
-      messages: [
-        {
-          messageId: `mock-msg-1-${complaintId}`,
-          conversationId: `mock-conv-${complaintId}`,
-          complaintId,
-          seq: 1,
-          messageType: 'statusUpdated',
-          visibility: 'public_participants',
-          senderRole: 'system',
-          senderDisplayName: 'Sistem SIGMATA',
-          body: 'Laporan resmi telah diterima dan masuk antrean verifikasi.',
-          attachments: [],
-          isSystem: true,
-          isRedacted: false,
-          createdAt: new Date().toISOString(),
-        },
-      ],
+      messages: msgs,
       receipts: [],
     };
   },
   async sendMessage(complaintId, payload) {
+    await mockAdapter.listConversations();
+    const convStoreKey = 'sigmata.mock.conversations.v1';
+    const convMap = JSON.parse(localStorage.getItem(convStoreKey) || '{}');
+    const conv = convMap[complaintId];
+    const nextSeq = (conv?.messages?.[conv.messages.length - 1]?.seq || 0) + 1;
     const msg = {
       messageId: crypto.randomUUID(),
-      conversationId: `mock-conv-${complaintId}`,
+      conversationId: conv?.conversationId || `mock-conv-${complaintId}`,
       complaintId,
-      seq: Date.now(),
+      seq: nextSeq,
       messageType: payload.messageType || 'text',
       visibility: 'public_participants',
       senderRole: 'citizen',
       senderDisplayName: 'Warga Pelapor',
       body: payload.body || '',
       replyToMessageId: payload.replyToMessageId || null,
-      attachments: [],
+      attachments: (payload.attachmentIds || []).map((attId) => {
+        const meta = JSON.parse(localStorage.getItem(`sigmata.mock.msgatt.${attId}`) || 'null');
+        return meta || { attachmentId: attId, fileName: 'lampiran.jpg', mimeType: 'image/jpeg', sizeBytes: 1024 };
+      }),
       isSystem: false,
       isRedacted: false,
       createdAt: new Date().toISOString(),
     };
+    if (conv) {
+      conv.messages = [...(conv.messages || []), msg];
+      conv.lastReadSeq = nextSeq;
+      localStorage.setItem(convStoreKey, JSON.stringify(convMap));
+    }
     return { message: msg, replayed: false };
   },
   async uploadMessageAttachment(complaintId, file) {
-    return {
+    const att = {
       attachmentId: crypto.randomUUID(),
       fileName: file.name || 'lampiran.jpg',
       mimeType: file.type || 'image/jpeg',
       sizeBytes: file.size || 1024,
+      previewUrl: await toPhotoDataUrl(file),
     };
+    try {
+      localStorage.setItem(`sigmata.mock.msgatt.${att.attachmentId}`, JSON.stringify(att));
+    } catch {
+      // Ignore quota exceeded
+    }
+    return att;
   },
-  messageAttachmentUrl: () => null,
-  async updateReceipts() {
+  messageAttachmentUrl: (complaintId, attachmentId) => {
+    try {
+      const meta = JSON.parse(localStorage.getItem(`sigmata.mock.msgatt.${attachmentId}`) || 'null');
+      return meta?.previewUrl || null;
+    } catch {
+      return null;
+    }
+  },
+  async updateReceipts(complaintId, payload) {
+    const convStoreKey = 'sigmata.mock.conversations.v1';
+    const convMap = JSON.parse(localStorage.getItem(convStoreKey) || '{}');
+    if (convMap[complaintId] && payload?.lastReadSeq != null) {
+      convMap[complaintId].lastReadSeq = Math.max(convMap[complaintId].lastReadSeq || 0, payload.lastReadSeq);
+      localStorage.setItem(convStoreKey, JSON.stringify(convMap));
+    }
     return { status: 'ok' };
   },
   conversationWsUrl: () => null,

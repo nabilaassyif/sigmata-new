@@ -323,3 +323,61 @@ export function AlertTriangleIcon({ size = 18, color = 'currentColor', className
     </svg>
   );
 }
+
+/* 29. Chat Bubbles (Sidebar & Chat menu - Image 4) */
+export function ChatIcon({ size = 20, filled = false, color = 'currentColor', className = '' }) {
+  if (filled) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill={color} className={className} aria-hidden="true">
+        <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v6A2.5 2.5 0 0 1 14.5 14H8.6l-3.8 2.85A.5.5 0 0 1 4 16.45V13.8A2.5 2.5 0 0 1 3 11.5v-6z" />
+        <path d="M18.5 8H19a2 2 0 0 1 2 2v5.5a2 2 0 0 1-1 1.73V19.6a.4.4 0 0 1-.64.32L16.1 17.5H11a2 2 0 0 1-1.95-1.55h5.45A3.5 3.5 0 0 0 18 12.5V8h.5z" />
+      </svg>
+    );
+  }
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h8A2.5 2.5 0 0 1 17 5.5v5A2.5 2.5 0 0 1 14.5 13H8.5L5 15.8V12.8A2.5 2.5 0 0 1 4 10.5v-5z" />
+      <path d="M17 8.5h1.5A2.5 2.5 0 0 1 21 11v4.5a2.5 2.5 0 0 1-1 2v2.4l-2.8-2.1H11.5A2.5 2.5 0 0 1 9 15.5V15" />
+    </svg>
+  );
+}
+
+/* 30. Calendar (Custom Deadline - Image 1) */
+export function CalendarIcon({ size = 16, color = 'currentColor', className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2.5" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+      <line x1="8" y1="14" x2="8.01" y2="14" />
+      <line x1="12" y1="14" x2="12.01" y2="14" />
+      <line x1="16" y1="14" x2="16.01" y2="14" />
+      <line x1="8" y1="18" x2="8.01" y2="18" />
+      <line x1="12" y1="18" x2="12.01" y2="18" />
+    </svg>
+  );
+}
+
+/* 31. Send Paper Plane (Chat Composer - Image 3) */
+export function SendPlaneIcon({ size = 20, color = 'currentColor', className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={color} className={className} aria-hidden="true">
+      <path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.993.993 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" />
+    </svg>
+  );
+}
+
+/* 32. Filled Alert Triangle (Urgency Sheet Warning - Image 1) */
+export function AlertTriangleFilledIcon({ size = 18, color = '#ef4444', className = '' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+        fill={color}
+      />
+      <line x1="12" y1="9" x2="12" y2="13.5" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="12" cy="17" r="1.15" fill="#ffffff" />
+    </svg>
+  );
+}

@@ -3,6 +3,7 @@ import { Navbar } from '../components/common/Navbar';
 import { Button } from '../components/common/Button';
 import { UploadBox } from '../components/common/UploadBox';
 import { Dropdown } from '../components/common/Dropdown';
+import { ReportUrgencySheet } from '../components/common/ReportUrgencySheet';
 import { AturanHukumPage } from './AturanHukumPage';
 import { api } from '../api';
 import {
@@ -82,7 +83,7 @@ export function InputLaporanPage({
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
-  const [showConfirmSubmitModal, setShowConfirmSubmitModal] = useState(false);
+  const [showUrgencySheet, setShowUrgencySheet] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
@@ -385,10 +386,10 @@ export function InputLaporanPage({
       alert('Mohon centang pernyataan kebenaran informasi sebelum mengirim laporan.');
       return;
     }
-    setShowConfirmSubmitModal(true);
+    setShowUrgencySheet(true);
   };
 
-  const handleConfirmedSubmit = async () => {
+  const handleConfirmedSubmit = async (urgencyConfig = {}) => {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
@@ -396,7 +397,7 @@ export function InputLaporanPage({
       const activeId = saved?.draftId || draftIdRef.current;
 
       const submitted = await api.submitDraft(activeId, submitIdemKeyRef.current);
-      setShowConfirmSubmitModal(false);
+      setShowUrgencySheet(false);
       onDraftChanged?.();
 
       const nowIso = new Date().toISOString();
@@ -419,6 +420,9 @@ export function InputLaporanPage({
         upvoteCount: 1,
         corroborationCount: 0,
         priorityScore: 2.38,
+        urgencyLevel: urgencyConfig.urgency || 'normal',
+        supportDeadline: urgencyConfig.supportDeadline || '24h',
+        customDeadlineDays: urgencyConfig.customDays || null,
         slaDueAt: submitted.slaDueAt || null,
         slaSummary: submitted.slaSummary || null,
         viewerUpvoted: true,
@@ -767,48 +771,21 @@ export function InputLaporanPage({
                   ? 'Mengirim Resmi...'
                   : isWhistleblower
                     ? 'Kirim Laporan Whistleblower'
-                    : 'Kirim Laporan Resmi'}
+                    : 'Laporkan dan posting'}
               </Button>
             </div>
           </>
         )}
       </main>
 
-      {showConfirmSubmitModal && (
-        <div className="sig-modal-backdrop" onClick={() => !isSubmitting && setShowConfirmSubmitModal(false)}>
-          <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="sig-modal__title">Konfirmasi Pengiriman Resmi</h3>
-            <p className="sig-modal__body" style={{ lineHeight: 1.5 }}>
-              Setelah dikirim, <strong>isi laporan asli dan foto bukti dikunci secara permanen</strong> dan tidak
-              dapat diedit secara bebas untuk menjaga integritas audit pemerintahan.
-              <br />
-              <br />
-              Tambahan informasi atau koreksi lokasi setelah pengiriman hanya dapat diberikan melalui{' '}
-              <strong>Permintaan Informasi (RFI)</strong> resmi dari petugas.
-            </p>
-            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <Button
-                variant="secondary"
-                size="md"
-                fullWidth
-                disabled={isSubmitting}
-                onClick={() => setShowConfirmSubmitModal(false)}
-              >
-                Periksa Kembali
-              </Button>
-              <Button
-                variant="primary"
-                size="md"
-                fullWidth
-                disabled={isSubmitting}
-                onClick={handleConfirmedSubmit}
-              >
-                {isSubmitting ? 'Memproses...' : 'Ya, Kirim Permanen'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ReportUrgencySheet
+        isOpen={showUrgencySheet}
+        onClose={() => setShowUrgencySheet(false)}
+        onConfirmSubmit={handleConfirmedSubmit}
+        isSubmitting={isSubmitting}
+        isWhistleblower={isWhistleblower}
+        isPublic={effectiveIsPublic}
+      />
 
       {showInfoModal && (
         <div className="sig-modal-backdrop" onClick={() => setShowInfoModal(false)}>

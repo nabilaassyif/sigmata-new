@@ -1,5 +1,6 @@
+
 import { useEffect, useRef, useState } from 'react';
-import { api, IS_MOCK } from '../../api';
+import { api } from '../../api';
 import {
   ArrowRightIcon,
   ClockHistoryIcon,
@@ -10,31 +11,66 @@ import {
 import { ThemeToggleButton } from './ThemeToggleButton';
 
 const FACTS = [
-  { value: '2 daerah', label: 'Perwali Tangerang & Yogyakarta' },
+  { value: '2 Daerah', label: 'Perwali Tangerang & Yogyakarta' },
   { value: 'Radius 5 km', label: 'Validasi warga sekitar lokasi' },
-  { value: 'Asia/Jakarta', label: 'Jam kerja & hari libur resmi' },
+  { value: '4 Langkah', label: 'Dari lapor sampai tuntas' },
+];
+
+const FEATURES = [
+  {
+    image: '/visualcard1.png',
+    alt: 'Pratinjau beranda laporan warga sekitar di SIGMATA',
+    title: 'Cek kondisi sekitar melalui Beranda',
+    desc: 'Lihat permasalahan yang terjadi pada orang-orang di sekitarmu.',
+  },
+  {
+    image: '/visualcard2.png',
+    alt: 'Pratinjau fitur dukungan dan upvote laporan warga',
+    title: 'Ikut mengonfirmasi laporan dengan Upvote!',
+    desc: 'Warga sekitar 5 km bisa mendukung dan memvalidasi laporan untuk menaikkan perhatian petugas.',
+  },
+  {
+    image: '/visualcard3.png',
+    alt: 'Pratinjau log riwayat status penanganan laporan',
+    title: 'Pantau perubahan status laporan secara berkala',
+    desc: 'Ikuti perjalanan laporanmu mulai dari diterima sampai dengan selesai.',
+  },
+  {
+    image: '/visualcard4.png',
+    alt: 'Pratinjau percakapan konfirmasi dengan operator',
+    title: 'Komunikasi dengan operator bila diperlukan',
+    desc: 'Beri konfirmasi dan lengkapi data tambahan yang diminta jika memang dibutuhkan.',
+  },
 ];
 
 const WORKFLOW_STEPS = [
   {
     step: '1',
-    title: 'Lapor + foto',
-    desc: 'Ambil foto kondisi lapangan, tandai lokasi atau GPS, lalu kirim aduan sebagai laporan publik atau privat.',
+    image: '/cuate1.png',
+    alt: 'Ilustrasi pelapor menandai lokasi dan membuat laporan',
+    title: 'Buat Laporan',
+    desc: 'Tandai lokasi atau GPS, tulis deskripsi pengaduan, dan lampirkan dokumentasi untuk dikirim sebagai laporan publik atau privat.',
   },
   {
     step: '2',
-    title: 'Verifikasi & disposisi AI',
-    desc: 'Sistem memeriksa kelengkapan lalu merutekan laporan ke perangkat daerah berwenang atau operator peninjau.',
+    image: '/cuate2.png',
+    alt: 'Ilustrasi operator memverifikasi kelengkapan laporan',
+    title: 'Verifikasi Operator',
+    desc: 'Laporan dicek kelengkapannya, lalu diteruskan ke dinas yang berwenang. Kalau belum jelas, petugas membantu meninjau.',
   },
   {
     step: '3',
+    image: '/cuate3.png',
+    alt: 'Ilustrasi penanganan dan pengerjaan oleh dinas terkait',
     title: 'Penanganan OPD',
-    desc: 'Dinas menindaklanjuti dengan SLA respon dan SLA penyelesaian yang dipantau secara terpisah.',
+    desc: 'Dinas menanggapi dan mengerjakan laporan sesuai target waktu yang berlaku.',
   },
   {
     step: '4',
-    title: 'Tuntas substantif',
-    desc: 'Laporan tidak pernah ditutup otomatis hanya karena lewat tenggat. Setiap tahap tercatat di log audit.',
+    image: '/cuate4.png',
+    alt: 'Ilustrasi penyelesaian laporan hingga tuntas',
+    title: 'Laporan Tuntas',
+    desc: 'Laporan tidak ditutup begitu saja hanya karena tenggat dinas terlewati. Setiap tahap tercatat, jadi kamu bisa melihat riwayatnya.',
   },
 ];
 
@@ -44,10 +80,10 @@ const REGULATIONS = [
     title: 'Kota Tangerang',
     law: 'Perwali No. 40 Tahun 2025',
     rows: [
-      ['Verifikasi aduan', 'Ps. 17 ayat 2', '3 hari kerja'],
-      ['Respon OPD non-pengawasan', 'Ps. 21 ayat 3', '14 hari kerja'],
-      ['Tanggapan tindak lanjut pelapor', 'Ps. 21 ayat 6-7', '10 hari kerja'],
-      ['Aduan pengawasan APIP', 'Ps. 22 ayat 3', '60 hari kerja'],
+      ['Verifikasi aduan', 'Pasal 17 ayat 2', '3 hari kerja'],
+      ['Respon OPD non-pengawasan', 'Pasal 21 ayat 3', '14 hari kerja'],
+      ['Tanggapan tindak lanjut pelapor', 'Pasal 21 ayat 6-7', '10 hari kerja'],
+      ['Aduan pengawasan APIP', 'Pasal 22 ayat 3', '60 hari kerja'],
     ],
   },
   {
@@ -55,10 +91,10 @@ const REGULATIONS = [
     title: 'Kota Yogyakarta',
     law: 'Perwali No. 79 Tahun 2023',
     rows: [
-      ['Respon awal pengaduan', 'Ps. 6 ayat 2', '24 jam'],
-      ['Verifikasi & SP4N-LAPOR', 'Ps. 7 & Ps. 15', '3 hari kalender'],
-      ['Koordinasi lintas OPD', 'Ps. 19 ayat 1', '144 jam'],
-      ['Penyelesaian berjenjang', 'Ps. 20', '2 / 6 / 14 s.d. 60 hari kalender'],
+      ['Respon awal pengaduan', 'Pasal 6 ayat 2', '24 jam'],
+      ['Verifikasi & SP4N-LAPOR', 'Pasal 7 & Pasal 15', '3 hari kalender'],
+      ['Koordinasi lintas OPD', 'Pasal 19 ayat 1', '144 jam'],
+      ['Penyelesaian berjenjang', 'Pasal 20', '2 / 6 / 14 s.d. 60 hari kalender'],
     ],
   },
 ];
@@ -95,57 +131,76 @@ const SparkGlyph = (props) => (
 
 function RoadPhoto({ className }) {
   return (
-    <svg className={className} viewBox="0 0 240 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg
+      className={className}
+      viewBox="0 0 240 130"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
       <rect width="240" height="130" fill="#cfe5e5" />
       <rect y="0" width="240" height="48" fill="#e3f1f1" />
       <polygon points="96,48 144,48 238,130 2,130" fill="#587070" />
-      <path d="M120 52v8M120 68v12M120 88v16M120 112v18" stroke="#e8f3f3" strokeWidth="3" strokeLinecap="round" />
+      <path
+        d="M120 52v8M120 68v12M120 88v16M120 112v18"
+        stroke="#e8f3f3"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
       <ellipse cx="150" cy="104" rx="26" ry="9" fill="#2c3f3f" />
       <ellipse cx="150" cy="102" rx="20" ry="6" fill="#1d2b2b" />
     </svg>
   );
 }
 
-// Blocks the app until a citizen session exists (always signed in when running against the mock API).
 export function AuthGate({ children }) {
-  const [state, setState] = useState('loading'); // loading | signedIn | signedOut | error
+  const [state, setState] = useState('loading');
+  const [selectedCity, setSelectedCity] = useState('Kota Tangerang');
   const stageRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
+
     api
       .getSession()
       .then((session) => !cancelled && setState(session ? 'signedIn' : 'signedOut'))
       .catch(() => !cancelled && setState('error'));
+
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Subtle pointer depth on the hero cards only: fine pointers, no reduced motion.
   useEffect(() => {
     if (state === 'signedIn' || state === 'loading') return undefined;
+
     const el = stageRef.current;
     if (!el || !window.matchMedia) return undefined;
+
     const allowed = window.matchMedia(
       '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
     );
+
     if (!allowed.matches) return undefined;
 
     let raf = 0;
+
     const apply = (x, y) => {
       raf = 0;
       el.style.setProperty('--px', x.toFixed(3));
       el.style.setProperty('--py', y.toFixed(3));
     };
+
     const onMove = (e) => {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) return;
+
       const x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
       const y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+
       if (raf) window.cancelAnimationFrame(raf);
       raf = window.requestAnimationFrame(() => apply(x, y));
     };
+
     const onLeave = () => {
       if (raf) window.cancelAnimationFrame(raf);
       apply(0, 0);
@@ -153,6 +208,7 @@ export function AuthGate({ children }) {
 
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
+
     return () => {
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
@@ -199,10 +255,16 @@ export function AuthGate({ children }) {
               <ThemeToggleButton variant="icon" />
               {showAuthCtas && (
                 <>
-                  <a className="sig-button sig-button--secondary sig-button--sm sig-lp-nav__secondary" href={api.registerUrl()}>
+                  <a
+                    className="sig-button sig-button--secondary sig-button--sm sig-lp-nav__secondary"
+                    href={api.registerUrl()}
+                  >
                     Daftar
                   </a>
-                  <a className="sig-button sig-button--primary sig-button--sm" href={api.loginUrl()}>
+                  <a
+                    className="sig-button sig-button--primary sig-button--sm"
+                    href={api.loginUrl()}
+                  >
                     Masuk
                   </a>
                 </>
@@ -212,6 +274,7 @@ export function AuthGate({ children }) {
         </header>
 
         <main id="top">
+          {/* HERO SECTION - TETAP MENGGUNAKAN DESAIN LAMA */}
           <section className="sig-lp-hero">
             <div className="sig-lp-hero__copy">
               <span className="sig-lp-eyebrow">
@@ -224,13 +287,15 @@ export function AuthGate({ children }) {
               </h1>
 
               <p className="sig-lp-subtitle">
-                Platform pelaporan warga berbasis bukti foto wajib, validasi tetangga radius 5 km, perutean AI otomatis,
-                serta penghitungan tenggat resmi sesuai Peraturan Wali Kota.
+                Platform pelaporan warga berbasis bukti foto wajib, validasi tetangga radius 5 km,
+                perutean AI otomatis, serta penghitungan tenggat resmi sesuai Peraturan Wali Kota.
               </p>
 
               {state === 'error' && (
                 <div className="sig-lp-error">
-                  <p className="sig-auth-error">Tidak dapat terhubung ke layanan. Silakan coba beberapa saat lagi.</p>
+                  <p className="sig-auth-error">
+                    Tidak dapat terhubung ke layanan. Silakan coba beberapa saat lagi.
+                  </p>
                   <div className="sig-lp-cta-row">
                     <button
                       type="button"
@@ -241,10 +306,16 @@ export function AuthGate({ children }) {
                     </button>
                     {showAuthCtas && (
                       <>
-                        <a className="sig-button sig-button--secondary sig-button--lg" href={api.loginUrl()}>
+                        <a
+                          className="sig-button sig-button--secondary sig-button--lg"
+                          href={api.loginUrl()}
+                        >
                           Masuk ke akun
                         </a>
-                        <a className="sig-button sig-button--secondary sig-button--lg" href={api.registerUrl()}>
+                        <a
+                          className="sig-button sig-button--secondary sig-button--lg"
+                          href={api.registerUrl()}
+                        >
                           Daftar warga baru
                         </a>
                       </>
@@ -255,18 +326,23 @@ export function AuthGate({ children }) {
 
               {state === 'signedOut' && showAuthCtas && (
                 <div className="sig-lp-cta-row">
-                  <a className="sig-button sig-button--primary sig-button--lg" href={api.loginUrl()}>
+                  <a
+                    className="sig-button sig-button--primary sig-button--lg"
+                    href={api.loginUrl()}
+                  >
                     <span>Masuk ke akun warga</span>
                     <ArrowRightIcon size={17} color="#ffffff" />
                   </a>
-                  <a className="sig-button sig-button--secondary sig-button--lg" href={api.registerUrl()}>
+                  <a
+                    className="sig-button sig-button--secondary sig-button--lg"
+                    href={api.registerUrl()}
+                  >
                     Daftar warga baru
                   </a>
                 </div>
               )}
             </div>
 
-            {/* Product preview: one phone, three supporting cards */}
             <div className="sig-lp-stage" ref={stageRef} aria-hidden="true">
               <div className="sig-lp-phone-crop">
                 <div className="sig-lp-phone">
@@ -274,15 +350,19 @@ export function AuthGate({ children }) {
                     <span>Detail laporan</span>
                     <em>Diproses</em>
                   </div>
+
                   <RoadPhoto className="sig-lp-phone__photo" />
+
                   <div className="sig-lp-phone__row">
                     <strong>Infrastruktur jalan</strong>
                     <span className="sig-lp-phone__sla">13 hari kerja</span>
                   </div>
+
                   <div className="sig-lp-phone__loc">
                     <LocationPinIconSolid size={13} color="currentColor" />
                     <span>Kec. Cipondoh, Kota Tangerang</span>
                   </div>
+
                   <div className="sig-lp-phone__steps">
                     {['Dikirim', 'Diverifikasi', 'Ditangani', 'Tuntas'].map((label, i) => (
                       <div key={label} className={i < 2 ? 'is-done' : i === 2 ? 'is-active' : ''}>
@@ -291,6 +371,7 @@ export function AuthGate({ children }) {
                       </div>
                     ))}
                   </div>
+
                   <div className="sig-lp-phone__support">
                     <UpvoteIcon size={14} filled color="currentColor" />
                     <span>24 warga mendukung</span>
@@ -307,7 +388,9 @@ export function AuthGate({ children }) {
                 <div className="sig-lp-bar">
                   <span style={{ width: '93%' }} />
                 </div>
-                <small>Dinas PUPR. Perwali Kota Tangerang No. 40/2025, Ps. 21 ayat 3.</small>
+                <small>
+                  Dinas PUPR. Perwali Kota Tangerang No. 40/2025, Ps. 21 ayat 3.
+                </small>
               </div>
 
               <div className="sig-lp-float sig-lp-float--ai">
@@ -348,179 +431,145 @@ export function AuthGate({ children }) {
             ))}
           </section>
 
-          {/* Fitur */}
           <section id="fitur" className="sig-lp-section">
             <div className="sig-lp-head">
-              <span className="sig-lp-kicker">Keunggulan platform</span>
-              <h2>Akuntabilitas publik yang bisa diukur</h2>
+              <span className="sig-lp-kicker">Mengapa SIGMATA?</span>
+              <h2>
+                Laporanmu tidak berhenti sampai di <span>terkirim</span>
+              </h2>
               <p>
-                Prioritas suara warga dipisahkan dari tenggat hukum instansi, sehingga setiap laporan diproses adil dan
-                transparan.
+                Dukungan warga membantu menentukan prioritas, sementara tenggat penanganan tetap
+                berjalan untuk setiap laporan.
               </p>
             </div>
 
-            <div className="sig-lp-bento">
-              <article className="sig-lp-card sig-lp-card--wide">
-                <div className="sig-lp-card__text">
-                  <h3>Bukti foto wajib &amp; lokasi akurat</h3>
-                  <p>Setiap aduan dilengkapi bukti foto terverifikasi dan koordinat presisi untuk mencegah laporan fiktif.</p>
-                </div>
-                <div className="sig-lp-viz sig-lp-viz--proof" aria-hidden="true">
-                  <RoadPhoto className="sig-lp-viz__thumb" />
-                  <div className="sig-lp-viz__lines">
-                    <strong>Jalan berlubang di Jl. Raya Cipondoh</strong>
-                    <div>
-                      <span className="sig-lp-chip">
-                        <LocationPinIconSolid size={12} color="currentColor" />
-                        Koordinat terkunci
-                      </span>
-                      <span className="sig-lp-chip">
-                        <CheckGlyph size={12} />
-                        2 foto
-                      </span>
-                    </div>
+            <div className="sig-lp-features">
+              {FEATURES.map((item) => (
+                <article className="sig-lp-feature-card" key={item.title}>
+                  <div className="sig-lp-viz sig-lp-viz--media">
+                    <img
+                      className="sig-lp-viz__img"
+                      src={item.image}
+                      alt={item.alt}
+                      loading="lazy"
+                    />
                   </div>
-                </div>
-              </article>
-
-              <article className="sig-lp-card sig-lp-card--narrow">
-                <div className="sig-lp-card__text">
-                  <h3>Validasi tetangga 5 km</h3>
-                  <p>Warga sekitar mendukung dan mengonfirmasi kejadian untuk menaikkan skor prioritas antrean.</p>
-                </div>
-                <div className="sig-lp-viz sig-lp-viz--radius" aria-hidden="true">
-                  <svg viewBox="0 0 200 120" role="presentation">
-                    <circle cx="100" cy="60" r="52" className="ring" />
-                    <circle cx="100" cy="60" r="34" className="ring" />
-                    <circle cx="100" cy="60" r="16" className="ring ring--solid" />
-                    <circle cx="100" cy="60" r="4.5" className="dot dot--main" />
-                    <circle cx="72" cy="44" r="3.5" className="dot" />
-                    <circle cx="128" cy="50" r="3.5" className="dot" />
-                    <circle cx="116" cy="82" r="3.5" className="dot" />
-                    <circle cx="146" cy="76" r="3.5" className="dot dot--far" />
-                    <circle cx="58" cy="78" r="3.5" className="dot dot--far" />
-                    <text x="152" y="18" className="label">5 km</text>
-                  </svg>
-                </div>
-              </article>
-
-              <article className="sig-lp-card sig-lp-card--narrow">
-                <div className="sig-lp-card__text">
-                  <h3>Klasifikasi AI otomatis</h3>
-                  <p>AI menentukan kategori aduan dan memetakannya ke OPD terkait tanpa input manual.</p>
-                </div>
-                <div className="sig-lp-viz sig-lp-viz--ai" aria-hidden="true">
-                  <div className="sig-lp-route">
-                    <span className="sig-lp-chip sig-lp-chip--solid">Infrastruktur jalan</span>
-                    <ArrowRightIcon size={14} color="currentColor" />
-                    <span className="sig-lp-chip">Dinas PUPR</span>
+                  <div className="sig-lp-card__text">
+                    <h3>{item.title}</h3>
+                    <p>{item.desc}</p>
                   </div>
-                  <div className="sig-lp-conf">
-                    <span>Tingkat keyakinan</span>
-                    <strong>94,2%</strong>
-                  </div>
-                  <div className="sig-lp-bar">
-                    <span style={{ width: '94%' }} />
-                  </div>
-                </div>
-              </article>
-
-              <article className="sig-lp-card sig-lp-card--wide">
-                <div className="sig-lp-card__text">
-                  <h3>SLA sesuai regulasi Perwali</h3>
-                  <p>
-                    Batas waktu respon dan penyelesaian dihitung resmi berdasarkan regulasi daerah di zona Asia/Jakarta,
-                    dengan hari libur dikecualikan.
-                  </p>
-                </div>
-                <div className="sig-lp-viz sig-lp-viz--sla" aria-hidden="true">
-                  <div className="sig-lp-sla-row is-done">
-                    <div>
-                      <span>Verifikasi aduan</span>
-                      <strong>3 hari kerja</strong>
-                    </div>
-                    <div className="sig-lp-bar">
-                      <span style={{ width: '100%' }} />
-                    </div>
-                    <small>
-                      <CheckGlyph size={12} /> Selesai tepat waktu
-                    </small>
-                  </div>
-                  <div className="sig-lp-sla-row">
-                    <div>
-                      <span>Respon OPD</span>
-                      <strong>14 hari kerja</strong>
-                    </div>
-                    <div className="sig-lp-bar">
-                      <span style={{ width: '93%' }} />
-                    </div>
-                    <small>13 hari kerja tersisa</small>
-                  </div>
-                </div>
-              </article>
-            </div>
-          </section>
-
-          {/* Alur */}
-          <section id="alur" className="sig-lp-section">
-            <div className="sig-lp-head">
-              <span className="sig-lp-kicker">Alur penanganan</span>
-              <h2>Dari foto laporan hingga tuntas substantif</h2>
-            </div>
-
-            <ol className="sig-lp-steps">
-              {WORKFLOW_STEPS.map((item, i) => (
-                <li key={item.step} className={i === WORKFLOW_STEPS.length - 1 ? 'is-last' : ''}>
-                  <span className="sig-lp-steps__node">{item.step}</span>
-                  <h3>{item.title}</h3>
-                  <p>{item.desc}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          {/* Regulasi */}
-          <section id="regulasi" className="sig-lp-section">
-            <div className="sig-lp-head">
-              <span className="sig-lp-kicker">Dasar hukum</span>
-              <h2>Tenggat yang dihitung dari peraturan, bukan perkiraan</h2>
-            </div>
-
-            <div className="sig-lp-reg">
-              {REGULATIONS.map((reg) => (
-                <article key={reg.badge} className="sig-lp-reg__card">
-                  <header>
-                    <span className="sig-lp-chip">{reg.badge}</span>
-                    <h3>{reg.title}</h3>
-                    <p>{reg.law}</p>
-                  </header>
-                  <dl>
-                    {reg.rows.map(([label, pasal, value]) => (
-                      <div key={label}>
-                        <dt>
-                          {label}
-                          <small>{pasal}</small>
-                        </dt>
-                        <dd>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
                 </article>
               ))}
             </div>
           </section>
 
+          {/* ALUR SIGMATA */}
+          <section id="alur" className="sig-lp-section sig-lp-workflow">
+            <div className="sig-lp-head">
+              <span className="sig-lp-kicker">Bagaimana cara kerja SIGMATA?</span>
+              <h2>
+                Empat langkah dari <br />
+                <span>Lapor</span> sampai <span>Beres</span>
+              </h2>
+            </div>
+
+            <div className="sig-lp-workflow-grid">
+              {WORKFLOW_STEPS.map((item) => (
+                <article className="sig-lp-workflow-card" key={item.step}>
+                  <span className="sig-lp-workflow-number">{item.step}</span>
+
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+
+                  <div className={`sig-lp-workflow-visual visual-${item.step}`}>
+                    <img
+                      className="sig-lp-workflow-img"
+                      src={item.image}
+                      alt={item.alt}
+                      loading="lazy"
+                    />
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          {/* REGULASI */}
+          <section id="regulasi" className="sig-lp-section sig-lp-regulation">
+            <div className="sig-lp-head">
+              <span className="sig-lp-kicker">Dasar hukum</span>
+              <h2>
+                Berapa lama laporanmu <span>diproses?</span>
+              </h2>
+            </div>
+
+            <div className="sig-lp-city-tabs" role="tablist" aria-label="Pilih kota">
+              {REGULATIONS.map((reg) => (
+                <button
+                  key={reg.badge}
+                  id={`tab-${reg.badge}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedCity === reg.title}
+                  className={selectedCity === reg.title ? 'is-active' : ''}
+                  onClick={() => setSelectedCity(reg.title)}
+                >
+                  {reg.title}
+                </button>
+              ))}
+            </div>
+
+            {REGULATIONS.filter((reg) => reg.title === selectedCity).map((reg) => (
+              <div
+                className="sig-lp-timeline"
+                key={reg.badge}
+                role="tabpanel"
+                aria-labelledby={`tab-${reg.badge}`}
+              >
+                {reg.rows.map(([label, pasal, value], index) => (
+                  <article className="sig-lp-timeline-item" key={label}>
+                    <div className="sig-lp-timeline-track">
+                      <span className="sig-lp-timeline-node">
+                        {index < 3 ? <CheckGlyph size={13} /> : null}
+                      </span>
+                    </div>
+
+                    <div className="sig-lp-timeline-content">
+                      <span className="sig-lp-timeline-badge">{value}</span>
+                      <h3>{label}</h3>
+                      <p>{pasal}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ))}
+
+            <p className="sig-lp-regulation-law">
+              {REGULATIONS.find((reg) => reg.title === selectedCity)?.law}
+            </p>
+          </section>
+
+          {/* CTA */}
           {showAuthCtas && (
             <section className="sig-lp-band-wrap">
               <div className="sig-lp-band">
-                <h2>Siap melapor dan mengawal kotamu?</h2>
-                <p>Masuk atau daftar sebagai warga untuk mulai mengirim aduan dengan bukti foto.</p>
+                <h2>Siap melapor? Yuk, mulai dari sini!</h2>
+                <p>
+                  Masuk atau daftar sebagai pelapor untuk mulai mengirim aduan dengan bukti foto.
+                </p>
                 <div className="sig-lp-cta-row sig-lp-cta-row--center">
-                  <a className="sig-button sig-button--lg sig-lp-btn-light" href={api.loginUrl()}>
+                  <a
+                    className="sig-button sig-button--lg sig-lp-btn-light"
+                    href={api.loginUrl()}
+                  >
                     Masuk sekarang
+                    <ArrowRightIcon size={16} color="currentColor" />
                   </a>
-                  <a className="sig-button sig-button--lg sig-lp-btn-ghost" href={api.registerUrl()}>
-                    Daftar warga baru
+                  <a
+                    className="sig-button sig-button--lg sig-lp-btn-ghost"
+                    href={api.registerUrl()}
+                  >
+                    Daftarkan Akun
                   </a>
                 </div>
               </div>
@@ -528,12 +577,15 @@ export function AuthGate({ children }) {
           )}
         </main>
 
+        {/* FOOTER */}
         <footer className="sig-lp-footer">
           <div className="sig-lp-footer__brand">
             <SigmataLogo size={24} />
             <span>SIGMATA-LAKSA</span>
           </div>
-          <p>Layanan aspirasi &amp; aduan publik. Perwali Tangerang dan Yogyakarta.</p>
+          <p>
+            Layanan aspirasi &amp; aduan publik. Perwali Tangerang dan Yogyakarta.
+          </p>
         </footer>
       </div>
     </div>
