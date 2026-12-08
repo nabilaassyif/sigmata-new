@@ -188,9 +188,9 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
     >
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex h-10 items-center gap-3 px-3">
-          <div className="h-3 w-20 animate-pulse-subtle rounded bg-[var(--surface-hover)]" />
-          <div className="h-3 flex-1 animate-pulse-subtle rounded bg-[var(--surface-hover)]" />
-          <div className="h-3 w-24 animate-pulse-subtle rounded bg-[var(--surface-hover)]" />
+          <div className="skeleton-shimmer h-3 w-20 rounded" />
+          <div className="skeleton-shimmer h-3 flex-1 rounded" />
+          <div className="skeleton-shimmer h-3 w-24 rounded" />
         </div>
       ))}
     </div>

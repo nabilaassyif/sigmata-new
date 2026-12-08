@@ -18,6 +18,7 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^1.74.0",
     "maplibre-gl": "^6.19.0",
+    "motion": "^15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",

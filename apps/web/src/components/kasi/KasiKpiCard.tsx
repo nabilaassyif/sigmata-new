@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AnimatedNumber } from '../ui/motion';
 
 interface KasiKpiCardProps {
   title: string;
@@ -42,6 +43,7 @@ export function KasiKpiCard({
   variant = 'card',
 }: KasiKpiCardProps) {
   const isEmpty = value === null || value === undefined;
+  const isNumeric = !isEmpty && typeof value === 'number' && Number.isFinite(value);
   const formatted = isEmpty
     ? 'Belum ada data'
     : typeof value === 'number'
@@ -63,7 +65,15 @@ export function KasiKpiCard({
             : `font-data text-xl font-semibold ${VALUE_TONE_MAP[tone]}`
         }`}
       >
-        {formatted}
+        {isNumeric ? (
+          <AnimatedNumber
+            value={value as number}
+            decimals={Number.isInteger(value) ? 0 : 1}
+            suffix={unit ? ` ${unit}` : ''}
+          />
+        ) : (
+          formatted
+        )}
       </div>
       {(subtitle || deltaPct !== undefined || sampleSize !== undefined) && (
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--ink-secondary)]">

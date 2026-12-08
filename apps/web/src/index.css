@@ -76,6 +76,10 @@
   --chart-grid: #e2e8f0;
   --chart-axis: #64748b;
 
+  --motion-micro: 120ms;
+  --motion-component: 200ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   /* Compatibility aliases for map / chart components */
   --teal-normal: var(--primary);
   --teal-dark: var(--primary-hover);
@@ -386,4 +390,20 @@ textarea::placeholder {
 
 .animate-pulse-subtle {
   animation: pulse-subtle 2.5s infinite ease-in-out;
+}
+
+@keyframes skeleton-sweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface-hover) 25%,
+    var(--surface-subtle) 50%,
+    var(--surface-hover) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-sweep 1.6s infinite linear;
 }

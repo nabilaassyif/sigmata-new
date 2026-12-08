@@ -130,9 +130,9 @@ export function ComplaintMap({
         sources: {
           osm: {
             type: 'raster',
-            tiles: ['https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png'],
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
             tileSize: 256,
-            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            attribution: '&copy; OpenStreetMap contributors',
           },
         },
         layers: [{ id: 'osm-tiles', type: 'raster', source: 'osm', minzoom: 0, maxzoom: 19 }],
@@ -293,7 +293,8 @@ export function ComplaintMap({
       }
       if (!bounds.isEmpty()) {
         hasFittedOnceRef.current = true;
-        map.fitBounds(bounds, { padding: 50, maxZoom: 13.5, duration: 400 });
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        map.fitBounds(bounds, { padding: 50, maxZoom: 13.5, duration: reduced ? 0 : 400 });
       }
     }
   }, [geojson, viewportFilterEnabled]);
@@ -305,7 +306,8 @@ export function ComplaintMap({
     const item = complaintsByIdRef.current.get(selectedComplaintId);
     const pos = item ? hasValidCoords(item) : null;
     if (pos) {
-      map.easeTo({ center: [pos.lng, pos.lat], zoom: Math.max(map.getZoom(), 14), duration: 450 });
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      map.easeTo({ center: [pos.lng, pos.lat], zoom: Math.max(map.getZoom(), 14), duration: reduced ? 0 : 450 });
     }
   }, [selectedComplaintId]);
 

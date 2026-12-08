@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -8,6 +9,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
+import { MOTION_DURATION, MOTION_EASE } from '../../lib/motion';
 import {
   lifecycleApi,
   type InternalQueueComplaint,
@@ -376,10 +378,38 @@ export function DashboardOverview({
                   );
                 })}
 
+                {hoverBucketIdx !== null && chartSeries.buckets[hoverBucketIdx] && (
+                  <line
+                    x1={pointX(hoverBucketIdx)}
+                    y1={padT}
+                    x2={pointX(hoverBucketIdx)}
+                    y2={padT + innerH}
+                    stroke="var(--border-strong)"
+                    strokeDasharray="2 2"
+                    strokeWidth="1"
+                  />
+                )}
+
                 {/* Incoming line (Teal) */}
-                <path d={incomingPath} fill="none" stroke="var(--chart-1)" strokeWidth="2.2" />
+                <motion.path
+                  d={incomingPath}
+                  fill="none"
+                  stroke="var(--chart-1)"
+                  strokeWidth="2.2"
+                  initial={{ pathLength: 0, opacity: 0.4 }}
+                  animate={{ pathLength: 1, opacity: 1 }}
+                  transition={{ duration: MOTION_DURATION.chart, ease: MOTION_EASE.standard }}
+                />
                 {/* Resolved line (Blue) */}
-                <path d={resolvedPath} fill="none" stroke="var(--chart-2)" strokeWidth="2.2" />
+                <motion.path
+                  d={resolvedPath}
+                  fill="none"
+                  stroke="var(--chart-2)"
+                  strokeWidth="2.2"
+                  initial={{ pathLength: 0, opacity: 0.4 }}
+                  animate={{ pathLength: 1, opacity: 1 }}
+                  transition={{ duration: MOTION_DURATION.chart, delay: 0.08, ease: MOTION_EASE.standard }}
+                />
 
                 {/* Data nodes + month labels */}
                 {chartSeries.buckets.map((b, i) => {

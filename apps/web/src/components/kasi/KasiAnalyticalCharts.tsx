@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import { motion } from 'motion/react';
+import { MOTION_DURATION, MOTION_EASE } from '../../lib/motion';
+
 interface BarItem {
   label: string;
   value: number;
@@ -55,11 +59,18 @@ export function KasiHorizontalBarChart({
               </span>
             </div>
             <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-neutral-100">
-              <div className={`h-full rounded-full ${barColorClass}`} style={{ width: `${pct}%` }} />
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${pct}%` }}
+                transition={{ duration: 0.45, ease: MOTION_EASE.standard }}
+                className={`h-full rounded-full ${barColorClass}`}
+              />
               {secPct > 0 && (
-                <div
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${secPct}%` }}
+                  transition={{ duration: 0.45, delay: 0.06, ease: MOTION_EASE.standard }}
                   className={`absolute top-0 left-0 h-full rounded-full ${secondaryColorClass}`}
-                  style={{ width: `${secPct}%` }}
                 />
               )}
             </div>
@@ -79,6 +90,8 @@ interface SeriesPoint {
 }
 
 export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
   if (!series || series.length === 0) {
     return (
       <div className="py-10 text-center text-xs text-neutral-500">
@@ -130,18 +143,29 @@ export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
 
   const labelStep = Math.max(1, Math.ceil(series.length / 7));
 
+  const hoveredPoint = hoverIdx !== null ? series[hoverIdx] : null;
+
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-600">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[var(--primary)]" /> Pengaduan Masuk
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Diselesaikan
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-600" /> Ditolak
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[var(--primary)]" /> Pengaduan Masuk
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Diselesaikan
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-600" /> Ditolak
+          </span>
+        </div>
+        {hoveredPoint && (
+          <div className="font-data rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] text-[var(--ink)]">
+            {hoveredPoint.bucketStart}: <strong>{hoveredPoint.inflow}</strong> masuk ·{' '}
+            <strong className="text-[var(--success)]">{hoveredPoint.resolved}</strong> selesai ·{' '}
+            <strong className="text-[var(--danger)]">{hoveredPoint.rejected}</strong> ditolak
+          </div>
+        )}
       </div>
 
       <div className="w-full overflow-x-auto">
@@ -150,6 +174,7 @@ export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
           role="img"
           aria-label="Grafik tren pengaduan masuk dan diselesaikan"
           className="h-56 w-full min-w-[480px]"
+          onMouseLeave={() => setHoverIdx(null)}
         >
           {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
             const y = padT + plotH * (1 - frac);
@@ -171,11 +196,48 @@ export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
             );
           })}
 
+          {hoverIdx !== null && series[hoverIdx] && (
+            <line
+              x1={toPoint(hoverIdx, 0).x}
+              y1={padT}
+              x2={toPoint(hoverIdx, 0).x}
+              y2={padT + plotH}
+              stroke="var(--border-strong)"
+              strokeDasharray="2 2"
+              strokeWidth="1"
+            />
+          )}
+
           {series.length > 1 && (
             <>
-              <path d={inflowPath} fill="none" stroke="var(--chart-1)" strokeWidth="2.5" />
-              <path d={resolvedPath} fill="none" stroke="var(--chart-success)" strokeWidth="2.2" />
-              <path d={rejectedPath} fill="none" stroke="var(--chart-danger)" strokeWidth="1.8" strokeDasharray="4 2" />
+              <motion.path
+                d={inflowPath}
+                fill="none"
+                stroke="var(--chart-1)"
+                strokeWidth="2.5"
+                initial={{ pathLength: 0, opacity: 0.4 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: MOTION_DURATION.chart, ease: MOTION_EASE.standard }}
+              />
+              <motion.path
+                d={resolvedPath}
+                fill="none"
+                stroke="var(--chart-success)"
+                strokeWidth="2.2"
+                initial={{ pathLength: 0, opacity: 0.4 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: MOTION_DURATION.chart, delay: 0.08, ease: MOTION_EASE.standard }}
+              />
+              <motion.path
+                d={rejectedPath}
+                fill="none"
+                stroke="var(--chart-danger)"
+                strokeWidth="1.8"
+                strokeDasharray="4 2"
+                initial={{ pathLength: 0, opacity: 0.4 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: MOTION_DURATION.chart, delay: 0.14, ease: MOTION_EASE.standard }}
+              />
             </>
           )}
 
@@ -183,15 +245,27 @@ export function KasiVolumeTrendChart({ series }: { series: SeriesPoint[] }) {
             const ptIn = toPoint(idx, s.inflow);
             const ptRes = toPoint(idx, s.resolved);
             const ptRej = toPoint(idx, s.rejected);
+            const active = hoverIdx === idx;
             return (
-              <g key={s.bucketStart}>
-                <circle cx={ptIn.x} cy={ptIn.y} r="3.5" fill="var(--chart-1)">
+              <g
+                key={s.bucketStart}
+                onMouseEnter={() => setHoverIdx(idx)}
+                className="cursor-pointer"
+              >
+                <rect
+                  x={ptIn.x - Math.max(8, stepX / 2)}
+                  y={padT}
+                  width={Math.max(16, stepX)}
+                  height={plotH}
+                  fill="transparent"
+                />
+                <circle cx={ptIn.x} cy={ptIn.y} r={active ? 5 : 3.5} fill="var(--chart-1)">
                   <title>{`${s.bucketStart}: Masuk ${s.inflow}, Selesai ${s.resolved}, Ditolak ${s.rejected}`}</title>
                 </circle>
-                <circle cx={ptRes.x} cy={ptRes.y} r="3" fill="var(--chart-success)">
+                <circle cx={ptRes.x} cy={ptRes.y} r={active ? 4.5 : 3} fill="var(--chart-success)">
                   <title>{`${s.bucketStart}: Selesai ${s.resolved}`}</title>
                 </circle>
-                <circle cx={ptRej.x} cy={ptRej.y} r="2.5" fill="var(--chart-danger)">
+                <circle cx={ptRej.x} cy={ptRej.y} r={active ? 4 : 2.5} fill="var(--chart-danger)">
                   <title>{`${s.bucketStart}: Ditolak ${s.rejected}`}</title>
                 </circle>
                 {idx % labelStep === 0 && (

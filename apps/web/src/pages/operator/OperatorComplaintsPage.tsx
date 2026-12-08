@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
+import { AnimatePresence, motion } from 'motion/react';
 import { Eye, X } from 'lucide-react';
+import { MOTION_EASE } from '../../lib/motion';
 import {
   lifecycleApi,
   WORKFLOW_STAGE_META,
@@ -230,11 +232,17 @@ export function OperatorComplaintsPage({
           />
         </div>
 
-        {selectedItem && (
-          <aside
-            aria-label="Inspektur cepat pengaduan terpilih"
-            className="sticky top-[60px] space-y-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5 text-xs"
-          >
+        <AnimatePresence>
+          {selectedItem && (
+            <motion.aside
+              key={selectedItem.complaintId}
+              initial={{ opacity: 0, x: 14 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 14 }}
+              transition={{ duration: 0.18, ease: MOTION_EASE.standard }}
+              aria-label="Inspektur cepat pengaduan terpilih"
+              className="sticky top-[60px] space-y-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-3.5 text-xs"
+            >
             <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] pb-2.5">
               <div className="min-w-0">
                 <div className="font-data text-xs font-semibold text-[var(--primary)]">
@@ -336,8 +344,9 @@ export function OperatorComplaintsPage({
               <Eye className="h-3.5 w-3.5" />
               Buka Tinjauan Lengkap
             </button>
-          </aside>
+          </motion.aside>
         )}
+        </AnimatePresence>
       </div>
     </div>
   );

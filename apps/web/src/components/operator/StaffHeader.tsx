@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { AnimatePresence, motion } from 'motion/react';
 import { Bell, ChevronDown, ChevronRight, LogOut, Menu, Search, User } from 'lucide-react';
 import type { OperationalActivityItem } from '../../api/lifecycle';
 import { ThemeToggleButton } from '../../lib/theme';
+import { MOTION_EASE, popoverVariants } from '../../lib/motion';
 import { OperatorAvailabilityControl } from './OperatorAvailabilityControl';
 
 export interface BreadcrumbItem {
@@ -126,9 +128,15 @@ export function StaffHeader({
               <span className="text-[var(--border-strong)]">/</span>
             </nav>
           )}
-          <h1 className="truncate text-sm font-semibold tracking-[-0.01em] text-[var(--ink)]">
+          <motion.h1
+            key={pageTitle}
+            initial={{ opacity: 0, y: 2 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.16, ease: MOTION_EASE.standard }}
+            className="truncate text-sm font-semibold tracking-[-0.01em] text-[var(--ink)]"
+          >
             {pageTitle}
-          </h1>
+          </motion.h1>
         </div>
       </div>
 
@@ -185,12 +193,17 @@ export function StaffHeader({
             )}
           </button>
 
-          {notifOpen && (
-            <div
-              role="region"
-              aria-label={`Daftar ${notificationTitle}`}
-              className="absolute right-0 z-30 mt-1.5 w-80 overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)] shadow-md sm:w-96"
-            >
+          <AnimatePresence>
+            {notifOpen && (
+              <motion.div
+                role="region"
+                aria-label={`Daftar ${notificationTitle}`}
+                variants={popoverVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                className="absolute right-0 z-30 mt-1.5 w-80 origin-top-right overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)] shadow-md sm:w-96"
+              >
               <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2">
                 <span className="text-xs font-semibold text-[var(--ink)]">{notificationTitle}</span>
                 <span className="font-data rounded border border-[var(--primary-border)] bg-[var(--primary-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--primary)]">
@@ -263,8 +276,9 @@ export function StaffHeader({
                   ))
                 )}
               </div>
-            </div>
-          )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Account Dropdown */}
@@ -293,31 +307,39 @@ export function StaffHeader({
             <ChevronDown className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
           </button>
 
-          {profileMenuOpen && (
-            <div className="absolute right-0 z-30 mt-1.5 w-56 rounded-md border border-[var(--border)] bg-[var(--surface)] p-1 text-xs shadow-md">
-              <div className="border-b border-[var(--border)] px-2.5 py-1.5">
-                <div className="truncate font-semibold text-[var(--ink)]">{staffDisplayName}</div>
-                <div className="truncate text-[11px] text-[var(--ink-muted)]">{municipalityName}</div>
-              </div>
-              <Link
-                to="/profil"
-                onClick={() => setProfileMenuOpen(false)}
-                className="mt-1 flex w-full items-center gap-2 rounded px-2.5 py-1.5 font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]"
+          <AnimatePresence>
+            {profileMenuOpen && (
+              <motion.div
+                variants={popoverVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                className="absolute right-0 z-30 mt-1.5 w-56 origin-top-right rounded-md border border-[var(--border)] bg-[var(--surface)] p-1 text-xs shadow-md"
               >
-                <User className="h-3.5 w-3.5 text-[var(--primary)]" />
-                {profileLinkLabel}
-              </Link>
-              <form action={`${authPath}/logout`} method="post">
-                <button
-                  type="submit"
-                  className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 font-medium text-[var(--danger)] hover:bg-[var(--danger-subtle)]"
+                <div className="border-b border-[var(--border)] px-2.5 py-1.5">
+                  <div className="truncate font-semibold text-[var(--ink)]">{staffDisplayName}</div>
+                  <div className="truncate text-[11px] text-[var(--ink-muted)]">{municipalityName}</div>
+                </div>
+                <Link
+                  to="/profil"
+                  onClick={() => setProfileMenuOpen(false)}
+                  className="mt-1 flex w-full items-center gap-2 rounded px-2.5 py-1.5 font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]"
                 >
-                  <LogOut className="h-3.5 w-3.5" />
-                  Keluar
-                </button>
-              </form>
-            </div>
-          )}
+                  <User className="h-3.5 w-3.5 text-[var(--primary)]" />
+                  {profileLinkLabel}
+                </Link>
+                <form action={`${authPath}/logout`} method="post">
+                  <button
+                    type="submit"
+                    className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 font-medium text-[var(--danger)] hover:bg-[var(--danger-subtle)]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Keluar
+                  </button>
+                </form>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </header>

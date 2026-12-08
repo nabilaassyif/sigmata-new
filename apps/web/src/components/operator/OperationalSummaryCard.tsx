@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { ArrowUpRight } from 'lucide-react';
+import { AnimatedNumber } from '../ui/motion';
 
 interface OperationalSummaryCardProps {
   title: string;
@@ -95,7 +96,7 @@ export function OperationalSummaryCard({
             count > 0 ? styles.countColor : 'text-[var(--ink)]'
           }`}
         >
-          {count.toLocaleString('id-ID')}
+          <AnimatedNumber value={count} />
         </span>
         <span
           className={`truncate text-[11px] ${

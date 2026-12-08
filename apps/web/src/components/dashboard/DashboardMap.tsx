@@ -148,9 +148,9 @@ export function DashboardMap({ complaints, municipalityCode, municipalityName, o
         sources: {
           osm: {
             type: 'raster',
-            tiles: ['https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png'],
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
             tileSize: 256,
-            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            attribution: '&copy; OpenStreetMap contributors',
           },
         },
         layers: [
@@ -270,7 +270,8 @@ export function DashboardMap({ complaints, municipalityCode, municipalityName, o
     });
 
     if (complaints.length > 0 && !bounds.isEmpty()) {
-      map.fitBounds(bounds, { padding: 55, maxZoom: 13.2, duration: 500 });
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      map.fitBounds(bounds, { padding: 55, maxZoom: 13.2, duration: reduced ? 0 : 450 });
     }
   }, [complaints, baseCenter, hotspot.center]);
 

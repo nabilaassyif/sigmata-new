@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import type { OperationalActivityItem } from '../../api/lifecycle';
 import { useTheme } from '../../lib/theme';
 import { CommandPalette } from '../shared/CommandPalette';
+import { PageTransition } from '../ui/motion';
 import { StaffHeader, type BreadcrumbItem, type HeaderAlertItem } from './StaffHeader';
 import { DEFAULT_OPR_NAV_GROUPS, StaffSidebar, type StaffNavGroup } from './StaffSidebar';
 
@@ -56,6 +57,7 @@ export function StaffAppShell({
   children,
 }: StaffAppShellProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { theme, toggleTheme } = useTheme();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -111,7 +113,9 @@ export function StaffAppShell({
           onOpenCommandPalette={needsOnboarding ? undefined : () => setCommandOpen(true)}
         />
 
-        <main className="flex-1 p-3.5 lg:p-4">{children}</main>
+        <main className="flex-1 p-3.5 lg:p-4">
+          <PageTransition routeKey={location.pathname}>{children}</PageTransition>
+        </main>
       </div>
 
       {!needsOnboarding && (

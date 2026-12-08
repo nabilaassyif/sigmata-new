@@ -1,4 +1,7 @@
-import { AlertTriangle, Bot, CheckCircle2, Clock, Cpu, RefreshCw, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { AlertTriangle, Bot, CheckCircle2, ChevronDown, Clock, Cpu, RefreshCw, XCircle } from 'lucide-react';
+import { collapseVariants, MOTION_EASE } from '../../lib/motion';
 import type { InferenceJobRecord, PredictionRecord } from '../../api/lifecycle';
 
 export type InferenceDisplayState =
@@ -87,6 +90,8 @@ export function AIRecommendationPanel({
   reclassifying,
   onTriggerReclassify,
 }: AIRecommendationPanelProps) {
+  const [showAlternatives, setShowAlternatives] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const { state, currentPrediction, latestPrediction, latestJob } = deriveInferenceDisplayState(
     contextVersion,
     predictions,
@@ -204,9 +209,11 @@ export function AIRecommendationPanel({
                     <span>{(displayPred.categoryConfidence * 100).toFixed(1)}%</span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[var(--surface-hover)]">
-                    <div
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(100, Math.max(2, displayPred.categoryConfidence * 100))}%` }}
+                      transition={{ duration: 0.45, ease: MOTION_EASE.standard }}
                       className="h-full rounded-sm bg-[var(--primary)]"
-                      style={{ width: `${Math.min(100, Math.max(2, displayPred.categoryConfidence * 100))}%` }}
                     />
                   </div>
                 </div>
@@ -225,9 +232,11 @@ export function AIRecommendationPanel({
                     <span>{(displayPred.agencyConfidence * 100).toFixed(1)}%</span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[var(--surface-hover)]">
-                    <div
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(100, Math.max(2, displayPred.agencyConfidence * 100))}%` }}
+                      transition={{ duration: 0.45, delay: 0.06, ease: MOTION_EASE.standard }}
                       className="h-full rounded-sm bg-[var(--primary)]"
-                      style={{ width: `${Math.min(100, Math.max(2, displayPred.agencyConfidence * 100))}%` }}
                     />
                   </div>
                 </div>
@@ -253,31 +262,55 @@ export function AIRecommendationPanel({
           </p>
 
           {(displayPred.alternatives?.categories?.length || displayPred.alternatives?.agencies?.length) ? (
-            <div className="grid gap-2 border-t border-[var(--border)] pt-2 sm:grid-cols-2">
-              {displayPred.alternatives?.categories && displayPred.alternatives.categories.length > 0 && (
-                <div>
-                  <div className="text-[11px] font-semibold text-[var(--ink)]">Alternatif Kategori:</div>
-                  <ul className="mt-1 space-y-0.5 text-[11px] text-[var(--ink-secondary)]">
-                    {displayPred.alternatives.categories.slice(0, 3).map((alt) => (
-                      <li key={alt.label} className="font-data">
-                        · <span className="font-sans">{alt.label}</span> ({(alt.confidence * 100).toFixed(1)}%)
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {displayPred.alternatives?.agencies && displayPred.alternatives.agencies.length > 0 && (
-                <div>
-                  <div className="text-[11px] font-semibold text-[var(--ink)]">Alternatif OPD:</div>
-                  <ul className="mt-1 space-y-0.5 text-[11px] text-[var(--ink-secondary)]">
-                    {displayPred.alternatives.agencies.slice(0, 3).map((alt) => (
-                      <li key={alt.label} className="font-data">
-                        · <span className="font-sans">{alt.label}</span> ({(alt.confidence * 100).toFixed(1)}%)
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+            <div className="border-t border-[var(--border)] pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAlternatives((prev) => !prev)}
+                aria-expanded={showAlternatives}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+              >
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform duration-150 ${showAlternatives ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+                Alternatif Kategori &amp; OPD ({(displayPred.alternatives?.categories?.length || 0) + (displayPred.alternatives?.agencies?.length || 0)})
+              </button>
+              <AnimatePresence initial={false}>
+                {showAlternatives && (
+                  <motion.div
+                    variants={collapseVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    className="grid gap-2 overflow-hidden pt-2 sm:grid-cols-2"
+                  >
+                    {displayPred.alternatives?.categories && displayPred.alternatives.categories.length > 0 && (
+                      <div>
+                        <div className="text-[11px] font-semibold text-[var(--ink)]">Alternatif Kategori:</div>
+                        <ul className="mt-1 space-y-0.5 text-[11px] text-[var(--ink-secondary)]">
+                          {displayPred.alternatives.categories.slice(0, 3).map((alt) => (
+                            <li key={alt.label} className="font-data">
+                              · <span className="font-sans">{alt.label}</span> ({(alt.confidence * 100).toFixed(1)}%)
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {displayPred.alternatives?.agencies && displayPred.alternatives.agencies.length > 0 && (
+                      <div>
+                        <div className="text-[11px] font-semibold text-[var(--ink)]">Alternatif OPD:</div>
+                        <ul className="mt-1 space-y-0.5 text-[11px] text-[var(--ink-secondary)]">
+                          {displayPred.alternatives.agencies.slice(0, 3).map((alt) => (
+                            <li key={alt.label} className="font-data">
+                              · <span className="font-sans">{alt.label}</span> ({(alt.confidence * 100).toFixed(1)}%)
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           ) : null}
 
@@ -292,39 +325,60 @@ export function AIRecommendationPanel({
         </div>
       )}
 
-      {/* Prediction History */}
+      {/* Prediction History (progressive disclosure) */}
       {predictions.length > 0 && (
         <div>
-          <h4 className="text-xs font-semibold text-[var(--ink-secondary)]">
+          <button
+            type="button"
+            onClick={() => setShowHistory((prev) => !prev)}
+            aria-expanded={showHistory}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+          >
+            <ChevronDown
+              className={`h-3.5 w-3.5 transition-transform duration-150 ${showHistory ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
             Riwayat Prediksi ({predictions.length})
-          </h4>
-          <div className="mt-1.5 max-h-40 space-y-1.5 overflow-y-auto">
-            {predictions.map((p) => (
-              <div
-                key={p.predictionId}
-                className="flex items-center justify-between gap-2 rounded border border-[var(--border)] px-2.5 py-1.5 text-xs"
+          </button>
+          <AnimatePresence initial={false}>
+            {showHistory && (
+              <motion.div
+                variants={collapseVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                className="overflow-hidden"
               >
-                <div className="min-w-0">
-                  <div className="truncate font-medium text-[var(--ink)]">
-                    <span className="font-data">v{p.contextVersion}:</span> {p.predictedCategory || '-'} →{' '}
-                    {p.predictedAgency || '-'}
-                  </div>
-                  <div className="font-data text-[11px] text-[var(--ink-muted)]">
-                    {p.modelVersion} · {new Date(p.createdAt).toLocaleString('id-ID')}
-                  </div>
+                <div className="mt-1.5 max-h-40 space-y-1.5 overflow-y-auto">
+                  {predictions.map((p) => (
+                    <div
+                      key={p.predictionId}
+                      className="flex items-center justify-between gap-2 rounded border border-[var(--border)] px-2.5 py-1.5 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate font-medium text-[var(--ink)]">
+                          <span className="font-data">v{p.contextVersion}:</span> {p.predictedCategory || '-'} →{' '}
+                          {p.predictedAgency || '-'}
+                        </div>
+                        <div className="font-data text-[11px] text-[var(--ink-muted)]">
+                          {p.modelVersion} · {new Date(p.createdAt).toLocaleString('id-ID')}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${
+                          p.isStale
+                            ? 'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning)]'
+                            : 'border-[var(--success-border)] bg-[var(--success-subtle)] text-[var(--success)]'
+                        }`}
+                      >
+                        {p.isStale ? 'Usang (Stale)' : 'Terkini'}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <span
-                  className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${
-                    p.isStale
-                      ? 'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning)]'
-                      : 'border-[var(--success-border)] bg-[var(--success-subtle)] text-[var(--success)]'
-                  }`}
-                >
-                  {p.isStale ? 'Usang (Stale)' : 'Terkini'}
-                </span>
-              </div>
-            ))}
-          </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
     </section>
