@@ -15,6 +15,7 @@ export function BerandaPage({
   onRefreshFeed,
   username = 'Warga',
   avatarUrl = null,
+  unreadChatCount = 0,
   onShowToast,
 }) {
   const [selectedReport, setSelectedReport] = useState(null);
@@ -88,6 +89,7 @@ export function BerandaPage({
       <Navbar
         onMenuClick={onOpenMenu}
         onSearchClick={onOpenSearch}
+        hasUnreadChat={unreadChatCount > 0}
         onLogoClick={() => {
           onRefreshFeed?.();
           window.scrollTo({ top: 0, behavior: 'smooth' });

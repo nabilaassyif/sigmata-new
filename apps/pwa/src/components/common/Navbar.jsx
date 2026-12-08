@@ -18,6 +18,7 @@ export function Navbar({
   onHelpClick,
   onLogoClick,
   rightAction,
+  hasUnreadChat = false,
 }) {
   if (type === 'form') {
     return (
@@ -73,10 +74,11 @@ export function Navbar({
       <button
         type="button"
         onClick={onMenuClick}
-        className="sig-navbar__btn"
+        className="sig-navbar__btn sig-navbar__menu-btn"
         aria-label="Buka Menu"
       >
         <MenuIcon size={22} color="var(--text-secondary)" />
+        {hasUnreadChat && <span className="sig-navbar__unread-dot" aria-hidden="true" />}
       </button>
 
       <button

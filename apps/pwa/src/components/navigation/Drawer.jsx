@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HomeIcon, ClockHistoryIcon, UserIcon, ArrowRightIcon } from '../icons/Icons';
+import { HomeIcon, ClockHistoryIcon, UserIcon, ArrowRightIcon, ChatIcon } from '../icons/Icons';
 import { Button } from '../common/Button';
 import { ThemeToggleButton } from '../common/ThemeToggleButton';
 import { api } from '../../api';
@@ -12,6 +12,7 @@ export function Drawer({
   username = 'Warga',
   municipalityLabel = '',
   avatarUrl = null,
+  unreadChatCount = 0,
 }) {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -58,7 +59,7 @@ export function Drawer({
                 onClose?.();
               }}
             >
-              Edit profile & preferensi
+              Edit profile
             </button>
           </div>
         </div>
@@ -93,6 +94,23 @@ export function Drawer({
                 <ClockHistoryIcon size={20} />
               </span>
               <span className="sig-drawer__nav-label">Riwayat</span>
+            </button>
+
+            <button
+              type="button"
+              className={`sig-drawer__nav-item ${activePage === 'chat' ? 'is-active' : ''}`}
+              onClick={() => {
+                onSelectPage('chat');
+                onClose?.();
+              }}
+            >
+              <span className="sig-drawer__nav-icon">
+                <ChatIcon size={20} filled={activePage === 'chat'} />
+              </span>
+              <span className="sig-drawer__nav-label">Chat</span>
+              {unreadChatCount > 0 && (
+                <span className="sig-nav-unread-pill">+{unreadChatCount}</span>
+              )}
             </button>
 
             <button
@@ -140,7 +158,7 @@ export function Drawer({
             <p className="sig-modal__body" style={{ textAlign: 'center', marginBottom: '16px' }}>
               Kamu masuk sebagai <strong>{username}</strong>. Kamu bisa masuk kembali kapan saja untuk memantau status & SLA laporanmu.
             </p>
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div className="sig-logout-modal__actions">
               <Button
                 type="button"
                 variant="secondary"

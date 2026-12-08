@@ -17,6 +17,7 @@ export function RiwayatPage({
   onShowToast,
   onRefresh,
   loading = false,
+  unreadChatCount = 0,
 }) {
   const [selectedReport, setSelectedReport] = useState(() => initialSelectedReport);
   const [sort, setSort] = useState('terbaru');
@@ -150,6 +151,7 @@ export function RiwayatPage({
       <Navbar
         onMenuClick={onOpenMenu}
         onSearchClick={onOpenSearch}
+        hasUnreadChat={unreadChatCount > 0}
       />
 
       <RiwayatFilterBar

@@ -6,6 +6,7 @@ import { DesktopLeftRail, DesktopRightRail } from './components/navigation/Deskt
 import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 import { BerandaPage } from './pages/BerandaPage';
 import { RiwayatPage } from './pages/RiwayatPage';
+import { ChatPage } from './pages/ChatPage';
 import { InputLaporanPage } from './pages/InputLaporanPage';
 import { TerimaKasihPage } from './pages/TerimaKasihPage';
 import { PencarianPage } from './pages/PencarianPage';
@@ -86,6 +87,7 @@ function AppShell() {
   const [toastMessage, setToastMessage] = useState('');
   const [searchKeyword, setSearchKeyword] = useState('');
   const [searchLaunchId, setSearchLaunchId] = useState(0);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
 
   const applyProfileMetadata = useCallback((data) => {
     const p = data?.profile;
@@ -126,11 +128,24 @@ function AppShell() {
     }
   }, []);
 
+  const refreshConversations = useCallback(async () => {
+    try {
+      if (api.listConversations) {
+        const list = await api.listConversations();
+        const total = (list || []).reduce((acc, c) => acc + Number(c?.unreadCount || 0), 0);
+        setUnreadChatCount(total);
+      }
+    } catch {
+      // Keep current unread count
+    }
+  }, []);
+
   useEffect(() => {
     void refreshProfile();
     void refreshFeed();
     void refreshDrafts();
-  }, [refreshProfile, refreshFeed, refreshDrafts]);
+    void refreshConversations();
+  }, [refreshProfile, refreshFeed, refreshDrafts, refreshConversations]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -151,6 +166,7 @@ function AppShell() {
     }
     if (page === 'beranda') void refreshFeed();
     if (page === 'profile') void refreshProfile();
+    if (page === 'chat') void refreshConversations();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -270,6 +286,20 @@ function AppShell() {
               void refreshMyReports();
               void refreshDrafts();
             }}
+            unreadChatCount={unreadChatCount}
+          />
+        );
+      case 'chat':
+        return (
+          <ChatPage
+            onOpenMenu={() => setIsDrawerOpen(true)}
+            onOpenSearch={() => handleJumpToSearch('')}
+            onLogoClick={() => navigateTo('beranda')}
+            myReports={myReports}
+            userLocation={userLocation}
+            unreadChatCount={unreadChatCount}
+            onRefreshConversations={refreshConversations}
+            onShowToast={showToast}
           />
         );
       case 'terimakasih':
@@ -332,6 +362,7 @@ function AppShell() {
             onRefreshFeed={() => void refreshFeed()}
             username={displayName}
             avatarUrl={avatarUrl}
+            unreadChatCount={unreadChatCount}
             onShowToast={showToast}
           />
         );
@@ -349,6 +380,7 @@ function AppShell() {
           municipalityLabel={userLocation}
           avatarUrl={avatarUrl}
           myReportsCount={myReports.length}
+          unreadChatCount={unreadChatCount}
         />
       )}
 
@@ -362,6 +394,7 @@ function AppShell() {
             username={displayName}
             municipalityLabel={userLocation}
             avatarUrl={avatarUrl}
+            unreadChatCount={unreadChatCount}
           />
         )}
 
