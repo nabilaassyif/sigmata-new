@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
-DEFAULT_MAX_CONTEXT_CHARS = 4000
+DEFAULT_MAX_CONTEXT_CHARS = 32000
 
 
 def serialize_effective_context(
@@ -24,7 +24,7 @@ def serialize_effective_context(
     if not clean_title and not amendments:
         if len(description) <= max_chars:
             return description
-        return description[:max_chars]
+        raise ValueError('Complaint context exceeds the supported character limit')
 
     sections: list[str] = []
     if clean_title:
@@ -49,4 +49,4 @@ def serialize_effective_context(
     combined = '\n\n'.join(part for part in sections if part)
     if len(combined) <= max_chars:
         return combined
-    return combined[: max(1, max_chars - 3)].rstrip() + '...'
+    raise ValueError('Complaint context exceeds the supported character limit')

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
+from collections import OrderedDict
 from pathlib import Path
 from threading import Lock
 from uuid import uuid4
@@ -14,6 +16,7 @@ import torch
 from flax import nnx
 from transformers import AutoModel, AutoTokenizer
 
+from app.cpuRuntime import configureTorchThreads
 from src.data.labels import load_label_encoders as loadLabelEncoders
 from src.data.preprocess_raw import _clean_text as cleanText
 from src.embeddings.cache import EmbeddingStore
@@ -36,6 +39,7 @@ def _top_k_candidates(probs: np.ndarray, classes: list[str], k: int = 3) -> list
 
 class GraceModel:
     def __init__(self, root: Path):
+        configureTorchThreads(torch)
         modelDir = root / 'grace_core_ft'
 
         summary = json.loads((modelDir / 'training_summary.json').read_text(encoding='utf-8'))
@@ -63,14 +67,56 @@ class GraceModel:
         self.textModel = AutoModel.from_pretrained(root / 'encoder', local_files_only=True).eval()
         self.scrubber = PIIScrubber()
         self.lock = Lock()
+        self._similarity_cache = OrderedDict()
+
+    def similarity_scores(self, query: str, candidates: list[str]) -> list[float]:
+        # Cache only scrubbed-text hashes and embeddings, bounded to this model process.
+        def embed(text: str):
+            cleaned = cleanText(text, self.scrubber)
+            if not cleaned:
+                return None
+            key = hashlib.sha256(cleaned.encode('utf-8')).digest()
+            if key in self._similarity_cache:
+                self._similarity_cache.move_to_end(key)
+                return self._similarity_cache[key]
+            tokens = self.tokenizer('query: ' + cleaned, max_length=384, truncation=True, return_tensors='pt')
+            hidden = self.textModel(**tokens).last_hidden_state
+            mask = tokens['attention_mask'].unsqueeze(-1)
+            pooled = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1)
+            vector = torch.nn.functional.normalize(pooled, p=2, dim=1).cpu().numpy()[0]
+            self._similarity_cache[key] = vector
+            if len(self._similarity_cache) > 512:
+                self._similarity_cache.popitem(last=False)
+            return vector
+
+        with self.lock, torch.inference_mode():
+            base = embed(query)
+            if base is None:
+                return [0.0] * len(candidates)
+            scores = []
+            for text in candidates:
+                other = embed(text)
+                score = float(np.dot(base, other)) if other is not None else 0.0
+                scores.append(max(-1.0, min(1.0, score)) if np.isfinite(score) else 0.0)
+            return scores
 
     def predict_detailed(self, text: str, latitude: float | None, longitude: float | None) -> dict:
         with self.lock, torch.inference_mode():
             text = cleanText(text, self.scrubber)
-            tokens = self.tokenizer('query: ' + text, max_length=384, truncation=True, return_tensors='pt')
-            hidden = self.textModel(**tokens).last_hidden_state
-            mask = tokens['attention_mask'].unsqueeze(-1)
-            vector = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1)
+            tokens = self.tokenizer('query: ' + text, max_length=384, truncation=True, padding=True, return_overflowing_tokens=True, return_tensors='pt')
+            tokens.pop('overflow_to_sample_mapping', None)
+            if tokens['input_ids'].shape[0] > 16:
+                raise ValueError('Complaint context exceeds the supported token limit')
+            total = None
+            count = 0
+            for index in range(tokens['input_ids'].shape[0]):
+                chunk = {key: value[index:index + 1] for key, value in tokens.items()}
+                hidden = self.textModel(**chunk).last_hidden_state
+                mask = chunk['attention_mask'].unsqueeze(-1)
+                partial = (hidden * mask).sum(1)
+                total = partial if total is None else total + partial
+                count += int(mask.sum())
+            vector = total / max(count, 1)
             vector = torch.nn.functional.normalize(vector, p=2, dim=1).cpu().numpy().astype(np.float32)
             queryId = 'inference-' + str(uuid4())
             row = {'complaintID': queryId, 'timestamp': pd.Timestamp.now(tz='UTC').tz_localize(None),

@@ -6,7 +6,7 @@ import logging
 import os
 from pathlib import Path
 from time import perf_counter as perfCounter
-from typing import Literal, Protocol
+from typing import Annotated, Literal, Protocol
 from uuid import UUID, uuid4
 from weakref import WeakKeyDictionary
 
@@ -54,6 +54,12 @@ class PredictionRequest(BaseModel):
     taxonomyHints: dict[str, list[str]] | None = None
     municipalityCode: str | None = Field(default=None, max_length=64)
     geospatialContext: GeospatialContextInput | None = None
+
+
+class SimilarityRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    query: Annotated[str, Field(min_length=1, max_length=4000)]
+    candidates: list[Annotated[str, Field(min_length=1, max_length=4000)]] = Field(min_length=1, max_length=24)
 
 
 class InferenceErrorInfo(BaseModel):
@@ -172,6 +178,19 @@ def _run_model(model, serialized_text: str, lat: float | None, lng: float | None
     }
 
 
+@app.post('/v1/inference/similarity')
+async def similarity(request: SimilarityRequest):
+    model = getattr(app.state, 'model', None)
+    if model is None or not hasattr(model, 'similarity_scores'):
+        raise HTTPException(status_code=503, detail='Similarity model unavailable')
+    async with get_inference_semaphore():
+        try:
+            scores = await asyncio.wait_for(asyncio.to_thread(model.similarity_scores, request.query, request.candidates), timeout=INFERENCE_TIMEOUT_SECONDS)
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(status_code=504, detail='Similarity request timed out') from exc
+    return {'scores': scores, 'method': 'grace_encoder_cosine', 'experimental': True}
+
+
 @app.post('/v1/inference/predict', response_model=PredictionResponse)
 async def predict(request: PredictionRequest):
     req_id = request.requestId or str(uuid4())
@@ -191,11 +210,14 @@ async def predict(request: PredictionRequest):
         raise HTTPException(status_code=422, detail='Invalid coordinates: latitude and longitude must be paired valid WGS84 coordinates.')
 
     amendment_dicts = [item.model_dump() for item in request.acceptedAmendments]
-    serialized_text = serialize_effective_context(
-        description=request.description,
-        title=request.title,
-        accepted_amendments=amendment_dicts,
-    )
+    try:
+        serialized_text = serialize_effective_context(
+            description=request.description,
+            title=request.title,
+            accepted_amendments=amendment_dicts,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     started = perfCounter()
     timeout_s = max(0.05, float(os.getenv('INFERENCE_TIMEOUT_SECONDS', str(INFERENCE_TIMEOUT_SECONDS))))

@@ -1,0 +1,43 @@
+services:
+  inference:
+    image: sigmata-grace:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    cpus: '2.0'
+    mem_limit: 6g
+    environment:
+      GRACE_MODEL_DOWNLOAD: 'true'
+      GRACE_MODEL_ROOT: /app/model
+      GRACE_MODEL_REPO: LeBabyOx/grace-laksa
+      GRACE_MODEL_REVISION: ${GRACE_MODEL_REVISION:-c0b7110362767a5adcfc66af09011c60a13fa65a}
+      HF_TOKEN: ${HF_TOKEN:?Set HF_TOKEN in Arcane for the private model repository}
+      GRACE_TORCH_THREADS: '2'
+      GRACE_TORCH_INTEROP_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      TOKENIZERS_PARALLELISM: 'false'
+      INFERENCE_MAX_CONCURRENCY: '1'
+    volumes:
+      - grace_model:/app/model
+    networks:
+      grace:
+        aliases:
+          - inference
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=5)"]
+      interval: 15s
+      timeout: 7s
+      retries: 5
+      start_period: 10m
+
+volumes:
+  grace_model:
+    name: sigmata-grace-model
+
+networks:
+  grace:
+    name: sigmata-grace
