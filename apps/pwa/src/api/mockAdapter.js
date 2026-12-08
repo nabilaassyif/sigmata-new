@@ -1031,4 +1031,92 @@ export const mockAdapter = {
     localStorage.setItem('sigmata.mock.citizenProfile.v1', JSON.stringify(saved));
     return mockAdapter.getProfile();
   },
+
+  async getFeedbackEligibility(complaintId) {
+    await delay(120);
+    const fbStore = JSON.parse(localStorage.getItem('sigmata.mock.feedback.v1') || '{}');
+    const existing = fbStore[complaintId] || null;
+    if (existing) {
+      return {
+        complaintId,
+        eligible: false,
+        alreadySubmitted: true,
+        ineligibilityCode: 'ALREADY_SUBMITTED',
+        reason: 'Penilaian kepuasan untuk pengaduan ini sudah dikirim dan tidak dapat diubah.',
+        workflowStage: 'resolved',
+        resolutionState: 'substantively_resolved',
+        maxCommentLength: 2000,
+        submittedFeedback: existing,
+      };
+    }
+    const items = load();
+    const item = items[complaintId];
+    const resolved =
+      item && (item.workflowStage === 'resolved' || item.workflowStage === 'closed' || item.status === 'forwarded');
+    return {
+      complaintId,
+      eligible: Boolean(resolved),
+      alreadySubmitted: false,
+      ineligibilityCode: resolved ? null : 'COMPLAINT_NOT_RESOLVED',
+      reason: resolved
+        ? 'Laporan telah selesai secara substantif dan memenuhi syarat untuk menerima penilaian kepuasan masyarakat.'
+        : 'Penilaian kepuasan hanya tersedia setelah laporan selesai ditangani secara substantif.',
+      workflowStage: item?.workflowStage || 'in_progress',
+      resolutionState: resolved ? 'substantively_resolved' : 'open',
+      maxCommentLength: 2000,
+    };
+  },
+
+  async getFeedback(complaintId) {
+    await delay(100);
+    const fbStore = JSON.parse(localStorage.getItem('sigmata.mock.feedback.v1') || '{}');
+    const existing = fbStore[complaintId];
+    if (!existing) {
+      const err = new Error('Penilaian kepuasan belum tersedia.');
+      err.status = 404;
+      throw err;
+    }
+    return existing;
+  },
+
+  async submitFeedback(complaintId, { serviceRating, speedRating, comment = '' }) {
+    await delay(180);
+    const svc = Number(serviceRating);
+    const spd = Number(speedRating);
+    if (!Number.isInteger(svc) || svc < 1 || svc > 5 || !Number.isInteger(spd) || spd < 1 || spd > 5) {
+      const err = new Error('Penilaian pelayanan dan kecepatan harus bernilai 1 hingga 5.');
+      err.status = 400;
+      throw err;
+    }
+    const trimmed = String(comment || '').trim();
+    if ([...trimmed].length > 2000) {
+      const err = new Error('Komentar maksimal 2.000 karakter.');
+      err.status = 400;
+      throw err;
+    }
+    const fbStore = JSON.parse(localStorage.getItem('sigmata.mock.feedback.v1') || '{}');
+    if (fbStore[complaintId]) {
+      const err = new Error('Penilaian kepuasan untuk pengaduan ini sudah dikirim sebelumnya.');
+      err.status = 409;
+      throw err;
+    }
+    const items = load();
+    const item = items[complaintId];
+    const created = {
+      feedbackId: crypto.randomUUID(),
+      complaintId,
+      municipalityId: '00000000-0000-0000-0000-000000000001',
+      responsibleOpdId: null,
+      responsibleOpdLabel: item?.agency || 'Dinas Pekerjaan Umum',
+      categoryLabel: item?.category || 'Infrastruktur',
+      serviceRating: svc,
+      speedRating: spd,
+      comment: trimmed || null,
+      absaStatus: trimmed ? 'disabled' : 'skipped',
+      createdAt: new Date().toISOString(),
+    };
+    fbStore[complaintId] = created;
+    localStorage.setItem('sigmata.mock.feedback.v1', JSON.stringify(fbStore));
+    return created;
+  },
 };

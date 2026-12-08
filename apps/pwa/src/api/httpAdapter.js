@@ -265,4 +265,20 @@ export const httpAdapter = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(profile),
     }),
+
+  // Citizen Satisfaction Feedback (v1)
+  getFeedbackEligibility: (complaintId) =>
+    request(`${V1}/complaints/${encodeURIComponent(complaintId)}/feedback/eligibility`),
+  getFeedback: (complaintId) =>
+    request(`${V1}/complaints/${encodeURIComponent(complaintId)}/feedback`),
+  submitFeedback: (complaintId, { serviceRating, speedRating, comment = '' }) =>
+    request(`${V1}/complaints/${encodeURIComponent(complaintId)}/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        serviceRating: Number(serviceRating),
+        speedRating: Number(speedRating),
+        comment: String(comment || ''),
+      }),
+    }),
 };

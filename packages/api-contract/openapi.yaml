@@ -584,6 +584,154 @@ components:
         dataAvailabilityNotes:
           type: array
           items: { type: string }
+    FeedbackAspectEnum:
+      type: string
+      enum:
+        - response_speed
+        - resolution_effectiveness
+        - staff_professionalism
+        - communication_quality
+        - procedural_accessibility
+        - transparency
+        - resolution_durability
+        - fairness
+    FeedbackSentimentEnum:
+      type: string
+      enum:
+        - positive
+        - negative
+        - neutral
+        - mixed
+        - not_mentioned
+    CitizenFeedbackRecord:
+      type: object
+      required: [feedbackId, complaintId, municipalityId, responsibleOpdLabel, categoryLabel, serviceRating, speedRating, absaStatus, createdAt]
+      properties:
+        feedbackId: { type: string, format: uuid }
+        complaintId: { type: string, format: uuid }
+        municipalityId: { type: string, format: uuid }
+        responsibleOpdId: { type: [string, "null"], format: uuid }
+        responsibleOpdLabel: { type: string }
+        categoryLabel: { type: string }
+        serviceRating: { type: integer, minimum: 1, maximum: 5 }
+        speedRating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: [string, "null"] }
+        absaStatus: { type: string, enum: [pending, processing, completed, failed, skipped, disabled] }
+        createdAt: { type: string, format: date-time }
+    CitizenFeedbackSubmitRequest:
+      type: object
+      required: [serviceRating, speedRating]
+      properties:
+        serviceRating: { type: integer, minimum: 1, maximum: 5, description: Kepuasan terhadap Pelayanan }
+        speedRating: { type: integer, minimum: 1, maximum: 5, description: Kepuasan terhadap Kecepatan }
+        comment: { type: string, maxLength: 2000 }
+    FeedbackEligibilityResponse:
+      type: object
+      required: [complaintId, eligible, alreadySubmitted, reason, workflowStage, resolutionState, maxCommentLength]
+      properties:
+        complaintId: { type: string, format: uuid }
+        eligible: { type: boolean }
+        alreadySubmitted: { type: boolean }
+        ineligibilityCode: { type: [string, "null"] }
+        reason: { type: string }
+        workflowStage: { type: string }
+        resolutionState: { type: string }
+        maxCommentLength: { type: integer }
+        submittedFeedback: { $ref: "#/components/schemas/CitizenFeedbackRecord" }
+    RatingDimensionStats:
+      type: object
+      required: [count, mean, median, distribution]
+      properties:
+        count: { type: integer }
+        mean: { type: [number, "null"] }
+        median: { type: [number, "null"] }
+        distribution:
+          type: object
+          additionalProperties: { type: integer }
+    KasiFeedbackOverviewResponse:
+      type: object
+      required:
+        - municipalityId
+        - municipalityName
+        - periodFrom
+        - periodTo
+        - timezone
+        - minSampleThreshold
+        - insufficientSample
+        - totalResolvedComplaints
+        - totalFeedback
+        - responseRatePct
+        - serviceRating
+        - speedRating
+        - absaCoverage
+        - alignedSlaComparison
+        - aiDisclosure
+      properties:
+        municipalityId: { type: string, format: uuid }
+        municipalityName: { type: string }
+        periodFrom: { type: string, format: date-time }
+        periodTo: { type: string, format: date-time }
+        timezone: { type: string }
+        minSampleThreshold: { type: integer }
+        insufficientSample: { type: boolean }
+        totalResolvedComplaints: { type: integer }
+        totalFeedback: { type: integer }
+        responseRatePct: { type: [number, "null"] }
+        serviceRating: { $ref: "#/components/schemas/RatingDimensionStats" }
+        speedRating: { $ref: "#/components/schemas/RatingDimensionStats" }
+        absaCoverage:
+          type: object
+          properties:
+            absaEnabled: { type: boolean }
+            totalWithComment: { type: integer }
+            analyzedCount: { type: integer }
+            pendingCount: { type: integer }
+            processingCount: { type: integer }
+            failedCount: { type: integer }
+            skippedCount: { type: integer }
+            disabledCount: { type: integer }
+            coverageRatePct: { type: [number, "null"] }
+        alignedSlaComparison:
+          type: object
+          properties:
+            evaluatedInstances: { type: integer }
+            compliantInstances: { type: integer }
+            breachedInstances: { type: integer }
+            complianceRatePct: { type: [number, "null"] }
+        aiDisclosure: { type: string }
+    KasiFeedbackAspectsResponse:
+      type: object
+      required: [taxonomyVersion, promptVersion, minSampleThreshold, analyzedFeedbackCount, aiDisclosure, aspects, topDissatisfactionFactors]
+      properties:
+        taxonomyVersion: { type: string }
+        promptVersion: { type: string }
+        minSampleThreshold: { type: integer }
+        analyzedFeedbackCount: { type: integer }
+        aiDisclosure: { type: string }
+        aspects:
+          type: array
+          items:
+            type: object
+            required: [aspect, aspectLabel, analyzedFeedbackCount, mentionedCount, notMentionedCount, mentionFrequencyPct, positiveCount, negativeCount, neutralCount, mixedCount, positivePct, negativePct, neutralPct, mixedPct, insufficientSample]
+            properties:
+              aspect: { $ref: "#/components/schemas/FeedbackAspectEnum" }
+              aspectLabel: { type: string }
+              analyzedFeedbackCount: { type: integer }
+              mentionedCount: { type: integer }
+              notMentionedCount: { type: integer }
+              mentionFrequencyPct: { type: [number, "null"] }
+              positiveCount: { type: integer }
+              negativeCount: { type: integer }
+              neutralCount: { type: integer }
+              mixedCount: { type: integer }
+              positivePct: { type: [number, "null"] }
+              negativePct: { type: [number, "null"] }
+              neutralPct: { type: [number, "null"] }
+              mixedPct: { type: [number, "null"] }
+              insufficientSample: { type: boolean }
+        topDissatisfactionFactors:
+          type: array
+          items: { type: object }
 paths:
   /api/v1/complaints/drafts:
     post:
@@ -1189,3 +1337,91 @@ paths:
       summary: Read-only paginated audit log of append-only supervisory interventions (KASI-10)
       responses:
         "200": { description: Supervisory interventions history }
+  /api/v1/complaints/{complaintId}/feedback/eligibility:
+    get:
+      summary: Check authenticated owner eligibility for submitting satisfaction feedback on a resolved complaint
+      parameters:
+        - name: complaintId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Eligibility evaluation and existing feedback if already submitted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackEligibilityResponse" }
+        "403": { description: Not complaint owner or non-citizen account }
+        "404": { description: Complaint not found }
+  /api/v1/complaints/{complaintId}/feedback:
+    get:
+      summary: Retrieve submitted satisfaction feedback (complaint owner or municipality-scoped sectionHead/admin)
+      parameters:
+        - name: complaintId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Stored immutable citizen feedback record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CitizenFeedbackRecord" }
+        "403": { description: Unauthorized or cross-municipality denied }
+        "404": { description: Complaint or feedback not found }
+    post:
+      summary: Submit immutable citizen satisfaction ratings and optional comment for an eligible resolved complaint
+      parameters:
+        - name: complaintId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CitizenFeedbackSubmitRequest" }
+      responses:
+        "201":
+          description: Feedback recorded and optional async ABSA job created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CitizenFeedbackRecord" }
+        "400": { description: Invalid ratings or comment exceeding configured length }
+        "403": { description: Not complaint owner }
+        "409": { description: Duplicate feedback submission rejected }
+        "422": { description: Complaint not substantively resolved (unresolved, rejected, or administratively closed) }
+  /api/v1/kasi/feedback/overview:
+    get:
+      summary: Kasi executive overview of independent citizen satisfaction dimensions, response rate, aligned SLA comparison, and ABSA coverage
+      responses:
+        "200":
+          description: Municipality-scoped satisfaction & ABSA overview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KasiFeedbackOverviewResponse" }
+        "403": { description: Forbidden for non-sectionHead roles or cross-municipality scope }
+  /api/v1/kasi/feedback/trends:
+    get:
+      summary: Time-bucketed independent satisfaction rating and negative sentiment trends in Asia/Jakarta
+      responses:
+        "200": { description: Trend series with insufficient-sample markers }
+  /api/v1/kasi/feedback/opd:
+    get:
+      summary: Historical OPD breakdown of satisfaction dimensions, aligned SLA compliance, and dominant negative aspect
+      responses:
+        "200": { description: Historical OPD satisfaction rows (no composite score ranking) }
+  /api/v1/kasi/feedback/aspects:
+    get:
+      summary: 8-aspect zero-shot ABSA distribution (polarity rates exclude not_mentioned; mention frequency separate)
+      responses:
+        "200":
+          description: Aspect-level sentiment breakdown
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KasiFeedbackAspectsResponse" }
+  /api/v1/kasi/feedback/excerpts:
+    get:
+      summary: Paginated PII-redacted supporting excerpts from non-confidential feedback filtered by aspect and sentiment
+      responses:
+        "200": { description: Paginated redacted excerpts }

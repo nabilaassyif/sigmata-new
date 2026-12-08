@@ -358,6 +358,19 @@ func newHandler(v verifier, backends ...*bff) http.Handler {
 						backend.complaintWSHandler(rw, r)
 						return
 					}
+				case "feedback":
+					if len(parts) == 2 && r.Method == http.MethodGet {
+						w.getComplaintFeedbackHandler(rw, r)
+						return
+					}
+					if len(parts) == 2 && r.Method == http.MethodPost {
+						w.submitComplaintFeedbackHandler(rw, r)
+						return
+					}
+					if len(parts) == 3 && parts[2] == "eligibility" && r.Method == http.MethodGet {
+						w.getFeedbackEligibilityHandler(rw, r)
+						return
+					}
 				}
 				http.NotFound(rw, r)
 			})))
@@ -389,6 +402,11 @@ func newHandler(v verifier, backends ...*bff) http.Handler {
 			registerKasi("GET", "/geospatial", w.kasiGeospatialHandler)
 			registerKasi("GET", "/viral", w.kasiViralHandler)
 			registerKasi("GET", "/interventions", w.kasiInterventionsHandler)
+			registerKasi("GET", "/feedback/overview", w.kasiFeedbackOverviewHandler)
+			registerKasi("GET", "/feedback/trends", w.kasiFeedbackTrendsHandler)
+			registerKasi("GET", "/feedback/opd", w.kasiFeedbackOpdHandler)
+			registerKasi("GET", "/feedback/aspects", w.kasiFeedbackAspectsHandler)
+			registerKasi("GET", "/feedback/excerpts", w.kasiFeedbackExcerptsHandler)
 		}
 	}
 	return mux

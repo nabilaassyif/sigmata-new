@@ -795,6 +795,199 @@ export function assertKasiTrendsResponse(data: unknown): KasiTrendsResponse {
   return data as KasiTrendsResponse;
 }
 
+export type FeedbackAspectKey =
+  | 'response_speed'
+  | 'resolution_effectiveness'
+  | 'staff_professionalism'
+  | 'communication_quality'
+  | 'procedural_accessibility'
+  | 'transparency'
+  | 'resolution_durability'
+  | 'fairness';
+
+export type FeedbackSentimentKey =
+  | 'positive'
+  | 'negative'
+  | 'neutral'
+  | 'mixed'
+  | 'not_mentioned';
+
+export interface FeedbackFilterParams extends KasiFilterParams {
+  aspect?: FeedbackAspectKey | '';
+  sentiment?: Exclude<FeedbackSentimentKey, 'not_mentioned'> | '';
+}
+
+export interface KasiFeedbackOverviewResponse {
+  municipalityId: string;
+  municipalityName: string;
+  periodFrom: string;
+  periodTo: string;
+  timezone: string;
+  minSampleThreshold: number;
+  insufficientSample: boolean;
+  totalResolvedComplaints: number;
+  totalFeedback: number;
+  responseRatePct: number | null;
+  serviceRating: {
+    count: number;
+    mean: number | null;
+    median: number | null;
+    distribution: Record<string, number>;
+  };
+  speedRating: {
+    count: number;
+    mean: number | null;
+    median: number | null;
+    distribution: Record<string, number>;
+  };
+  absaCoverage: {
+    absaEnabled: boolean;
+    totalWithComment: number;
+    analyzedCount: number;
+    pendingCount: number;
+    processingCount: number;
+    failedCount: number;
+    skippedCount: number;
+    disabledCount: number;
+    coverageRatePct: number | null;
+  };
+  alignedSlaComparison: {
+    evaluatedInstances: number;
+    compliantInstances: number;
+    breachedInstances: number;
+    complianceRatePct: number | null;
+  };
+  aiDisclosure: string;
+}
+
+export interface KasiFeedbackTrendsResponse {
+  granularity: 'daily' | 'weekly' | 'monthly';
+  timezone: string;
+  minSampleThreshold: number;
+  series: Array<{
+    bucketKey: string;
+    responseCount: number;
+    avgServiceRating: number | null;
+    avgSpeedRating: number | null;
+    mentionedAspectCount: number;
+    negativeAspectCount: number;
+    negativeAspectRatePct: number | null;
+    insufficientSample: boolean;
+  }>;
+}
+
+export interface KasiFeedbackOpdResponse {
+  minSampleThreshold: number;
+  aiDisclosure: string;
+  items: Array<{
+    responsibleOpdId: string | null;
+    responsibleOpdLabel: string;
+    resolvedComplaints: number;
+    feedbackCount: number;
+    responseRatePct: number | null;
+    avgServiceRating: number | null;
+    avgSpeedRating: number | null;
+    alignedSlaCompliancePct: number | null;
+    alignedSlaEvaluated: number;
+    topNegativeAspect: FeedbackAspectKey | null;
+    topNegativeAspectLabel: string | null;
+    insufficientSample: boolean;
+  }>;
+}
+
+export interface KasiFeedbackAspectItem {
+  aspect: FeedbackAspectKey;
+  aspectLabel: string;
+  analyzedFeedbackCount: number;
+  mentionedCount: number;
+  notMentionedCount: number;
+  mentionFrequencyPct: number | null;
+  positiveCount: number;
+  negativeCount: number;
+  neutralCount: number;
+  mixedCount: number;
+  positivePct: number | null;
+  negativePct: number | null;
+  neutralPct: number | null;
+  mixedPct: number | null;
+  insufficientSample: boolean;
+}
+
+export interface KasiFeedbackAspectsResponse {
+  taxonomyVersion: string;
+  promptVersion: string;
+  minSampleThreshold: number;
+  analyzedFeedbackCount: number;
+  aiDisclosure: string;
+  aspects: KasiFeedbackAspectItem[];
+  topDissatisfactionFactors: KasiFeedbackAspectItem[];
+}
+
+export interface KasiFeedbackExcerptsResponse {
+  total: number;
+  limit: number;
+  offset: number;
+  items: Array<{
+    analysisId: string;
+    feedbackId: string;
+    aspect: FeedbackAspectKey;
+    aspectLabel: string;
+    sentiment: FeedbackSentimentKey;
+    evidenceExcerpt: string;
+    responsibleOpdLabel: string;
+    categoryLabel: string;
+    serviceRating: number;
+    speedRating: number;
+    modelId: string;
+    promptVersion: string;
+    createdAt: string;
+  }>;
+}
+
+export function assertKasiFeedbackOverviewResponse(
+  data: unknown
+): KasiFeedbackOverviewResponse {
+  const ep = '/api/v1/kasi/feedback/overview';
+  const root = assertRecord(data, ep, 'root');
+  assertString(root.municipalityId, ep, 'municipalityId');
+  assertNumber(root.minSampleThreshold, ep, 'minSampleThreshold');
+  assertBoolean(root.insufficientSample, ep, 'insufficientSample');
+  assertNumber(root.totalResolvedComplaints, ep, 'totalResolvedComplaints');
+  assertNumber(root.totalFeedback, ep, 'totalFeedback');
+  assertNullableNumber(root.responseRatePct, ep, 'responseRatePct');
+  const svc = assertRecord(root.serviceRating, ep, 'serviceRating');
+  assertNumber(svc.count, ep, 'serviceRating.count');
+  assertNullableNumber(svc.mean, ep, 'serviceRating.mean');
+  assertNullableNumber(svc.median, ep, 'serviceRating.median');
+  const spd = assertRecord(root.speedRating, ep, 'speedRating');
+  assertNumber(spd.count, ep, 'speedRating.count');
+  assertNullableNumber(spd.mean, ep, 'speedRating.mean');
+  assertNullableNumber(spd.median, ep, 'speedRating.median');
+  assertString(root.aiDisclosure, ep, 'aiDisclosure');
+  return data as KasiFeedbackOverviewResponse;
+}
+
+export function assertKasiFeedbackAspectsResponse(
+  data: unknown
+): KasiFeedbackAspectsResponse {
+  const ep = '/api/v1/kasi/feedback/aspects';
+  const root = assertRecord(data, ep, 'root');
+  assertString(root.taxonomyVersion, ep, 'taxonomyVersion');
+  assertString(root.promptVersion, ep, 'promptVersion');
+  assertNumber(root.analyzedFeedbackCount, ep, 'analyzedFeedbackCount');
+  assertString(root.aiDisclosure, ep, 'aiDisclosure');
+  const aspects = assertArray(root.aspects, ep, 'aspects');
+  for (const item of aspects) {
+    const row = assertRecord(item, ep, 'aspects[]');
+    assertString(row.aspect, ep, 'aspects[].aspect');
+    assertNumber(row.mentionedCount, ep, 'aspects[].mentionedCount');
+    assertNullableNumber(row.positivePct, ep, 'aspects[].positivePct');
+    assertNullableNumber(row.negativePct, ep, 'aspects[].negativePct');
+    assertBoolean(row.insufficientSample, ep, 'aspects[].insufficientSample');
+  }
+  return data as KasiFeedbackAspectsResponse;
+}
+
 export const kasiApi = {
   getDashboard: async (filters?: KasiFilterParams, signal?: AbortSignal) =>
     assertKasiDashboardResponse(
@@ -885,6 +1078,60 @@ export const kasiApi = {
   ) =>
     apiFetch<KasiInterventionsResponse>(
       `/api/v1/kasi/interventions${buildKasiFilterQuery({}, opts)}`,
+      { signal }
+    ),
+
+  getFeedbackOverview: async (filters?: FeedbackFilterParams, signal?: AbortSignal) =>
+    assertKasiFeedbackOverviewResponse(
+      await apiFetch<unknown>(
+        `/api/v1/kasi/feedback/overview${buildKasiFilterQuery(filters, {
+          aspect: filters?.aspect,
+          sentiment: filters?.sentiment,
+        })}`,
+        { signal }
+      )
+    ),
+
+  getFeedbackTrends: (filters?: FeedbackFilterParams, signal?: AbortSignal) =>
+    apiFetch<KasiFeedbackTrendsResponse>(
+      `/api/v1/kasi/feedback/trends${buildKasiFilterQuery(filters, {
+        aspect: filters?.aspect,
+        sentiment: filters?.sentiment,
+      })}`,
+      { signal }
+    ),
+
+  getFeedbackOpd: (filters?: FeedbackFilterParams, signal?: AbortSignal) =>
+    apiFetch<KasiFeedbackOpdResponse>(
+      `/api/v1/kasi/feedback/opd${buildKasiFilterQuery(filters, {
+        aspect: filters?.aspect,
+        sentiment: filters?.sentiment,
+      })}`,
+      { signal }
+    ),
+
+  getFeedbackAspects: async (filters?: FeedbackFilterParams, signal?: AbortSignal) =>
+    assertKasiFeedbackAspectsResponse(
+      await apiFetch<unknown>(
+        `/api/v1/kasi/feedback/aspects${buildKasiFilterQuery(filters, {
+          aspect: filters?.aspect,
+          sentiment: filters?.sentiment,
+        })}`,
+        { signal }
+      )
+    ),
+
+  getFeedbackExcerpts: (
+    filters?: FeedbackFilterParams,
+    opts?: { limit?: number; offset?: number },
+    signal?: AbortSignal
+  ) =>
+    apiFetch<KasiFeedbackExcerptsResponse>(
+      `/api/v1/kasi/feedback/excerpts${buildKasiFilterQuery(filters, {
+        aspect: filters?.aspect,
+        sentiment: filters?.sentiment,
+        ...opts,
+      })}`,
       { signal }
     ),
 };

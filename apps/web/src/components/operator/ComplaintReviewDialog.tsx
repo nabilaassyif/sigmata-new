@@ -40,6 +40,8 @@ import { RFIPanel } from '../shared/RFIPanel';
 import { ResolutionReviewPanel } from '../shared/ResolutionReviewPanel';
 import { ComplaintActivityTimeline } from '../shared/ComplaintActivityTimeline';
 import { ComplaintConversationPanel } from '../messaging/ComplaintConversationPanel';
+import { RelatedComplaints } from '../complaints/RelatedComplaints';
+import { ImageEvidenceForDecision } from '../complaints/ImageEvidenceForDecision';
 
 export type ReviewModalTab = 'detail' | 'evidence' | 'classification' | 'chat_rfi' | 'activity';
 
@@ -181,6 +183,7 @@ export function ComplaintReviewDialog({
   const isOperatorOrAdmin =
     !readOnlySupervisory &&
     (actorScope.roles.includes('operator') || actorScope.roles.includes('admin'));
+  const isOperatorInteractive = !readOnlySupervisory && actorScope.roles.includes('operator');
 
   const effectiveQuery = useQuery({
     queryKey: operatorKeys.effective(cid),
@@ -822,6 +825,7 @@ export function ComplaintReviewDialog({
                     }}
                   />
                 )}
+                {isOperatorInteractive && <RelatedComplaints complaintId={cid} />}
               </div>
 
               {/* Tab 2: Bukti dan Lampiran */}
@@ -879,6 +883,15 @@ export function ComplaintReviewDialog({
                     }}
                   />
                 </div>
+
+                {isOperatorInteractive && (
+                  <ImageEvidenceForDecision
+                    key={`${cid}:${effective.contextVersion}`}
+                    complaintId={cid}
+                    complaintText={effective.effectiveDescription}
+                    evidence={effective.evidence}
+                  />
+                )}
 
                 {readOnlySupervisory ? (
                   <section className="rounded-xl border border-neutral-200 bg-white p-4">

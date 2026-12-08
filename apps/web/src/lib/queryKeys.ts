@@ -61,4 +61,9 @@ export const kasiKeys = {
   geospatial: (params?: Record<string, unknown>) => ['kasi', 'geospatial', params ?? {}] as const,
   viral: (params?: Record<string, unknown>) => ['kasi', 'viral', params ?? {}] as const,
   interventions: (params?: Record<string, unknown>) => ['kasi', 'interventions', params ?? {}] as const,
+  feedbackOverview: (params?: Record<string, unknown>) => ['kasi', 'feedbackOverview', params ?? {}] as const,
+  feedbackTrends: (params?: Record<string, unknown>) => ['kasi', 'feedbackTrends', params ?? {}] as const,
+  feedbackOpd: (params?: Record<string, unknown>) => ['kasi', 'feedbackOpd', params ?? {}] as const,
+  feedbackAspects: (params?: Record<string, unknown>) => ['kasi', 'feedbackAspects', params ?? {}] as const,
+  feedbackExcerpts: (params?: Record<string, unknown>) => ['kasi', 'feedbackExcerpts', params ?? {}] as const,
 };

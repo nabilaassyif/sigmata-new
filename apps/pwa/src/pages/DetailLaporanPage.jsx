@@ -69,6 +69,15 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
   const [rfiUploadingField, setRfiUploadingField] = useState('');
   const [rfiConfirmSubmit, setRfiConfirmSubmit] = useState(false);
 
+  // Citizen Satisfaction Feedback State
+  const [feedbackEligibility, setFeedbackEligibility] = useState(null);
+  const [submittedFeedback, setSubmittedFeedback] = useState(null);
+  const [serviceRating, setServiceRating] = useState(0);
+  const [speedRating, setSpeedRating] = useState(0);
+  const [feedbackComment, setFeedbackComment] = useState('');
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [feedbackError, setFeedbackError] = useState('');
+
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [upvotesCount, setUpvotesCount] = useState(
     () => report?.numericUpvotes ?? (parseInt((report?.upvotes || '1').replace(/\D/g, ''), 10) || 1)
@@ -87,18 +96,25 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
     setLifecycleLoading(true);
     setLifecycleError('');
     try {
-      const [slaRes, origRes, effRes, rfiRes, tlRes] = await Promise.allSettled([
+      const [slaRes, origRes, effRes, rfiRes, tlRes, fbRes] = await Promise.allSettled([
         api.getComplaintSLA ? api.getComplaintSLA(report.id) : Promise.resolve(null),
         api.getComplaintOriginal ? api.getComplaintOriginal(report.id) : Promise.resolve(null),
         api.getComplaintEffective ? api.getComplaintEffective(report.id) : Promise.resolve(null),
         api.listComplaintRfis ? api.listComplaintRfis(report.id) : Promise.resolve([]),
         api.getComplaintTimeline ? api.getComplaintTimeline(report.id) : Promise.resolve([]),
+        api.getFeedbackEligibility ? api.getFeedbackEligibility(report.id) : Promise.resolve(null),
       ]);
       if (slaRes.status === 'fulfilled' && slaRes.value) setLiveSla(slaRes.value);
       if (origRes.status === 'fulfilled' && origRes.value) setOriginalData(origRes.value);
       if (effRes.status === 'fulfilled' && effRes.value) setEffectiveData(effRes.value);
       if (rfiRes.status === 'fulfilled' && Array.isArray(rfiRes.value)) setRfis(rfiRes.value);
       if (tlRes.status === 'fulfilled' && Array.isArray(tlRes.value)) setTimeline(tlRes.value);
+      if (fbRes.status === 'fulfilled' && fbRes.value) {
+        setFeedbackEligibility(fbRes.value);
+        if (fbRes.value.submittedFeedback) {
+          setSubmittedFeedback(fbRes.value.submittedFeedback);
+        }
+      }
 
       if (origRes.status === 'rejected' && origRes.reason?.status === 403) {
         setLifecycleError('Anda tidak memiliki izin untuk melihat detail lengkap laporan ini.');
@@ -412,6 +428,41 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
           </section>
         )}
 
+        {/* Eligible Citizen Satisfaction Prompt Banner */}
+        {feedbackEligibility?.eligible && !submittedFeedback && (
+          <section
+            style={{
+              padding: 12,
+              borderRadius: 12,
+              background: 'rgba(13, 148, 136, 0.1)',
+              border: '1px solid var(--teal-normal)',
+              marginBottom: 12,
+              fontSize: 12.5,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 10,
+            }}
+          >
+            <div>
+              <strong>Laporan Telah Selesai</strong>
+              <p style={{ margin: '2px 0 0', color: 'var(--text-secondary)', fontSize: 11.5 }}>
+                Bantu peningkatan layanan dengan menilai kualitas pelayanan &amp; kecepatan (opsional).
+              </p>
+            </div>
+            {activeTab !== 'detail' && (
+              <button
+                type="button"
+                className="sig-button sig-button--primary"
+                style={{ padding: '6px 12px', fontSize: 11.5, borderRadius: 999, flexShrink: 0 }}
+                onClick={() => setActiveTab('detail')}
+              >
+                Beri Nilai
+              </button>
+            )}
+          </section>
+        )}
+
         {/* Official Number & Context Version Banner */}
         <div className="sig-detail-meta-card">
           <div className="sig-detail-meta-row">
@@ -660,6 +711,201 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
                 </div>
               ))}
             </div>
+          </section>
+        )}
+
+        {/* Citizen Satisfaction Feedback Card (Two Independent Dimensions + Optional Comment) */}
+        {(submittedFeedback || feedbackEligibility?.eligible || feedbackEligibility?.ineligibilityCode === 'ADMINISTRATIVELY_CLOSED') && (
+          <section
+            className="sig-detail-timeline-card"
+            aria-label="Penilaian Kepuasan Masyarakat"
+            style={{ marginBottom: 14 }}
+          >
+            <h2 className="sig-detail-timeline-title">Penilaian Kepuasan Masyarakat</h2>
+
+            {submittedFeedback ? (
+              <div style={{ fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Kepuasan terhadap Pelayanan</span>
+                  <strong style={{ color: 'var(--teal-dark)' }}>{submittedFeedback.serviceRating} / 5 ★</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Kepuasan terhadap Kecepatan</span>
+                  <strong style={{ color: '#d97706' }}>{submittedFeedback.speedRating} / 5 ★</strong>
+                </div>
+                {submittedFeedback.comment && (
+                  <p
+                    style={{
+                      margin: '4px 0 0',
+                      padding: 10,
+                      borderRadius: 8,
+                      background: 'var(--surface-subtle, rgba(0,0,0,0.04))',
+                      color: 'var(--text-primary)',
+                      fontSize: 12,
+                    }}
+                  >
+                    &ldquo;{submittedFeedback.comment}&rdquo;
+                  </p>
+                )}
+                <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-secondary)' }}>
+                  Terima kasih. Penilaian Anda telah tersimpan pada{' '}
+                  {new Date(submittedFeedback.createdAt).toLocaleString('id-ID')} dan tidak dapat diubah.
+                </p>
+              </div>
+            ) : feedbackEligibility?.eligible ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setFeedbackError('');
+                  if (serviceRating < 1 || serviceRating > 5 || speedRating < 1 || speedRating > 5) {
+                    setFeedbackError('Silakan pilih nilai bintang 1 sampai 5 untuk kedua dimensi kepuasan.');
+                    return;
+                  }
+                  const maxLen = feedbackEligibility?.maxCommentLength || 2000;
+                  if ([...feedbackComment.trim()].length > maxLen) {
+                    setFeedbackError(`Komentar maksimal ${maxLen} karakter.`);
+                    return;
+                  }
+                  setFeedbackSubmitting(true);
+                  try {
+                    const created = await api.submitFeedback(report.id, {
+                      serviceRating,
+                      speedRating,
+                      comment: feedbackComment.trim(),
+                    });
+                    setSubmittedFeedback(created);
+                    setFeedbackEligibility((prev) =>
+                      prev ? { ...prev, eligible: false, alreadySubmitted: true, submittedFeedback: created } : prev
+                    );
+                    onShowToast?.('Terima kasih atas penilaian Anda.');
+                  } catch (err) {
+                    if (err?.status === 409) {
+                      setFeedbackError('Penilaian untuk laporan ini sudah pernah dikirim.');
+                      void loadLifecycleDetails();
+                    } else {
+                      setFeedbackError(err?.message || 'Gagal mengirim penilaian kepuasan.');
+                    }
+                  } finally {
+                    setFeedbackSubmitting(false);
+                  }
+                }}
+                style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+              >
+                <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                  Penilaian ini bersifat opsional dan tidak memengaruhi status penutupan laporan Anda.
+                </p>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>
+                    1. Kepuasan terhadap Pelayanan <span style={{ color: '#dc2626' }}>*</span>
+                  </label>
+                  <div style={{ display: 'flex', gap: 6 }} role="group" aria-label="Kepuasan terhadap Pelayanan">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        aria-label={`Pelayanan ${star} bintang`}
+                        aria-pressed={serviceRating === star}
+                        onClick={() => setServiceRating(star)}
+                        style={{
+                          flex: 1,
+                          padding: '8px 0',
+                          borderRadius: 8,
+                          border:
+                            star <= serviceRating
+                              ? '1.5px solid var(--teal-normal)'
+                              : '1px solid var(--border-default)',
+                          background: star <= serviceRating ? 'rgba(13, 148, 136, 0.14)' : 'transparent',
+                          color: star <= serviceRating ? 'var(--teal-dark)' : 'var(--text-secondary)',
+                          fontWeight: 700,
+                          fontSize: 13,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {star} ★
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: 12.5, fontWeight: 700, marginBottom: 4 }}>
+                    2. Kepuasan terhadap Kecepatan <span style={{ color: '#dc2626' }}>*</span>
+                  </label>
+                  <div style={{ display: 'flex', gap: 6 }} role="group" aria-label="Kepuasan terhadap Kecepatan">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        aria-label={`Kecepatan ${star} bintang`}
+                        aria-pressed={speedRating === star}
+                        onClick={() => setSpeedRating(star)}
+                        style={{
+                          flex: 1,
+                          padding: '8px 0',
+                          borderRadius: 8,
+                          border:
+                            star <= speedRating ? '1.5px solid #d97706' : '1px solid var(--border-default)',
+                          background: star <= speedRating ? 'rgba(245, 158, 11, 0.16)' : 'transparent',
+                          color: star <= speedRating ? '#b45309' : 'var(--text-secondary)',
+                          fontWeight: 700,
+                          fontSize: 13,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {star} ★
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                    <label htmlFor="citizen-feedback-comment" style={{ fontWeight: 600 }}>
+                      Komentar Tambahan (Opsional)
+                    </label>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: 11 }}>
+                      {[...feedbackComment].length} / {feedbackEligibility?.maxCommentLength || 2000}
+                    </span>
+                  </div>
+                  <textarea
+                    id="citizen-feedback-comment"
+                    rows={3}
+                    maxLength={feedbackEligibility?.maxCommentLength || 2000}
+                    placeholder="Ceritakan pengalaman Anda (hindari mencantumkan NIK atau nomor telepon pribadi)..."
+                    value={feedbackComment}
+                    onChange={(e) => setFeedbackComment(e.target.value)}
+                    style={{
+                      width: '100%',
+                      borderRadius: 10,
+                      border: '1px solid var(--border-default)',
+                      padding: 10,
+                      fontSize: 12.5,
+                      background: 'transparent',
+                      color: 'var(--text-primary)',
+                    }}
+                  />
+                </div>
+
+                {feedbackError && (
+                  <div role="alert" style={{ fontSize: 12, color: '#dc2626', fontWeight: 600 }}>
+                    {feedbackError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="sig-button sig-button--primary sig-button--md sig-button--full"
+                  disabled={feedbackSubmitting}
+                >
+                  {feedbackSubmitting ? 'Mengirim Penilaian...' : 'Kirim Penilaian Kepuasan'}
+                </button>
+              </form>
+            ) : (
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)' }}>
+                {feedbackEligibility?.reason}
+              </p>
+            )}
           </section>
         )}
 

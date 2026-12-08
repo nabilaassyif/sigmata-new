@@ -34,6 +34,8 @@ type workflow struct {
 	photos         *photoStore
 	inference      *inferenceClient
 	featherless    *featherlessClient
+	feedbackABSA   *feedbackABSAClient
+	feedbackCfg    feedbackConfig
 	kcAdmin        *keycloakAdminClient
 	sla            *slaEngine
 	wsHub          *wsHub

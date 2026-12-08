@@ -34,6 +34,11 @@ const KasiSlaCompliancePage = lazy(() =>
     default: m.KasiSlaCompliancePage,
   }))
 );
+const KasiFeedbackAnalyticsPage = lazy(() =>
+  import('../../pages/kasi/KasiFeedbackAnalyticsPage').then((m) => ({
+    default: m.KasiFeedbackAnalyticsPage,
+  }))
+);
 const KasiWorkloadReassignmentPage = lazy(() =>
   import('../../pages/kasi/KasiWorkloadReassignmentPage').then((m) => ({
     default: m.KasiWorkloadReassignmentPage,
@@ -198,6 +203,7 @@ export function KasiPortalApp({
           />
           <Route path="/kinerja-operator" element={<KasiOperatorPerformancePage />} />
           <Route path="/kinerja-opd" element={<KasiOpdPerformancePage />} />
+          <Route path="/kepuasan" element={<KasiFeedbackAnalyticsPage />} />
           <Route
             path="/sla"
             element={

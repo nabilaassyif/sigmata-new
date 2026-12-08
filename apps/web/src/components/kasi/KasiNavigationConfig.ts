@@ -8,6 +8,7 @@ import {
   History,
   LayoutDashboard,
   Map as MapIcon,
+  Star,
   User,
   Users,
 } from 'lucide-react';
@@ -37,6 +38,7 @@ export const KASI_NAV_GROUPS: StaffNavGroup[] = [
       { to: '/kinerja-operator', label: 'Kinerja Operator', Icon: Activity },
       { to: '/kinerja-opd', label: 'Kinerja OPD', Icon: Building2 },
       { to: '/sla', label: 'Kepatuhan SLA', Icon: Clock3 },
+      { to: '/kepuasan', label: 'Kepuasan Masyarakat', Icon: Star },
     ],
   },
   {
@@ -69,6 +71,7 @@ export const KASI_PAGE_META: Record<string, { title: string; breadcrumb: string 
   '/kinerja-operator': { title: 'Pemantauan Kinerja Operator', breadcrumb: 'Kinerja Operator' },
   '/kinerja-opd': { title: 'Analisis Performa Komparatif OPD', breadcrumb: 'Kinerja OPD' },
   '/sla': { title: 'Analisis Kepatuhan SLA & Risiko', breadcrumb: 'Kepatuhan SLA' },
+  '/kepuasan': { title: 'Kepuasan Masyarakat & Sentimen Aspek', breadcrumb: 'Kepuasan Masyarakat' },
   '/beban-kerja': { title: 'Distribusi Beban Kerja & Penugasan Ulang', breadcrumb: 'Beban & Alih Tugas' },
   '/tren': { title: 'Tren Volume & Identifikasi Bottleneck', breadcrumb: 'Tren & Bottleneck' },
   '/geospasial': { title: 'Intelijen Geospasial & Sebaran Wilayah', breadcrumb: 'Analisis Geospasial' },

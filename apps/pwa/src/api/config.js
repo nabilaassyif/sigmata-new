@@ -1,14 +1,18 @@
 const MODES = ['mock', 'localbe', 'prodbe'];
 
-// Resolved from VITE_API_MODE, falling back to the Vite --mode (dev:mock / dev:localbe / dev:prodbe).
+// Resolved from VITE_API_MODE, falling back to Vite --mode (dev:mock / dev:localbe / dev:prodbe),
+// and defaulting to 'prodbe' in production builds when mode is generic ('production').
 const requested = import.meta.env.VITE_API_MODE || import.meta.env.MODE;
-export const API_MODE = MODES.includes(requested) ? requested : 'mock';
+export const API_MODE = MODES.includes(requested)
+  ? requested
+  : import.meta.env.PROD
+    ? 'prodbe'
+    : 'mock';
 
 function resolveBaseUrl() {
   if (API_MODE === 'prodbe') {
-    const url = import.meta.env.VITE_PROD_API_URL;
-    if (!url) throw new Error('VITE_PROD_API_URL is required when VITE_API_MODE=prodbe');
-    return url.replace(/\/+$/, '');
+    const url = (import.meta.env.VITE_PROD_API_URL || '').trim();
+    return url ? url.replace(/\/+$/, '') : '';
   }
   if (API_MODE === 'localbe') {
     const raw = (import.meta.env.VITE_LOCAL_API_URL || '').replace(/\/+$/, '');

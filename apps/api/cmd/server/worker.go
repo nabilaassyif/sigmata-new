@@ -516,6 +516,15 @@ func (w *workflow) recoverInferenceJobs(ctx context.Context) error {
 }
 
 func (w *workflow) runWorker(ctx context.Context, logger *slog.Logger) {
+	absaDone := make(chan struct{})
+	go func() {
+		defer close(absaDone)
+		w.runFeedbackABSAWorkerPool(ctx, logger)
+	}()
+	defer func() {
+		<-absaDone
+	}()
+
 	nextRecovery := time.Time{}
 	for ctx.Err() == nil {
 		if w.redis != nil {
