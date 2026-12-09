@@ -4,7 +4,6 @@ import { BerandaLocationBar } from '../components/common/FilterBar';
 import { FeedCard } from '../components/cards/FeedCard';
 import { DetailLaporanPage } from './DetailLaporanPage';
 import { FAB } from '../components/common/FAB';
-import { PlusIcon, UserIcon } from '../components/icons/Icons';
 
 export function BerandaPage({
   onOpenMenu,
@@ -13,8 +12,6 @@ export function BerandaPage({
   reports = [],
   location = '[Kecamatan], [Kota]',
   onRefreshFeed,
-  username = 'Warga',
-  avatarUrl = null,
   unreadChatCount = 0,
   onShowToast,
 }) {
@@ -78,6 +75,7 @@ export function BerandaPage({
     return (
       <DetailLaporanPage
         report={selectedReport}
+        variant="beranda"
         onBack={() => setSelectedReport(null)}
         onShowToast={onShowToast}
       />
@@ -108,31 +106,6 @@ export function BerandaPage({
       />
 
       <main className="sig-page__content">
-        <div className="sig-compose-prompt">
-          <div className="sig-compose-prompt__avatar">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt={username} />
-            ) : (
-              <UserIcon size={20} color="#ffffff" />
-            )}
-          </div>
-          <button
-            type="button"
-            className="sig-compose-prompt__input"
-            onClick={onOpenCreateReport}
-          >
-            Ada masalah fasilitas publik di sekitar {location}? Laporkan sekarang...
-          </button>
-          <button
-            type="button"
-            className="sig-compose-prompt__cta"
-            onClick={onOpenCreateReport}
-          >
-            <PlusIcon size={15} color="#ffffff" />
-            <span>Laporkan</span>
-          </button>
-        </div>
-
         <div className="sig-cards-list">
           {displayList.length === 0 ? (
             <div

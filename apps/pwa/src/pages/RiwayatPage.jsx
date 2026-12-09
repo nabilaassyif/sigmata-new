@@ -3,7 +3,7 @@ import { Navbar } from '../components/common/Navbar';
 import { RiwayatFilterBar } from '../components/common/FilterBar';
 import { IS_MOCK, api } from '../api';
 import { RiwayatCard } from '../components/cards/RiwayatCard';
-import { DetailLaporanPage } from './DetailLaporanPage';
+import { RiwayatDetailPage } from './RiwayatDetailPage';
 
 export function RiwayatPage({
   onOpenMenu,
@@ -15,8 +15,6 @@ export function RiwayatPage({
   onResumeDraft,
   onDeleteDraft,
   onShowToast,
-  onRefresh,
-  loading = false,
   unreadChatCount = 0,
 }) {
   const [selectedReport, setSelectedReport] = useState(() => initialSelectedReport);
@@ -51,53 +49,91 @@ export function RiwayatPage({
     return [
       {
         id: 'mock-r-1',
+        officialNumber: '1234567890',
         category: 'INFRASTRUKTUR JALAN',
-        date: '20 Nov 2026',
+        title: 'Jalan Berlubang Persimpangan Utama',
+        date: '22 Nov 2026',
         description:
           'Jalan berlubang cukup dalam di persimpangan jalan utama sangat membahayakan pengendara motor saat malam hari.',
-        status: 'Dalam Proses',
-        rawStatus: 'pending',
-        timestamp: '20 11 26 14:30',
+        status: 'Dalam Pengecekan Operator',
+        rawStatus: 'awaitingOperator',
+        timestamp: '22 11 26 16:56',
         numericTimestamp: now - 3 * 3600 * 1000,
-        district: 'Coblong',
-        city: 'Bandung',
-        upvotes: '12',
-        numericUpvotes: 12,
+        createdAt: new Date(now - 3 * 3600 * 1000).toISOString(),
+        operatorStartedAt: new Date(now - 2 * 3600 * 1000).toISOString(),
+        district: 'Cipondoh',
+        city: 'Kota Tangerang',
+        upvotes: '1.234',
+        numericUpvotes: 1234,
+        targetUpvotes: 2000,
+        shareCount: 567,
+        engagementCount: 8900,
         corroborationCount: 2,
         priorityScore: 13.1,
         slaDueAt: new Date(now + 44 * 3600 * 1000).toISOString(),
-        events: [
-          { eventType: 'submitted', actor: 'citizen', createdAt: new Date(now - 3 * 3600 * 1000).toISOString() },
-        ],
-        corroborations: [
-          { note: 'Warga RT 04 membenarkan jalan amblas sejak minggu lalu.', distanceMeters: 180, createdAt: new Date(now - 3600 * 1000).toISOString() },
-        ],
       },
       {
         id: 'mock-r-2',
+        officialNumber: '1234567891',
         category: 'KEBERSIHAN LINGKUNGAN',
-        date: '18 Nov 2026',
+        title: 'Penumpukan Sampah Bantaran Sungai',
+        date: '24 Nov 2026',
         description:
           'Penumpukan sampah liar di bantaran sungai belum diangkut selama lebih dari 4 hari. Mohon dinas terkait segera menindaklanjuti.',
-        status: 'Diteruskan',
-        rawStatus: 'forwarded',
+        status: 'Update Data Diperlukan',
+        rawStatus: 'update_required',
         agency: 'Dinas Lingkungan Hidup',
-        timestamp: '18 11 26 09:15',
+        operatorNote:
+          'Mohon lampirkan dokumentasi yang lebih lengkap sebelum tenggat. Demikian, terima kasih. -OPRXYZ',
+        actionDueAt: new Date(now + 48 * 3600 * 1000).toISOString(),
+        timestamp: '24 11 26 14:20',
         numericTimestamp: now - 26 * 3600 * 1000,
-        district: 'Sukasari',
-        city: 'Bandung',
-        upvotes: '24',
-        numericUpvotes: 24,
+        createdAt: new Date(now - 50 * 3600 * 1000).toISOString(),
+        operatorStartedAt: new Date(now - 48 * 3600 * 1000).toISOString(),
+        updatedAt: new Date(now - 26 * 3600 * 1000).toISOString(),
+        district: 'Ciledug',
+        city: 'Kota Tangerang',
+        upvotes: '842',
+        numericUpvotes: 842,
+        targetUpvotes: 1000,
+        shareCount: 194,
+        engagementCount: 4320,
         corroborationCount: 4,
         priorityScore: 21.4,
         slaDueAt: new Date(now + 18 * 3600 * 1000).toISOString(),
-        events: [
-          { eventType: 'submitted', actor: 'citizen', createdAt: new Date(now - 26 * 3600 * 1000).toISOString() },
-          { eventType: 'forwarded', actor: 'worker', createdAt: new Date(now - 25 * 3600 * 1000).toISOString() },
-        ],
-        corroborations: [
-          { note: 'Bau menyengat sampai ke pemukiman warga sekitar.', distanceMeters: 95, createdAt: new Date(now - 10 * 3600 * 1000).toISOString() },
-        ],
+      },
+      {
+        id: 'mock-r-3',
+        officialNumber: '1234567892',
+        category: 'PENERANGAN JALAN',
+        title: 'Lampu PJU Padam Sepanjang Jalan Utama',
+        date: '8 Des 2026',
+        description:
+          'Lampu penerangan jalan umum padam di sepanjang jalur utama sehingga kondisi jalan sangat gelap pada malam hari.',
+        status: 'Laporan selesai',
+        rawStatus: 'resolved',
+        workflowStage: 'resolved',
+        agency: 'Dinas Perhubungan Kota Tangerang',
+        agencyProfile:
+          'Melayani pengelolaan penerangan jalan umum, rambu lalu lintas, dan sarana transportasi wilayah Kota Tangerang.',
+        durationDays: 8,
+        resolutionNote:
+          'Tim teknisi lapangan telah mengganti unit lampu PJU LED 90W dan memeriksa jaringan kabel panel kontrol di lokasi sehingga penerangan kembali normal.',
+        resolutionAttachmentCount: 2,
+        timestamp: '08 12 26 20:04',
+        numericTimestamp: now - 72 * 3600 * 1000,
+        createdAt: new Date(now - 8 * 24 * 3600 * 1000).toISOString(),
+        operatorStartedAt: new Date(now - 7 * 24 * 3600 * 1000).toISOString(),
+        resolvedAt: new Date(now - 72 * 3600 * 1000).toISOString(),
+        district: 'Karawaci',
+        city: 'Kota Tangerang',
+        upvotes: '1.234',
+        numericUpvotes: 1234,
+        targetUpvotes: 1500,
+        shareCount: 567,
+        engagementCount: 8900,
+        corroborationCount: 5,
+        priorityScore: 23.8,
       },
     ];
   }, [mockAnchorMs]);
@@ -107,9 +143,32 @@ export function RiwayatPage({
 
     let list = fullList.filter((item) => {
       if (status === 'semua') return true;
-      if (status === 'proses') return ['Dalam Proses', 'Menunggu Tinjauan', '[Status]'].includes(item.status);
-      if (status === 'selesai') return item.status === 'Selesai' || item.status === 'Diteruskan';
-      if (status === 'ditolak') return item.status === 'Ditolak';
+      if (status === 'proses') {
+        return (
+          [
+            'Dalam Proses',
+            'Menunggu Tinjauan',
+            '[Status]',
+            'Menunggu Verifikasi',
+            'Dalam Pengecekan Operator',
+            'Update Data Diperlukan',
+            'Menunggu Disposisi Operator',
+            'Menunggu Penerimaan OPD',
+            'Sedang Ditangani OPD',
+            'Menunggu Verifikasi Penyelesaian',
+          ].includes(item.status) ||
+          ['pending', 'processing', 'awaitingOperator', 'forwarded', 'update_required'].includes(item.rawStatus)
+        );
+      }
+      if (status === 'selesai') {
+        return (
+          ['Selesai', 'Laporan selesai', 'Diteruskan'].includes(item.status) ||
+          ['resolved', 'closed'].includes(item.rawStatus)
+        );
+      }
+      if (status === 'ditolak') {
+        return item.status === 'Ditolak' || item.rawStatus === 'rejected';
+      }
       return true;
     });
 
@@ -134,7 +193,7 @@ export function RiwayatPage({
 
   if (selectedReport) {
     return (
-      <DetailLaporanPage
+      <RiwayatDetailPage
         report={selectedReport}
         onBack={() => {
           setSelectedReport(null);
@@ -163,22 +222,6 @@ export function RiwayatPage({
       />
 
       <main className="sig-page__content">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-          <span style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-            Ketuk kartu untuk melihat pelacakan status, RFI &amp; SLA lengkap
-          </span>
-          {onRefresh && (
-            <button
-              type="button"
-              className="sig-button sig-button--secondary sig-button--sm"
-              onClick={onRefresh}
-              disabled={loading}
-            >
-              {loading ? 'Memuat...' : 'Perbarui'}
-            </button>
-          )}
-        </div>
-
         {drafts.length > 0 && (
           <section style={{ marginBottom: 14, padding: 12, borderRadius: 14, border: '1.5px dashed var(--teal-normal)', background: 'rgba(13,148,136,0.06)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>

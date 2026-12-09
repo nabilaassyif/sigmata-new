@@ -6,6 +6,8 @@ import {
   UpvoteIcon,
   UploadTrayIcon,
   CloseIcon,
+  UserIcon,
+  AlertCircleIcon,
 } from '../components/icons/Icons';
 import { ThemeToggleButton } from '../components/common/ThemeToggleButton';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
@@ -42,7 +44,7 @@ const AUDIT_EVENT_LABEL = {
   resolution_request_revision: 'Petugas Meminta Perbaikan Penyelesaian',
 };
 
-export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'chat' }) {
+export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'chat', variant = 'default' }) {
   const primaryImage = report?.image || report?.images?.[0] || null;
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [viewerImages, setViewerImages] = useState(() => (primaryImage ? [primaryImage] : ['placeholder']));
@@ -306,6 +308,178 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
         desc: ev.legalBasis ? `${ev.legalBasis} • Aktor: ${ev.actor || 'sistem'}` : `Dicatat oleh ${ev.actor || 'sistem'}`,
         status: 'done',
       }));
+
+  if (variant === 'beranda') {
+    const authorName = report?.username || 'Anonymous';
+    const formattedAuthor =
+      authorName.startsWith('@') ||
+      authorName === 'Anonymous' ||
+      authorName === 'Whistleblower' ||
+      authorName.includes(' ')
+        ? authorName
+        : `@${authorName}`;
+
+    return (
+      <div className="sig-detail-page">
+        <header className="sig-detail-header">
+          <button type="button" className="sig-detail-header__btn" onClick={onBack} aria-label="Kembali">
+            <ArrowLeftIcon size={20} color="var(--teal-normal)" />
+          </button>
+          <h1 className="sig-detail-header__title">Detail Laporan</h1>
+          <button type="button" className="sig-detail-header__btn" onClick={handleShare} aria-label="Bagikan">
+            <ShareIcon size={18} color="var(--teal-normal)" />
+          </button>
+        </header>
+
+        <main className="sig-detail-content">
+          <section className="sig-detail-card">
+            <div className="sig-beranda-detail-author">
+              <div className="sig-beranda-detail-author__left">
+                <div className="sig-sender-avatar" style={{ overflow: 'hidden' }}>
+                  {report?.authorAvatarUrl ? (
+                    <img
+                      src={report.authorAvatarUrl}
+                      alt={authorName}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+                    />
+                  ) : (
+                    <UserIcon size={20} color="#ffffff" />
+                  )}
+                </div>
+                <div className="sig-sender-meta">
+                  <span className="sig-sender-name">{formattedAuthor}</span>
+                  <span className="sig-sender-date">{report?.date || 'Baru saja'}</span>
+                </div>
+              </div>
+              <AlertCircleIcon size={20} color="#ef4444" />
+            </div>
+
+            <div className="sig-detail-card__top">
+              <span className="sig-detail-category">[{report?.category || 'LAPORAN WARGA'}]</span>
+              <span className="sig-detail-status-pill">• {statusLabel(report?.rawStatus, effectiveStage)}</span>
+            </div>
+
+            <div className="sig-detail-location-row">
+              <LocationPinIconSolid size={15} color="var(--teal-normal)" />
+              <span className="sig-detail-location-text">{displayLocation}</span>
+            </div>
+
+            {displayTitle && <h2 style={{ fontSize: 15, fontWeight: 700, margin: '4px 0 0' }}>{displayTitle}</h2>}
+            <p className="sig-detail-desc">{displayDesc}</p>
+
+            <div
+              className="sig-detail-thumbnail"
+              style={{ height: 220 }}
+              onClick={() => {
+                setViewerImages(report?.images?.length ? report.images : primaryImage ? [primaryImage] : ['placeholder']);
+                setIsViewerOpen(true);
+              }}
+              role="button"
+              tabIndex={0}
+              title="Ketuk untuk memperbesar foto"
+            >
+              {primaryImage && !String(primaryImage).startsWith('placeholder') ? (
+                <img src={primaryImage} alt="Foto laporan" />
+              ) : (
+                <div className="sig-detail-checkerboard" />
+              )}
+              <span className="sig-detail-thumbnail__hint">Ketuk untuk memperbesar foto</span>
+            </div>
+
+            <div
+              className="sig-detail-upvote-wrap"
+              onClick={() => setShowConfirmUpvoteModal(true)}
+              role="button"
+              tabIndex={0}
+              style={{ cursor: 'pointer' }}
+            >
+              <div className="sig-detail-upvote-header">
+                <span className="sig-detail-upvote-count">
+                  Total Upvote: {upvotesCount.toLocaleString('id-ID')}
+                </span>
+                <span className="sig-detail-upvote-pct">{progressPercent}%</span>
+              </div>
+              <div className="sig-detail-progress-track">
+                <div className="sig-detail-progress-fill" style={{ width: `${progressPercent}%` }} />
+              </div>
+              <span className="sig-detail-urgency-hint">
+                Target urgensi menjadi <strong>Important ({targetUpvotes.toLocaleString('id-ID')} upvote)</strong>
+              </span>
+            </div>
+
+            <div className="sig-beranda-detail-actions">
+              <button
+                type="button"
+                className="sig-button sig-button--secondary sig-button--md"
+                style={{ flex: 1, gap: 6 }}
+                onClick={handleShare}
+              >
+                <ShareIcon size={16} color="var(--teal-normal)" />
+                <span>Bagikan</span>
+              </button>
+              <button
+                type="button"
+                className="sig-button sig-button--primary sig-button--md"
+                style={{ flex: 1.4, gap: 6 }}
+                onClick={() => setShowConfirmUpvoteModal(true)}
+              >
+                <UpvoteIcon size={16} filled color="#ffffff" />
+                <span>{viewerUpvoted ? 'Didukung ✓' : 'Upvote'}</span>
+              </button>
+            </div>
+          </section>
+        </main>
+
+        <ImageViewerModal
+          isOpen={isViewerOpen}
+          onClose={() => setIsViewerOpen(false)}
+          images={viewerImages}
+          initialIndex={0}
+          title={`Dokumentasi: ${report?.category || 'Laporan'}`}
+          subtitle={displayLocation}
+        />
+
+        {showConfirmUpvoteModal && (
+          <div className="sig-modal-backdrop" onClick={() => setShowConfirmUpvoteModal(false)}>
+            <div className="sig-confirm-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="sig-confirm-modal__header">
+                <h3 className="sig-confirm-modal__title">
+                  Apakah Anda benar mengalami keluhan ini?
+                </h3>
+                <button
+                  type="button"
+                  className="sig-confirm-modal__close"
+                  onClick={() => setShowConfirmUpvoteModal(false)}
+                  aria-label="Tutup"
+                >
+                  <CloseIcon size={16} color="var(--text-muted)" />
+                </button>
+              </div>
+              <p className="sig-confirm-modal__body">
+                Pastikan laporan ini benar terjadi di lokasi yang dilaporkan.
+              </p>
+              <div className="sig-confirm-modal__actions">
+                <button
+                  type="button"
+                  className="sig-confirm-modal__btn"
+                  onClick={() => {
+                    setShowConfirmUpvoteModal(false);
+                    if (viewerUpvoted) {
+                      onShowToast?.('Anda sudah memberikan upvote.');
+                    } else {
+                      void handleSheetUpvote(report?.id);
+                    }
+                  }}
+                >
+                  Ya, konfirmasi
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={`sig-detail-page ${activeTab === 'chat' ? 'is-chat-tab' : 'is-detail-tab'}`}>

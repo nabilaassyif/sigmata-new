@@ -4,6 +4,7 @@ import './styles/components.css';
 import { Drawer } from './components/navigation/Drawer';
 import { DesktopLeftRail, DesktopRightRail } from './components/navigation/DesktopSidebars';
 import { PwaInstallBanner } from './components/common/PwaInstallBanner';
+import { ConfirmDeleteDraftModal } from './components/common/ConfirmDeleteDraftModal';
 import { BerandaPage } from './pages/BerandaPage';
 import { RiwayatPage } from './pages/RiwayatPage';
 import { ChatPage } from './pages/ChatPage';
@@ -81,6 +82,8 @@ function AppShell() {
   const [feedReports, setFeedReports] = useState([]);
   const [drafts, setDrafts] = useState([]);
   const [activeDraft, setActiveDraft] = useState(null);
+  const [pendingDeleteDraft, setPendingDeleteDraft] = useState(null);
+  const [isDeletingDraft, setIsDeletingDraft] = useState(false);
   const [lastSubmittedReport, setLastSubmittedReport] = useState(null);
   const [riwayatInitialReport, setRiwayatInitialReport] = useState(null);
   const { items: myReports, loading: myLoading, refresh: refreshMyReports } = useMyComplaints();
@@ -274,11 +277,12 @@ function AppShell() {
               setPrevPage('riwayat');
               setActivePage('input');
             }}
-            onDeleteDraft={async (draftId) => {
-              if (!window.confirm('Hapus draf ini?')) return;
-              await api.deleteDraft(draftId);
-              showToast('Draf laporan dihapus.');
-              void refreshDrafts();
+            onDeleteDraft={(draftId) => {
+              const target = drafts.find((d) => d.draftId === draftId);
+              setPendingDeleteDraft({
+                draftId,
+                title: target?.title || '',
+              });
             }}
             onShowToast={showToast}
             loading={myLoading}
@@ -408,6 +412,27 @@ function AppShell() {
           </div>
         )}
       </div>
+
+      <ConfirmDeleteDraftModal
+        isOpen={Boolean(pendingDeleteDraft)}
+        onClose={() => setPendingDeleteDraft(null)}
+        draftTitle={pendingDeleteDraft?.title || ''}
+        isDeleting={isDeletingDraft}
+        onConfirm={async () => {
+          if (!pendingDeleteDraft?.draftId || isDeletingDraft) return;
+          setIsDeletingDraft(true);
+          try {
+            await api.deleteDraft(pendingDeleteDraft.draftId);
+            setPendingDeleteDraft(null);
+            showToast('Draf laporan dihapus.');
+            void refreshDrafts();
+          } catch (err) {
+            showToast(err?.message || 'Gagal menghapus draf.');
+          } finally {
+            setIsDeletingDraft(false);
+          }
+        }}
+      />
 
       {showDesktopShell && (
         <DesktopRightRail
