@@ -4,6 +4,7 @@ import { Button } from '../components/common/Button';
 import { UploadBox } from '../components/common/UploadBox';
 import { Dropdown } from '../components/common/Dropdown';
 import { ReportUrgencySheet } from '../components/common/ReportUrgencySheet';
+import { ConfirmDeleteDraftModal } from '../components/common/ConfirmDeleteDraftModal';
 import { AturanHukumPage } from './AturanHukumPage';
 import { api } from '../api';
 import {
@@ -84,6 +85,8 @@ export function InputLaporanPage({
   const [showInfoModal, setShowInfoModal] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
   const [showUrgencySheet, setShowUrgencySheet] = useState(false);
+  const [showDeleteDraftModal, setShowDeleteDraftModal] = useState(false);
+  const [isDeletingDraft, setIsDeletingDraft] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
@@ -334,19 +337,27 @@ export function InputLaporanPage({
     onClose?.();
   };
 
-  const handleDeleteDraft = async () => {
+  const handleDeleteDraft = () => {
     if (!draftIdRef.current) {
       onClose?.();
       return;
     }
-    if (!window.confirm('Hapus draf laporan ini secara permanen?')) return;
+    setShowDeleteDraftModal(true);
+  };
+
+  const handleConfirmDeleteDraft = async () => {
+    if (!draftIdRef.current || isDeletingDraft) return;
+    setIsDeletingDraft(true);
     try {
       await api.deleteDraft(draftIdRef.current);
+      setShowDeleteDraftModal(false);
       onDraftChanged?.();
       onShowToast?.('Draf laporan dihapus.');
       onClose?.();
     } catch (err) {
-      alert(err?.message || 'Gagal menghapus draf.');
+      onShowToast?.(err?.message || 'Gagal menghapus draf.');
+    } finally {
+      setIsDeletingDraft(false);
     }
   };
 
@@ -866,6 +877,13 @@ export function InputLaporanPage({
           </div>
         </div>
       )}
+      <ConfirmDeleteDraftModal
+        isOpen={showDeleteDraftModal}
+        onClose={() => setShowDeleteDraftModal(false)}
+        onConfirm={handleConfirmDeleteDraft}
+        draftTitle={title.trim()}
+        isDeleting={isDeletingDraft}
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   LocationPinIcon,
   LocationPinIconSolid,
@@ -10,7 +10,7 @@ import {
 } from '../icons/Icons';
 import { ImageViewerModal } from '../common/ImageViewerModal';
 import { UpvoteBottomSheet } from '../common/UpvoteBottomSheet';
-import { api, formatSlaCountdown, getPriorityMeta, statusLabel } from '../../api';
+import { api } from '../../api';
 
 export function FeedCard({
   id,
@@ -58,7 +58,6 @@ export function FeedCard({
   const [corrobError, setCorrobError] = useState('');
   const [upvoteBusy, setUpvoteBusy] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
   const [syncedProps, setSyncedProps] = useState({
     upvoted: initialViewerUpvoted,
     upvoteCount: initialUpvotes,
@@ -91,14 +90,6 @@ export function FeedCard({
     setPriorityScore(initialPriorityScore);
     setSlaDueAt(initialSlaDueAt);
   }
-
-  useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const slaInfo = formatSlaCountdown(slaDueAt, statusLabel(status), nowMs, slaSummary);
-  const priorityInfo = getPriorityMeta(priorityScore, upvoteCount, corroborationCount);
 
   const performToggleUpvote = async (targetId = id) => {
     if (upvoteBusy) return;
@@ -244,13 +235,13 @@ export function FeedCard({
       style={{ cursor: onClick ? 'pointer' : 'default' }}
     >
       <div className="sig-feed-card__header">
-        <div className="sig-feed-card__location-tag">
+        <div className="sig-feed-card__location-tag" title={`${location} • ${category}`}>
           {solidPin ? (
-            <LocationPinIconSolid size={16} color="var(--teal-normal)" />
+            <LocationPinIconSolid size={15} color="var(--teal-normal)" />
           ) : (
-            <LocationPinIcon size={16} color="var(--teal-normal)" />
+            <LocationPinIcon size={15} color="var(--teal-normal)" />
           )}
-          <span className="sig-feed-card__location-name">[{location}]</span>
+          <span className="sig-feed-card__location-name">{location}</span>
           <ChevronRightIcon size={12} color="var(--text-muted)" />
           <span className="sig-feed-card__category">{category}</span>
         </div>
@@ -290,6 +281,19 @@ export function FeedCard({
               >
                 Simpan laporan
               </button>
+              {!isOwner && (
+                <button
+                  type="button"
+                  className="sig-feed-card__menu-item"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowMenu(false);
+                    setShowCorrobModal(true);
+                  }}
+                >
+                  {corroborated ? 'Sudah Dikonfirmasi' : 'Konfirmasi warga sekitar'}
+                </button>
+              )}
               <button
                 type="button"
                 className="sig-feed-card__menu-item sig-feed-card__menu-item--danger"
@@ -304,24 +308,6 @@ export function FeedCard({
             </div>
           )}
         </div>
-      </div>
-
-      {/* SLA Countdown, Priority & Neighborhood Corroboration Strip */}
-      <div className="sig-card-signals">
-        <span className={`sig-sla-pill sig-sla-pill--${slaInfo.tone}`} title="Batas Waktu Regulasi (SLA)">
-          {slaSummary?.resolutionDeadline ? 'SLA Penyelesaian' : 'SLA Respon'}: {slaInfo.text}
-        </span>
-        {slaSummary?.approachingDeadlineWarning && !slaSummary?.overdue && (
-          <span className="sig-sla-pill sig-sla-pill--warning">Mendekati Batas</span>
-        )}
-        <span className={`sig-priority-pill sig-priority-pill--${priorityInfo.level}`}>
-          {priorityInfo.label} ({Number(priorityScore).toFixed(1)})
-        </span>
-        {corroborationCount > 0 && (
-          <span className="sig-corrob-pill">
-            {corroborationCount} Warga Sekitar Mengonfirmasi
-          </span>
-        )}
       </div>
 
       <p className="sig-feed-card__desc">{description}</p>
@@ -396,21 +382,6 @@ export function FeedCard({
         </div>
 
         <div className="sig-feed-card__actions">
-          {!isOwner && (
-            <button
-              type="button"
-              className={`sig-corrob-button ${corroborated ? 'is-active' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowCorrobModal(true);
-              }}
-              aria-label="Konfirmasi warga sekitar"
-            >
-              <span>{corroborated ? 'Terkonfirmasi' : 'Konfirmasi Warga'}</span>
-              {corroborationCount > 0 && <span className="sig-corrob-button__count">{corroborationCount}</span>}
-            </button>
-          )}
-
           <button
             type="button"
             className={`sig-upvote-button ${upvoted ? 'is-active' : ''}`}
