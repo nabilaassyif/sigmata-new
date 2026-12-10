@@ -8875,6 +8875,18 @@ html.is-theme-transitioning .sig-lp * {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 1000px;
   margin: 0 auto;
+  animation: sigLpPanelIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sigLpPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .sig-lp-timeline-item {

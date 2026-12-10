@@ -8,11 +8,7 @@ import {
 import { AnimatedCivicCity } from './AnimatedCivicCity';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
-const FACTS = [
-  { num: '2', unit: 'Kota' },
-  { num: '5', unit: 'km Radius' },
-  { num: '4', unit: 'Langkah' },
-];
+
 
 const FEATURES = [
   {
@@ -79,9 +75,9 @@ const REGULATIONS = [
     law: 'Perwali No. 40 Tahun 2025',
     rows: [
       ['Verifikasi aduan', 'Pasal 17 ayat 2', '3 hari kerja'],
-      ['Respon dinas', 'Pasal 21 ayat 3', '14 hari kerja'],
-      ['Tindak lanjut pelapor', 'Pasal 21 ayat 6-7', '10 hari kerja'],
-      ['Aduan pengawasan', 'Pasal 22 ayat 3', '60 hari kerja'],
+      ['Respon OPD non-pengawasan', 'Pasal 21 ayat 3', '14 hari kerja'],
+      ['Tanggapan tindak lanjut pelapor', 'Pasal 21 ayat 6-7', '10 hari kerja'],
+      ['Aduan pengawasan APIP', 'Pasal 22 ayat 3', '60 hari kerja'],
     ],
   },
   {
@@ -89,10 +85,10 @@ const REGULATIONS = [
     title: 'Kota Yogyakarta',
     law: 'Perwali No. 79 Tahun 2023',
     rows: [
-      ['Respon awal', 'Pasal 6 ayat 2', '24 jam'],
-      ['Verifikasi', 'Pasal 7 & 15', '3 hari kalender'],
-      ['Koordinasi antar dinas', 'Pasal 19 ayat 1', '144 jam'],
-      ['Penyelesaian', 'Pasal 20', '2 s.d. 60 hari kalender'],
+      ['Respon awal pengaduan', 'Pasal 6 ayat 2', '24 jam'],
+      ['Verifikasi & SP4N-LAPOR', 'Pasal 7 & 15', '3 hari kalender'],
+      ['Koordinasi lintas OPD', 'Pasal 19 ayat 1', '144 jam'],
+      ['Penyelesaian Berjenjang', 'Pasal 20', '2 s.d. 60 hari kalender'],
     ],
   },
 ];
@@ -221,12 +217,7 @@ function AnimatedReportCommandBar({ startReportUrl }) {
         </button>
 
         <div className="sig-cmd-bar__actions">
-          <span className="sig-cmd-bar__hint">
-            <span>Contoh laporan</span>
-            <kbd className="sig-cmd-bar__kbd" aria-hidden="true">
-              <ReturnKeyGlyph size={12} />
-            </kbd>
-          </span>
+  
 
           <a className="sig-cmd-bar__submit" href={startReportUrl}>
             <span>Mulai melapor</span>
@@ -493,14 +484,7 @@ export function AuthGate({ children }) {
           startReportUrl={api.loginUrl()}
         />
 
-        <div className="sig-lp-hero-facts" aria-label="Ringkasan layanan">
-          {FACTS.map((f) => (
-            <div className="sig-lp-hero-fact" key={f.kicker}>
-              <b>{f.num}</b>
-              <span>{f.unit}</span>
-            </div>
-          ))}
-        </div>
+  
 
         {state === 'error' && (
           <div className="sig-lp-error">
@@ -605,8 +589,7 @@ export function AuthGate({ children }) {
 
             {REGULATIONS.filter((reg) => reg.title === selectedCity).map((reg) => (
               <div
-                className="sig-lp-timeline sig-lp-reveal"
-                data-sig-reveal=""
+                className="sig-lp-timeline"
                 key={reg.badge}
                 role="tabpanel"
                 aria-labelledby={`tab-${reg.badge}`}
