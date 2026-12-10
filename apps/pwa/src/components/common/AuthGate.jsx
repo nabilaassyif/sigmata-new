@@ -8,11 +8,7 @@ import {
 import { AnimatedCivicCity } from './AnimatedCivicCity';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
-const FACTS = [
-  { num: '2', unit: 'Kota' },
-  { num: '5', unit: 'km Radius' },
-  { num: '4', unit: 'Langkah' },
-];
+
 
 const FEATURES = [
   {
