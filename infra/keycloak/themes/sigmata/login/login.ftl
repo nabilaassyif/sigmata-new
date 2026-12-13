@@ -3,12 +3,17 @@
 <#import "buttons.ftl" as buttons>
 <#import "social-providers.ftl" as identityProviders>
 <#import "passkeys.ftl" as passkeys>
-<#assign allowSelfRegistration = realm.password && realm.registrationAllowed && !registrationDisabled?? && !(client?? && client.clientId == 'internalWeb')>
+<#assign isInternalPortal = (realm?? && realm.name == 'sigmata-internal') || (client?? && client.clientId == 'internalWeb')>
+<#assign allowSelfRegistration = realm.password && realm.registrationAllowed && !registrationDisabled?? && !isInternalPortal>
 <@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=allowSelfRegistration; section>
 <!-- template: login.ftl -->
 
     <#if section = "header">
-        ${msg("loginAccountTitle")}
+        <#if isInternalPortal>
+            Masuk Portal Petugas
+        <#else>
+            ${msg("loginAccountTitle")}
+        </#if>
     <#elseif section = "form">
         <div id="kc-form">
           <div id="kc-form-wrapper">
@@ -22,13 +27,13 @@
                             autofocus=true autocomplete="${(enableWebAuthnConditionalUI?has_content)?then('username webauthn', 'username')}" value=login.username!'' />
                         <@field.password name="password" label=msg("password") error="" forgotPassword=realm.resetPasswordAllowed autofocus=usernameHidden?? autocomplete="current-password">
                             <#if realm.rememberMe && !usernameHidden??>
-                                <@field.checkbox name="rememberMe" label="Ingat saya (3 bulan)" value=login.rememberMe?? />
+                                <@field.checkbox name="rememberMe" label=msg("rememberMe") value=login.rememberMe?? />
                             </#if>
                         </@field.password>
                     <#else>
                         <@field.password name="password" label=msg("password") forgotPassword=realm.resetPasswordAllowed autofocus=usernameHidden?? autocomplete="current-password">
                             <#if realm.rememberMe && !usernameHidden??>
-                                <@field.checkbox name="rememberMe" label="Ingat saya (3 bulan)" value=login.rememberMe?? />
+                                <@field.checkbox name="rememberMe" label=msg("rememberMe") value=login.rememberMe?? />
                             </#if>
                         </@field.password>
                     </#if>

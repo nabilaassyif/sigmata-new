@@ -1,136 +1,756 @@
-/* SIGMATA-LAKSA Custom Keycloak Login Theme */
+/* ==========================================================================
+   SIGMATA-LAKSA — Keycloak 26.5 Dual-Surface Login Theme
+   - .sig-kc--citizen  (Citizen Portal: teal civic surface, soft 16px card)
+   - .sig-kc--internal (Internal Staff Portal: #0b0f14 Operate surface, 8px card)
+   ========================================================================== */
+
 :root {
-  --sig-teal: #069494;
-  --sig-teal-hover: #058585;
-  --sig-teal-dark: #045959;
-  --sig-teal-darker: #022222;
-  --sig-teal-light: #e6f7f7;
-  --sig-teal-border: #b2dede;
-  --pf-v5-global--primary-color--100: #069494;
-  --pf-v5-global--primary-color--200: #057676;
-  --pf-v5-global--link--Color: #069494;
-  --pf-v5-global--link--Color--hover: #045959;
+  --skc-font: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --skc-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Default (Citizen) Surface Tokens */
+  --skc-bg: #062729;
+  --skc-bg-image:
+    radial-gradient(ellipse 80% 58% at 50% 0%, rgba(13, 148, 136, 0.24), transparent 70%),
+    linear-gradient(to right, rgba(230, 247, 247, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(230, 247, 247, 0.035) 1px, transparent 1px);
+  --skc-bg-size: 100% 100%, 40px 40px, 40px 40px;
+
+  --skc-card: #ffffff;
+  --skc-card-border: rgba(255, 255, 255, 0.14);
+  --skc-card-radius: 16px;
+  --skc-card-shadow: 0 24px 60px -12px rgba(2, 22, 24, 0.48);
+  --skc-card-max-w: 440px;
+  --skc-header-border: #d9ecec;
+  --skc-footer-bg: #f4fbfb;
+
+  --skc-brand-ink: #ffffff;
+  --skc-brand-sub: #99f6e4;
+
+  --skc-ink: #0f172a;
+  --skc-ink-secondary: #334155;
+  --skc-ink-muted: #475569;
+  --skc-footer-ink: rgba(240, 253, 250, 0.82);
+
+  --skc-primary: #057a7a;
+  --skc-primary-hover: #046666;
+  --skc-primary-ink: #ffffff;
+
+  --skc-link: #057676;
+  --skc-link-hover: #045959;
+
+  --skc-input-bg: #f8fafc;
+  --skc-input-focus-bg: #ffffff;
+  --skc-input-border: #94a3b8;
+  --skc-input-focus-border: #069494;
+  --skc-input-focus-ring: 0 0 0 3px rgba(6, 148, 148, 0.18);
+  --skc-input-ink: #0f172a;
+  --skc-input-placeholder: #64748b;
+  --skc-input-radius: 10px;
+  --skc-input-h: 44px;
+
+  --skc-toggle-bg: #f1f5f9;
+  --skc-toggle-hover: #e2e8f0;
+  --skc-toggle-ink: #334155;
+
+  --skc-btn-radius: 10px;
+  --skc-btn-h: 44px;
+
+  --skc-focus-outline: #069494;
+  --skc-selection-bg: rgba(6, 148, 148, 0.2);
+
+  --skc-err-bg: #fef2f2;
+  --skc-err-border: #f87171;
+  --skc-err-ink: #991b1b;
+
+  --skc-warn-bg: #fffbeb;
+  --skc-warn-border: #fbbf24;
+  --skc-warn-ink: #92400e;
+
+  --skc-ok-bg: #ecfdf5;
+  --skc-ok-border: #34d399;
+  --skc-ok-ink: #065f46;
+
+  --skc-info-bg: #eff6ff;
+  --skc-info-border: #93c5fd;
+  --skc-info-ink: #1e40af;
+
+  /* Map PatternFly v5 globals cleanly */
+  --pf-v5-global--FontFamily--text: var(--skc-font);
+  --pf-v5-global--FontFamily--heading: var(--skc-font);
+  --pf-v5-global--primary-color--100: var(--skc-primary);
+  --pf-v5-global--primary-color--200: var(--skc-primary-hover);
+  --pf-v5-global--link--Color: var(--skc-link);
+  --pf-v5-global--link--Color--hover: var(--skc-link-hover);
 }
 
-html.login-pf,
-body,
-.pf-v5-c-background-image,
-.pf-v5-c-login {
+/* Internal Staff Portal (Linear / Palantir Foundry / Carbon Operate surface) */
+.sig-kc--internal {
+  --skc-bg: #0b0f14;
+  --skc-bg-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  --skc-bg-size: 32px 32px, 32px 32px;
+
+  --skc-card: #121820;
+  --skc-card-border: #24303e;
+  --skc-card-radius: 8px;
+  --skc-card-shadow: 0 20px 48px -12px rgba(0, 0, 0, 0.55);
+  --skc-card-max-w: 420px;
+  --skc-header-border: #24303e;
+  --skc-footer-bg: #171f29;
+
+  --skc-brand-ink: #f1f5f9;
+  --skc-brand-sub: #a6b4c4;
+
+  --skc-ink: #f1f5f9;
+  --skc-ink-secondary: #cbd5e1;
+  --skc-ink-muted: #a6b4c4;
+  --skc-footer-ink: #8494a7;
+
+  --skc-primary: #0b6e6e;
+  --skc-primary-hover: #0e8080;
+  --skc-primary-ink: #ffffff;
+
+  --skc-link: #2dd4bf;
+  --skc-link-hover: #5eead4;
+
+  --skc-input-bg: #0b0f14;
+  --skc-input-focus-bg: #0b0f14;
+  --skc-input-border: #475569;
+  --skc-input-focus-border: #2dd4bf;
+  --skc-input-focus-ring: 0 0 0 2px rgba(45, 212, 191, 0.24);
+  --skc-input-ink: #f1f5f9;
+  --skc-input-placeholder: #94a3b8;
+  --skc-input-radius: 6px;
+  --skc-input-h: 42px;
+
+  --skc-toggle-bg: #171f29;
+  --skc-toggle-hover: #1e2835;
+  --skc-toggle-ink: #cbd5e1;
+
+  --skc-btn-radius: 6px;
+  --skc-btn-h: 42px;
+
+  --skc-focus-outline: #2dd4bf;
+  --skc-selection-bg: rgba(45, 212, 191, 0.25);
+
+  --skc-err-bg: rgba(239, 68, 68, 0.14);
+  --skc-err-border: #f87171;
+  --skc-err-ink: #fecaca;
+
+  --skc-warn-bg: rgba(245, 158, 11, 0.14);
+  --skc-warn-border: #fbbf24;
+  --skc-warn-ink: #fde68a;
+
+  --skc-ok-bg: rgba(16, 185, 129, 0.14);
+  --skc-ok-border: #34d399;
+  --skc-ok-ink: #a7f3d0;
+
+  --skc-info-bg: rgba(59, 130, 246, 0.14);
+  --skc-info-border: #60a5fa;
+  --skc-info-ink: #bfdbfe;
+}
+
+/* ---------- Base Reset & Browser Surfaces ---------- */
+html.sig-kc,
+html.sig-kc body.sig-kc-body {
+  margin: 0;
+  padding: 0;
   min-height: 100vh;
-  background: linear-gradient(155deg, #045959 0%, #069494 48%, #e6f7f7 100%) !important;
-  font-family: 'Open Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-}
-
-.pf-v5-c-background-image::before {
-  display: none !important;
-}
-
-.pf-v5-c-login__container {
-  max-width: 460px !important;
-  margin: 0 auto !important;
-  padding: 24px 16px !important;
-}
-
-.pf-v5-c-login__header {
-  text-align: center !important;
-  margin-bottom: 14px !important;
-}
-
-.kc-logo-text {
-  color: #ffffff !important;
-  font-weight: 800 !important;
-  font-size: 24px !important;
-  letter-spacing: -0.4px !important;
-  text-shadow: 0 2px 10px rgba(2, 34, 34, 0.25) !important;
-}
-
-.kc-logo-text span::after {
-  content: " • Pelaporan Publik";
-  font-weight: 500;
+  min-height: 100svh;
+  background-color: var(--skc-bg);
+  background-image: var(--skc-bg-image);
+  background-size: var(--skc-bg-size);
+  font-family: var(--skc-font);
   font-size: 14px;
-  opacity: 0.9;
+  line-height: 1.5;
+  color: var(--skc-ink);
+  -webkit-font-smoothing: antialiased;
+  box-sizing: border-box;
 }
 
-.pf-v5-c-login__main {
-  background: rgba(255, 255, 255, 0.97) !important;
-  border-radius: 22px !important;
-  border: 1px solid rgba(255, 255, 255, 0.9) !important;
-  box-shadow: 0 22px 50px rgba(2, 34, 34, 0.24) !important;
-  overflow: hidden !important;
+html.sig-kc *,
+html.sig-kc *::before,
+html.sig-kc *::after {
+  box-sizing: border-box;
 }
 
-.pf-v5-c-login__main-header {
-  border-bottom: 1px solid #e2eeee !important;
-  padding: 24px 24px 16px !important;
+html.sig-kc ::selection {
+  background: var(--skc-selection-bg);
 }
 
-.pf-v5-c-login__main-header .pf-v5-c-title {
-  color: #022222 !important;
-  font-weight: 800 !important;
-  font-size: 22px !important;
+/* ---------- Layout Shell ---------- */
+.sig-kc-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+  gap: 18px;
 }
 
-.pf-v5-c-login__main-body {
-  padding: 20px 24px 24px !important;
+.sig-kc-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.pf-v5-c-form__label-text {
-  color: #1e293b !important;
-  font-weight: 600 !important;
-  font-size: 13px !important;
+.sig-kc-brand__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.pf-v5-c-form-control {
-  --pf-v5-c-form-control--BorderRadius: 10px;
-  --pf-v5-c-form-control--after--BorderBottomColor: #069494;
-  border-radius: 10px !important;
+.sig-kc-brand__logo {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
-.pf-v5-c-form-control > input {
-  border-radius: 10px !important;
-  padding: 10px 12px !important;
-  font-size: 14px !important;
+.sig-kc-brand__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
-.pf-v5-c-form-control:focus-within {
-  outline: 2px solid rgba(6, 148, 148, 0.25) !important;
+.sig-kc-brand__text strong {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--skc-brand-ink);
 }
 
-.pf-v5-c-button.pf-m-primary {
-  background: linear-gradient(180deg, #069494 0%, #057676 100%) !important;
-  border: 1px solid #057676 !important;
-  border-radius: 12px !important;
-  padding: 11px 18px !important;
-  font-weight: 700 !important;
-  font-size: 14.5px !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(6, 148, 148, 0.24) !important;
-  transition: transform 0.15s ease, background 0.15s ease !important;
+.sig-kc-brand__sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--skc-brand-sub);
+  line-height: 1.25;
 }
 
-.pf-v5-c-button.pf-m-primary:hover {
-  background: linear-gradient(180deg, #058585 0%, #045959 100%) !important;
-  transform: translateY(-1px) !important;
+.sig-kc-brand__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #121820;
+  border: 1px solid #24303e;
+  color: #a6b4c4;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
 }
 
-.pf-v5-c-button.pf-m-secondary {
-  border-radius: 12px !important;
-  border-color: #069494 !important;
-  color: #069494 !important;
-  font-weight: 600 !important;
+.sig-kc-brand__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2dd4bf;
+  flex-shrink: 0;
 }
 
-.pf-v5-c-login__main-footer {
-  background: #f4fbfb !important;
-  border-top: 1px solid #e2eeee !important;
-  padding: 14px 24px !important;
+/* ---------- Card Container ---------- */
+.sig-kc-main {
+  width: 100%;
+  display: flex;
+  justify-content: center;
 }
 
-a {
-  color: #069494 !important;
-  font-weight: 600 !important;
+@keyframes sigKcEnter {
+  from {
+    opacity: 0.92;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-a:hover {
-  color: #045959 !important;
+.sig-kc-card {
+  width: 100%;
+  max-width: var(--skc-card-max-w);
+  background: var(--skc-card);
+  border: 1px solid var(--skc-card-border);
+  border-radius: var(--skc-card-radius);
+  box-shadow: var(--skc-card-shadow);
+  overflow: hidden;
+  animation: sigKcEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sig-kc-card {
+    animation: none;
+  }
+}
+
+.sig-kc-card__header {
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--skc-header-border);
+}
+
+.sig-kc-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--skc-ink);
+  text-wrap: balance;
+}
+
+.sig-kc--internal .sig-kc-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.sig-kc-subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--skc-ink-muted);
+}
+
+.sig-kc-required-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--skc-ink-muted);
+}
+
+.sig-kc-card__body {
+  padding: 20px 24px 24px;
+}
+
+.sig-kc-card__footer {
+  background: var(--skc-footer-bg);
+  border-top: 1px solid var(--skc-header-border);
+  padding: 14px 24px;
+  font-size: 13px;
+  color: var(--skc-ink-secondary);
+  text-align: center;
+}
+
+/* ---------- Attempted Username Strip (Multi-Step Flows) ---------- */
+.sig-kc-attempted-user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-bottom: 16px;
+  border-radius: var(--skc-input-radius);
+  background: var(--skc-input-bg);
+  border: 1px solid var(--skc-header-border);
+  font-size: 13px;
+}
+
+.sig-kc-attempted-user__name {
+  font-weight: 600;
+  color: var(--skc-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Alert Banner (Non-Color-Only, Full 1px Border) ---------- */
+.sig-kc-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  margin-bottom: 16px;
+  border-radius: var(--skc-btn-radius);
+  border: 1px solid var(--skc-info-border);
+  background: var(--skc-info-bg);
+  color: var(--skc-info-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.sig-kc-alert--error {
+  border-color: var(--skc-err-border);
+  background: var(--skc-err-bg);
+  color: var(--skc-err-ink);
+}
+
+.sig-kc-alert--warning {
+  border-color: var(--skc-warn-border);
+  background: var(--skc-warn-bg);
+  color: var(--skc-warn-ink);
+}
+
+.sig-kc-alert--success {
+  border-color: var(--skc-ok-border);
+  background: var(--skc-ok-bg);
+  color: var(--skc-ok-ink);
+}
+
+.sig-kc-alert__icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  margin-top: 1px;
+}
+
+.sig-kc-alert__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Form Elements & PatternFly v5 Overrides ---------- */
+.sig-kc-card .pf-v5-c-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sig-kc-card .pf-v5-c-form__group {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sig-kc-card .pf-v5-c-form__group-label {
+  padding: 0;
+}
+
+.sig-kc-card .pf-v5-c-form__label,
+.sig-kc-card label.pf-v5-c-form__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--skc-ink);
+  cursor: pointer;
+}
+
+.sig-kc-card .pf-v5-c-form__label-text {
+  color: var(--skc-ink);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.sig-kc-card .pf-v5-c-form__label-required,
+.sig-kc-card .required {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.sig-kc--internal .sig-kc-card .pf-v5-c-form__label-required,
+.sig-kc--internal .sig-kc-card .required {
+  color: #f87171;
+}
+
+/* Split row for Remember Me + Forgot Password */
+.sig-kc-card .pf-v5-c-form__group.pf-v5-m-action,
+.sig-kc-card #kc-form-options {
+  margin-top: 2px;
+}
+
+.sig-kc-card .pf-v5-c-form__helper-text {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--skc-err-ink);
+}
+
+.sig-kc--citizen .sig-kc-card .pf-v5-c-form__helper-text {
+  color: #b91c1c;
+}
+
+/* Input group & controls (neutralize PatternFly v5 pseudo-border underlines) */
+.sig-kc-card .pf-v5-c-input-group {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  background: transparent;
+}
+
+.sig-kc-card .pf-v5-c-input-group__item {
+  display: flex;
+  align-items: stretch;
+}
+
+.sig-kc-card .pf-v5-c-input-group__item.pf-m-fill,
+.sig-kc-card .pf-v5-c-input-group__item:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sig-kc-card .pf-v5-c-input-group__item:last-child:not(:first-child) {
+  flex: 0 0 auto;
+}
+
+.sig-kc-card .pf-v5-c-form-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--skc-input-h);
+  background: var(--skc-input-bg);
+  border: 1px solid var(--skc-input-border);
+  border-radius: var(--skc-input-radius);
+  padding: 0;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.sig-kc-card .pf-v5-c-form-control::before,
+.sig-kc-card .pf-v5-c-form-control::after {
+  display: none;
+  content: none;
+}
+
+.sig-kc-card .pf-v5-c-input-group .pf-v5-c-form-control {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right-width: 0;
+  flex: 1 1 auto;
+}
+
+.sig-kc-card .pf-v5-c-form-control:focus-within {
+  background: var(--skc-input-focus-bg);
+  border-color: var(--skc-input-focus-border);
+  box-shadow: var(--skc-input-focus-ring);
+  z-index: 2;
+}
+
+.sig-kc-card .pf-v5-c-form-control > input,
+.sig-kc-card input[type='text'],
+.sig-kc-card input[type='email'],
+.sig-kc-card input[type='password'] {
+  width: 100%;
+  min-height: calc(var(--skc-input-h) - 2px);
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  font-family: var(--skc-font);
+  font-size: 14px;
+  color: var(--skc-input-ink);
+  caret-color: var(--skc-input-focus-border);
+  outline: none;
+}
+
+.sig-kc-card .pf-v5-c-form-control > input::placeholder {
+  color: var(--skc-input-placeholder);
+  opacity: 1;
+}
+
+/* Password visibility toggle button in pf-v5-c-input-group */
+.sig-kc-card .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  min-width: 44px;
+  min-height: var(--skc-input-h);
+  padding: 0 12px;
+  background: var(--skc-toggle-bg);
+  border: 1px solid var(--skc-input-border);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-top-right-radius: var(--skc-input-radius);
+  border-bottom-right-radius: var(--skc-input-radius);
+  color: var(--skc-toggle-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sig-kc-card .pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after {
+  display: none;
+}
+
+.sig-kc-card .pf-v5-c-input-group .pf-v5-c-button.pf-m-control:hover {
+  background: var(--skc-toggle-hover);
+  color: var(--skc-ink);
+}
+
+/* Helper row under password (Remember Me checkbox + Forgot Password link) */
+.sig-kc-card .pf-v5-c-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.sig-kc-card .pf-v5-c-check__input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--skc-primary);
+  cursor: pointer;
+}
+
+.sig-kc--internal .sig-kc-card .pf-v5-c-check__input {
+  color-scheme: dark;
+  accent-color: #2dd4bf;
+}
+
+.sig-kc-card .pf-v5-c-check__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--skc-ink-secondary);
+  cursor: pointer;
+}
+
+/* Keep Remember Me + Forgot Password balanced cleanly */
+.sig-kc-card .pf-v5-c-form__group-control > .pf-v5-l-split,
+.sig-kc-card .pf-v5-l-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+
+/* ---------- Buttons ---------- */
+.sig-kc-card #kc-form-buttons {
+  margin-top: 4px;
+}
+
+.sig-kc-card .pf-v5-c-button.pf-m-primary,
+.sig-kc-card input[type='submit'].pf-v5-c-button.pf-m-primary {
+  width: 100%;
+  min-height: var(--skc-btn-h);
+  padding: 10px 18px;
+  border-radius: var(--skc-btn-radius);
+  border: 1px solid transparent;
+  background: var(--skc-primary);
+  color: var(--skc-primary-ink);
+  font-family: var(--skc-font);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 140ms ease, transform 100ms ease;
+}
+
+.sig-kc-card .pf-v5-c-button.pf-m-primary:hover,
+.sig-kc-card input[type='submit'].pf-v5-c-button.pf-m-primary:hover {
+  background: var(--skc-primary-hover);
+}
+
+.sig-kc-card .pf-v5-c-button.pf-m-primary:active {
+  transform: translateY(1px);
+}
+
+.sig-kc-card .pf-v5-c-button.pf-m-secondary {
+  min-height: var(--skc-btn-h);
+  padding: 10px 16px;
+  border-radius: var(--skc-btn-radius);
+  border: 1px solid var(--skc-input-border);
+  background: transparent;
+  color: var(--skc-ink);
+  font-family: var(--skc-font);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Links & Focus Rings ---------- */
+.sig-kc a {
+  color: var(--skc-link);
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.sig-kc a:hover {
+  color: var(--skc-link-hover);
+  text-decoration: underline;
+}
+
+.sig-kc :focus-visible {
+  outline: 2px solid var(--skc-focus-outline);
+  outline-offset: 2px;
+}
+
+.sig-kc-card .pf-v5-c-form-control:focus-within :focus-visible {
+  outline: none;
+}
+
+.sig-kc-try-another {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.sig-kc-card .pf-v5-c-login__main-footer-band {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--skc-header-border);
+  text-align: center;
+  font-size: 13px;
+}
+
+/* ---------- Internal Registration Blocked State ---------- */
+.sig-kc-blocked {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sig-kc-blocked__text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--skc-ink-secondary);
+}
+
+.sig-kc-blocked__btn {
+  display: inline-flex !important;
+  text-align: center;
+  text-decoration: none !important;
+}
+
+.sig-kc-blocked__btn:hover {
+  text-decoration: none !important;
+}
+
+/* ---------- Page Footer ---------- */
+.sig-kc-footer {
+  font-size: 12px;
+  color: var(--skc-footer-ink);
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* ---------- Mobile Touch Targets (<= 640px) ---------- */
+@media (max-width: 640px) {
+  :root,
+  .sig-kc--internal {
+    --skc-input-h: 44px;
+    --skc-btn-h: 44px;
+  }
+
+  .sig-kc-shell {
+    padding: 20px 14px;
+    gap: 14px;
+  }
+
+  .sig-kc-card__header {
+    padding: 20px 18px 14px;
+  }
+
+  .sig-kc-card__body {
+    padding: 18px 18px 20px;
+  }
+
+  .sig-kc-card__footer {
+    padding: 12px 18px;
+  }
 }

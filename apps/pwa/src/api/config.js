@@ -28,3 +28,16 @@ function resolveBaseUrl() {
 
 export const API_BASE_URL = API_MODE === 'mock' ? '' : resolveBaseUrl();
 export const IS_MOCK = API_MODE === 'mock';
+
+function resolveInternalPortalUrl() {
+  const configured = (import.meta.env.VITE_INTERNAL_WEB_URL || '').trim().replace(/\/+$/, '');
+  if (configured) {
+    return configured;
+  }
+  if (API_MODE === 'prodbe') {
+    return `${resolveBaseUrl()}/api/auth/internal/login`;
+  }
+  return 'http://localhost:5174';
+}
+
+export const INTERNAL_PORTAL_URL = resolveInternalPortalUrl();

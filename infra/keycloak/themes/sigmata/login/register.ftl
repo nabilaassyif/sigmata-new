@@ -3,7 +3,7 @@
 <#import "user-profile-commons.ftl" as userProfileCommons>
 <#import "register-commons.ftl" as registerCommons>
 <#import "password-validation.ftl" as validator>
-<#assign isInternalClient = (client?? && client.clientId == 'internalWeb')>
+<#assign isInternalClient = (realm?? && realm.name == 'sigmata-internal') || (client?? && client.clientId == 'internalWeb')>
 <@layout.registrationLayout displayMessage=!isInternalClient && messagesPerField.exists('global') displayRequiredFields=!isInternalClient; section>
 <!-- template: register.ftl -->
 
@@ -17,12 +17,12 @@
         </#if>
     <#elseif section = "form">
         <#if isInternalClient>
-            <div id="kc-internal-register-blocked" style="padding: 8px 0;">
-                <p style="margin: 0 0 16px 0; color: #334155; font-size: 14px; line-height: 1.6;">
+            <div id="kc-internal-register-blocked" class="sig-kc-blocked">
+                <p class="sig-kc-blocked__text">
                     Portal Petugas SIGMATA — Pendaftaran akun petugas hanya dilakukan oleh administrator.
                 </p>
                 <div class="${properties.kcFormButtonsClass!}">
-                    <a class="${properties.kcButtonClass!} ${properties.kcButtonPrimaryClass!} ${properties.kcButtonBlockClass!} ${properties.kcButtonLargeClass!}" href="${url.loginUrl}" style="display:block; text-align:center; text-decoration:none;">
+                    <a class="${properties.kcButtonClass!} ${properties.kcButtonPrimaryClass!} ${properties.kcButtonBlockClass!} ${properties.kcButtonLargeClass!} sig-kc-blocked__btn" href="${url.loginUrl}">
                         ${msg("backToLogin")}
                     </a>
                 </div>
