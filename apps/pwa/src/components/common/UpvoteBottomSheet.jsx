@@ -1,7 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseIcon, LocationPinIconSolid } from '../icons/Icons';
 import { ImageViewerModal } from './ImageViewerModal';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 import { formatSlaCountdown } from '../../api';
 
 function normalizeSheetItem(item) {
@@ -13,80 +14,54 @@ function normalizeSheetItem(item) {
         : typeof item?.numericUpvotes === 'number'
           ? item.numericUpvotes
           : parseInt(String(item?.upvotes ?? '1').replace(/\D/g, ''), 10) || 1;
-  const targetUpvotes = item?.targetUpvotes ?? Math.max(25, Math.ceil((currentUpvotes + 10) / 25) * 25);
-  const slaInfo = formatSlaCountdown(item?.slaDueAt || null, item?.status || 'Dalam Proses', Date.now(), item?.slaSummary || null);
+  const slaInfo = formatSlaCountdown(
+    item?.slaDueAt || null,
+    item?.status || 'Dalam Proses',
+    Date.now(),
+    item?.slaSummary || null
+  );
   return {
     id: item?.id,
     category: item?.category || 'LAPORAN WARGA',
-    location: item?.location || ([item?.district, item?.city].filter(Boolean).join(', ') || 'Lokasi Warga'),
+    location:
+      item?.location ||
+      ([item?.district, item?.city].filter(Boolean).join(', ') || 'Lokasi Warga'),
     status: item?.status || 'Dalam Proses',
     slaLabel: slaInfo.text,
     description: item?.description || '',
     currentUpvotes,
-    targetUpvotes,
+    corroborationCount:
+      typeof item?.corroborationCount === 'number' ? item.corroborationCount : 0,
     viewerUpvoted: Boolean(item?.viewerUpvoted),
     image: item?.images?.[0] || item?.image || null,
   };
 }
 
-export function UpvoteBottomSheet({
-  isOpen,
-  onClose,
-  report,
-  reports = [],
-  onUpvote,
-}) {
+function UpvoteBottomSheetBody({ items, onClose, onUpvote }) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [upvotedIds, setUpvotedIds] = useState(new Set());
+  const [upvotedIds, setUpvotedIds] = useState(() => new Set());
   const [expandedDesc, setExpandedDesc] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
-
-  const items = useMemo(() => {
-    const source = [];
-    if (report) source.push(report);
-    for (const r of reports) {
-      if (!r || (report?.id && r.id === report.id)) continue;
-      source.push(r);
-    }
-    return source.map(normalizeSheetItem);
-  }, [reports, report]);
-
-  // Reset/sync currentIndex ONLY when sheet is opened or target report changes
-  useEffect(() => {
-    if (isOpen) {
-      setIsClosing(false);
-      setExpandedDesc(false);
-      setIsViewerOpen(false);
-      setUpvotedIds(new Set());
-      setCurrentIndex(0);
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-      setIsViewerOpen(false);
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen, report?.id]);
-
-  if ((!isOpen && !isClosing) || items.length === 0) return null;
-  if (typeof document === 'undefined') return null;
 
   const currentItem = items[currentIndex % items.length] || items[0];
   const locallyUpvoted = upvotedIds.has(currentItem.id);
   const isItemUpvoted = Boolean(currentItem.viewerUpvoted) || locallyUpvoted;
   const numericCurrent =
     currentItem.currentUpvotes + (!currentItem.viewerUpvoted && locallyUpvoted ? 1 : 0);
-  const targetLabel = currentItem.targetUpvotes;
 
   const handleSmoothClose = () => {
     setIsClosing(true);
     setTimeout(() => {
       setIsClosing(false);
       onClose?.();
-    }, 260);
+    }, 220);
   };
+
+  const dialogRef = useAccessibleDialog({
+    isOpen: !isClosing && !isViewerOpen,
+    onClose: handleSmoothClose,
+  });
 
   const handleNext = () => {
     if (items.length <= 1) {
@@ -123,17 +98,18 @@ export function UpvoteBottomSheet({
       currentItem.image.startsWith('data:') ||
       currentItem.image.startsWith('/api/'));
 
-  const sheetContent = (
+  return (
     <div
       className={`sig-upvote-sheet-backdrop ${isClosing ? 'is-closing' : ''}`}
       onClick={handleSmoothClose}
     >
       <div
+        ref={dialogRef}
         className={`sig-upvote-sheet ${isClosing ? 'is-closing' : ''}`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Bantu Orang di Sekitarmu Mendapatkan Perhatian"
+        aria-labelledby="sig-upvote-sheet-title"
       >
         <button
           type="button"
@@ -145,7 +121,7 @@ export function UpvoteBottomSheet({
         </button>
 
         <div className="sig-upvote-sheet__header">
-          <h2 className="sig-upvote-sheet__title">
+          <h2 id="sig-upvote-sheet-title" className="sig-upvote-sheet__title">
             Bantu Orang di Sekitarmu<br />
             Mendapatkan Perhatian
           </h2>
@@ -192,6 +168,7 @@ export function UpvoteBottomSheet({
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                aria-hidden="true"
               >
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
@@ -253,23 +230,15 @@ export function UpvoteBottomSheet({
           </p>
 
           <div className="sig-upvote-sheet__progress-wrap">
-            <div className="sig-upvote-sheet__progress-track">
-              <div
-                className="sig-upvote-sheet__progress-fill"
-                style={{
-                  width: `${Math.min(100, Math.round((numericCurrent / targetLabel) * 100))}%`,
-                }}
-              />
-            </div>
             <div className="sig-upvote-sheet__progress-labels">
               <div className="sig-upvote-sheet__progress-col">
                 <span className="sig-upvote-sheet__metric-num">{numericCurrent}</span>
                 <span className="sig-upvote-sheet__metric-label">Upvote terkumpul</span>
               </div>
               <div className="sig-upvote-sheet__progress-col sig-upvote-sheet__progress-col--right">
-                <span className="sig-upvote-sheet__metric-num">{targetLabel}</span>
+                <span className="sig-upvote-sheet__metric-num">{currentItem.corroborationCount}</span>
                 <span className="sig-upvote-sheet__metric-label">
-                  Target dukungan tahap berikutnya
+                  Konfirmasi warga sekitar
                 </span>
               </div>
             </div>
@@ -325,6 +294,34 @@ export function UpvoteBottomSheet({
       />
     </div>
   );
+}
 
-  return createPortal(sheetContent, document.body);
+export function UpvoteBottomSheet({
+  isOpen,
+  onClose,
+  report,
+  reports = [],
+  onUpvote,
+}) {
+  const items = useMemo(() => {
+    const source = [];
+    if (report) source.push(report);
+    for (const r of reports) {
+      if (!r || (report?.id && r.id === report.id)) continue;
+      source.push(r);
+    }
+    return source.map(normalizeSheetItem);
+  }, [reports, report]);
+
+  if (!isOpen || items.length === 0 || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <UpvoteBottomSheetBody
+      key={report?.id || 'upvote-sheet'}
+      items={items}
+      onClose={onClose}
+      onUpvote={onUpvote}
+    />,
+    document.body
+  );
 }

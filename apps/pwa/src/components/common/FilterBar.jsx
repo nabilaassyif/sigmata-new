@@ -25,9 +25,9 @@ export function RiwayatFilterBar({
   ];
 
   return (
-    <div className="sig-filter-bar">
+    <section className="sig-filter-bar" aria-label="Filter Riwayat">
       <div className="sig-filter-bar__top-row">
-        <h2 className="sig-filter-bar__title">Riwayat Laporan</h2>
+        <h1 className="sig-filter-bar__title">Riwayat Laporan</h1>
         <button
           type="button"
           className="sig-filter-bar__toggle-btn"
@@ -63,7 +63,7 @@ export function RiwayatFilterBar({
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -99,7 +99,7 @@ export function BerandaLocationBar({
   ];
 
   return (
-    <div className="sig-location-bar">
+    <section className="sig-location-bar" aria-label="Filter lokasi dan urutan laporan">
       <div className="sig-location-bar__header">
         <div className="sig-location-bar__text-wrap">
           <span className="sig-location-bar__sub">LOKASIMU SAAT INI</span>
@@ -117,9 +117,8 @@ export function BerandaLocationBar({
 
       {!collapsed && (
         <div className="sig-location-bar__filters">
-          {/* Solid Teal pill as seen in Image 2 */}
+          {/* Solid Teal pill */}
           <Dropdown
-            prefix="Lokasi saya"
             options={locationOptions}
             value={locationFilter}
             onChange={onLocationFilterChange}
@@ -148,6 +147,6 @@ export function BerandaLocationBar({
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

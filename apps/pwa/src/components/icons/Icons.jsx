@@ -1,8 +1,9 @@
-export function SigmataLogo({ size = 32, className = '' }) {
+export function SigmataLogo({ size = 32, className = '', decorative = false }) {
   return (
     <img
       src="/apple-touch-icon.png"
-      alt="Sigmata"
+      alt={decorative ? '' : 'Sigmata'}
+      aria-hidden={decorative ? 'true' : undefined}
       width={size}
       height={size}
       className={`sig-logo-img ${className}`}

@@ -6,6 +6,7 @@ import { Dropdown } from '../components/common/Dropdown';
 import { ReportUrgencySheet } from '../components/common/ReportUrgencySheet';
 import { ConfirmDeleteDraftModal } from '../components/common/ConfirmDeleteDraftModal';
 import { AturanHukumPage } from './AturanHukumPage';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { api } from '../api';
 import {
   InfoCircleIcon,
@@ -14,6 +15,7 @@ import {
   MinimizeCornersIcon,
   ArrowUpRightIcon,
   CheckIcon,
+  AlertCircleIcon,
 } from '../components/icons/Icons';
 
 const AUTOSAVE_DEBOUNCE_MS = 1200;
@@ -97,6 +99,19 @@ export function InputLaporanPage({
   const versionRef = useRef(draftVersion);
   const dirtyRef = useRef(false);
   const createPromiseRef = useRef(null);
+
+  const infoDialogRef = useAccessibleDialog({
+    isOpen: showInfoModal,
+    onClose: () => setShowInfoModal(false),
+  });
+  const helpDialogRef = useAccessibleDialog({
+    isOpen: showHelpModal,
+    onClose: () => setShowHelpModal(false),
+  });
+  const locationDialogRef = useAccessibleDialog({
+    isOpen: showLocationModal,
+    onClose: () => setShowLocationModal(false),
+  });
 
   useEffect(() => {
     draftIdRef.current = draftId;
@@ -240,19 +255,19 @@ export function InputLaporanPage({
 
   // Debounced autosave for draft fields (never triggers SLA or inference!)
   useEffect(() => {
-    if (!dirtyRef.current) return;
-    if (!title.trim() && !description.trim() && !draftIdRef.current) return;
+    if (!dirtyRef.current) return undefined;
+    if (!title.trim() && !description.trim() && !draftIdRef.current) return undefined;
 
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setSaveState('offline');
-      return;
-    }
-
+    const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
     const timer = setTimeout(() => {
+      if (isOfflineNow) {
+        setSaveState('offline');
+        return;
+      }
       void persistDraftNow().catch(() => {
         // State already updated inside persistDraftNow
       });
-    }, AUTOSAVE_DEBOUNCE_MS);
+    }, isOfflineNow ? 0 : AUTOSAVE_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
   }, [title, description, editDistrict, editCity, coords, effectiveIsPublic, isWhistleblower, persistDraftNow]);
@@ -400,13 +415,23 @@ export function InputLaporanPage({
     setShowUrgencySheet(true);
   };
 
-  const handleConfirmedSubmit = async (urgencyConfig = {}) => {
+  const handleConfirmedSubmit = async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const saved = await persistDraftNow();
-      const activeId = saved?.draftId || draftIdRef.current;
+      let activeId = draftIdRef.current;
+      if (!activeId || dirtyRef.current) {
+        try {
+          const saved = await persistDraftNow();
+          activeId = saved?.draftId || activeId;
+        } catch (err) {
+          if (!(err?.status === 409 && activeId)) {
+            throw err;
+          }
+        }
+      }
 
+      // Official submission: contents are dikunci secara permanen by backend upon confirm
       const submitted = await api.submitDraft(activeId, submitIdemKeyRef.current);
       setShowUrgencySheet(false);
       onDraftChanged?.();
@@ -430,10 +455,7 @@ export function InputLaporanPage({
         initialUpvotes: 1,
         upvoteCount: 1,
         corroborationCount: 0,
-        priorityScore: 2.38,
-        urgencyLevel: urgencyConfig.urgency || 'normal',
-        supportDeadline: urgencyConfig.supportDeadline || '24h',
-        customDeadlineDays: urgencyConfig.customDays || null,
+        priorityScore: submitted.priorityScore ?? 2.38,
         slaDueAt: submitted.slaDueAt || null,
         slaSummary: submitted.slaSummary || null,
         viewerUpvoted: true,
@@ -494,6 +516,7 @@ export function InputLaporanPage({
       />
 
       <main className="sig-page__content sig-form-content">
+        <h1 className="sr-only">Formulir Input Laporan Publik</h1>
         {isFullscreenTextarea ? (
           <div className="sig-fullscreen-desc-wrap">
             <label className="sig-form__label">
@@ -542,21 +565,14 @@ export function InputLaporanPage({
                 fontSize: 11.5,
               }}
             >
-              <span style={{ color: saveState === 'conflict' || saveState === 'error' ? '#dc2626' : 'var(--text-secondary)', fontWeight: 600 }}>
+              <span style={{ color: saveState === 'conflict' || saveState === 'error' ? 'var(--danger-text, #b91c1c)' : 'var(--text-secondary)', fontWeight: 600 }}>
                 {renderAutosaveStatus()}
               </span>
               {draftId && (
                 <button
                   type="button"
                   onClick={handleDeleteDraft}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#dc2626',
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
+                  className="sig-form__delete-draft-btn"
                 >
                   Hapus Draf
                 </button>
@@ -677,8 +693,9 @@ export function InputLaporanPage({
                 </p>
               )}
               {images.length === 0 && !isUploadingAttachment && (
-                <p style={{ fontSize: '11.5px', color: '#dc2626', marginTop: '6px', fontWeight: 500 }}>
-                  * Dokumentasi foto wajib dilampirkan agar laporan dapat diproses dan diteruskan.
+                <p className="sig-form__required-note" role="note">
+                  <AlertCircleIcon size={14} color="currentColor" />
+                  <span>Dokumentasi foto wajib dilampirkan agar laporan dapat diproses dan diteruskan.</span>
                 </p>
               )}
             </div>
@@ -799,9 +816,15 @@ export function InputLaporanPage({
       />
 
       {showInfoModal && (
-        <div className="sig-modal-backdrop" onClick={() => setShowInfoModal(false)}>
-          <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="sig-modal__title">Mode Whistleblower</h3>
+        <div
+          className="sig-modal-backdrop"
+          onClick={() => setShowInfoModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sig-info-wb-title"
+        >
+          <div ref={infoDialogRef} className="sig-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 id="sig-info-wb-title" className="sig-modal__title">Mode Whistleblower</h3>
             <p className="sig-modal__body">
               Identitas pribadi Anda terlindungi sepenuhnya dan tidak akan ditampilkan ke publik.
               Laporan Anda tetap dapat ditindaklanjuti secara resmi oleh tim verifikator.
@@ -814,9 +837,15 @@ export function InputLaporanPage({
       )}
 
       {showHelpModal && (
-        <div className="sig-modal-backdrop" onClick={() => setShowHelpModal(false)}>
-          <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="sig-modal__title">Panduan Input Laporan &amp; Draf</h3>
+        <div
+          className="sig-modal-backdrop"
+          onClick={() => setShowHelpModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sig-help-input-title"
+        >
+          <div ref={helpDialogRef} className="sig-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 id="sig-help-input-title" className="sig-modal__title">Panduan Input Laporan &amp; Draf</h3>
             <p className="sig-modal__body">
               1. <strong>Simpan Otomatis</strong>: Perubahan disimpan otomatis sebagai draf tanpa memulai SLA resmi.<br />
               2. <strong>Lokasimu</strong>: Pastikan lokasi dan GPS sesuai kejadian.<br />
@@ -831,13 +860,20 @@ export function InputLaporanPage({
       )}
 
       {showLocationModal && (
-        <div className="sig-modal-backdrop" onClick={() => setShowLocationModal(false)}>
-          <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="sig-modal__title">Ubah Lokasi Laporan</h3>
+        <div
+          className="sig-modal-backdrop"
+          onClick={() => setShowLocationModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sig-loc-modal-title"
+        >
+          <div ref={locationDialogRef} className="sig-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 id="sig-loc-modal-title" className="sig-modal__title">Ubah Lokasi Laporan</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', margin: '14px 0' }}>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Kecamatan</label>
+                <label htmlFor="sig-loc-district" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Kecamatan</label>
                 <input
+                  id="sig-loc-district"
                   type="text"
                   className="sig-search-header__input"
                   style={{ border: '1px solid var(--border-default)', padding: '8px 12px', borderRadius: '8px', width: '100%', marginTop: '4px' }}
@@ -847,8 +883,9 @@ export function InputLaporanPage({
                 />
               </div>
               <div>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Kota</label>
+                <label htmlFor="sig-loc-city" style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>Kota</label>
                 <input
+                  id="sig-loc-city"
                   type="text"
                   className="sig-search-header__input"
                   style={{ border: '1px solid var(--border-default)', padding: '8px 12px', borderRadius: '8px', width: '100%', marginTop: '4px' }}

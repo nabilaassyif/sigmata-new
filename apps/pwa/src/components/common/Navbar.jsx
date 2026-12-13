@@ -31,7 +31,7 @@ export function Navbar({
         >
           <CloseIcon size={20} color="var(--text-secondary)" />
         </button>
-        <h3 className="sig-navbar__title">{title || 'Input Laporan'}</h3>
+        <span className="sig-navbar__title">{title || 'Input Laporan'}</span>
         <div className="sig-navbar__actions">
           <ThemeToggleButton variant="icon" />
           {onHelpClick && (

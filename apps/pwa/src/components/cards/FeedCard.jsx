@@ -387,13 +387,14 @@ export function FeedCard({
             className={`sig-upvote-button ${upvoted ? 'is-active' : ''}`}
             onClick={handleUpvote}
             disabled={upvoteBusy}
-            aria-label="Dukung laporan"
+            aria-pressed={upvoted}
           >
             <UpvoteIcon
               size={18}
               filled={upvoted}
               color={upvoted ? 'var(--teal-normal)' : 'currentColor'}
             />
+            <span className="sr-only">Dukung laporan: </span>
             <span className="sig-upvote-button__count">{formattedCount}</span>
           </button>
 

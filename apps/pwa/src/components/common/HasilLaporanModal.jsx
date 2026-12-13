@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StatusBadge } from './Badge';
 import { CalendarIcon, CloseIcon } from '../icons/Icons';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 
 export function HasilLaporanModal({
   isOpen,
@@ -10,23 +11,18 @@ export function HasilLaporanModal({
   onPreviewAttachment,
   resolvedDate = 'DD-MM-YYYY',
   explanation = '',
-  durationDays = 8,
-  agencyName = 'Nama Lembaga',
+  durationDays = null,
+  agencyName = 'Instansi Terkait',
   attachments = [],
   alreadyConfirmed = false,
 }) {
   const [showIssueInput, setShowIssueInput] = useState(false);
   const [issueNote, setIssueNote] = useState('');
+  const dialogRef = useAccessibleDialog({ isOpen, onClose });
 
   if (!isOpen) return null;
 
-  const displayAttachments =
-    attachments.length > 0
-      ? attachments
-      : [
-          { name: 'dokumentasi_penanganan_1.jpg', url: 'placeholder' },
-          { name: 'dokumentasi_penanganan_2.jpg', url: 'placeholder' },
-        ];
+  const displayAttachments = Array.isArray(attachments) ? attachments : [];
 
   return (
     <div
@@ -35,7 +31,7 @@ export function HasilLaporanModal({
       aria-modal="true"
       aria-labelledby="sig-hasil-title"
     >
-      <div className="sig-hasil-page">
+      <div ref={dialogRef} className="sig-hasil-page">
         <div className="sig-hasil-hero">
           <div className="sig-review-topbar">
             <button
@@ -68,38 +64,44 @@ export function HasilLaporanModal({
                 <span className="sig-hasil-metric__label">Status Terakhir</span>
                 <StatusBadge status="Selesai" />
               </div>
-              <div className="sig-hasil-metric">
-                <span className="sig-hasil-metric__label">Durasi Pengerjaan</span>
-                <strong className="sig-hasil-metric__val is-teal">{durationDays} hari</strong>
-              </div>
+              {durationDays != null && (
+                <div className="sig-hasil-metric">
+                  <span className="sig-hasil-metric__label">Durasi Pengerjaan</span>
+                  <strong className="sig-hasil-metric__val is-teal">{durationDays} hari</strong>
+                </div>
+              )}
               <div className="sig-hasil-metric">
                 <span className="sig-hasil-metric__label">Lembaga</span>
                 <strong className="sig-hasil-metric__val">{agencyName}</strong>
               </div>
             </div>
 
-            <div className="sig-review-divider" />
+            {displayAttachments.length > 0 && (
+              <>
+                <div className="sig-review-divider" />
 
-            <h2 className="sig-hasil-card__section-title">Lampiran</h2>
-            <div className="sig-hasil-attachments">
-              {displayAttachments.map((att, idx) => (
-                <button
-                  key={`${att.name}-${idx}`}
-                  type="button"
-                  className="sig-hasil-attachment-item"
-                  onClick={() => onPreviewAttachment?.(idx, displayAttachments)}
-                >
-                  <span className="sig-hasil-attachment-icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="3" y="3" width="18" height="18" rx="3" />
-                      <circle cx="8.5" cy="8.5" r="1.5" />
-                      <polyline points="21 15 16 10 5 21" />
-                    </svg>
-                  </span>
-                  <span className="sig-hasil-attachment-name">{att.name}</span>
-                </button>
-              ))}
-            </div>
+                <h2 className="sig-hasil-card__section-title">Lampiran</h2>
+                <div className="sig-hasil-attachments">
+                  {displayAttachments.map((att, idx) => (
+                    <button
+                      key={`${att.name}-${idx}`}
+                      type="button"
+                      className="sig-hasil-attachment-item"
+                      onClick={() => onPreviewAttachment?.(idx, displayAttachments)}
+                    >
+                      <span className="sig-hasil-attachment-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="3" y="3" width="18" height="18" rx="3" />
+                          <circle cx="8.5" cy="8.5" r="1.5" />
+                          <polyline points="21 15 16 10 5 21" />
+                        </svg>
+                      </span>
+                      <span className="sig-hasil-attachment-name">{att.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
           {showIssueInput && (

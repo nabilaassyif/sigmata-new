@@ -15,10 +15,9 @@ import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { HasilLaporanModal } from '../components/common/HasilLaporanModal';
 import { RiwayatReviewModal } from '../components/common/RiwayatReviewModal';
 import { ComplaintChatPanel } from '../components/messaging/ComplaintChatPanel';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { useComplaintFeedback } from '../hooks/useComplaintFeedback';
 import { api, statusLabel } from '../api';
-
-const REVIEWS_STORAGE_KEY = 'sigmata.riwayat.reviews.v1';
-const CONFIRMED_RES_KEY = 'sigmata.riwayat.confirmedResolutions.v1';
 
 const shortMonthFmt = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',
@@ -68,48 +67,6 @@ function formatNum(val, fallback = 0) {
   return num.toLocaleString('id-ID');
 }
 
-function loadSavedReview(complaintId) {
-  if (!complaintId) return null;
-  try {
-    const map = JSON.parse(localStorage.getItem(REVIEWS_STORAGE_KEY) || '{}');
-    return map[complaintId] || null;
-  } catch {
-    return null;
-  }
-}
-
-function saveReviewToStorage(complaintId, review) {
-  if (!complaintId) return;
-  try {
-    const map = JSON.parse(localStorage.getItem(REVIEWS_STORAGE_KEY) || '{}');
-    map[complaintId] = review;
-    localStorage.setItem(REVIEWS_STORAGE_KEY, JSON.stringify(map));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function loadConfirmedResolution(complaintId) {
-  if (!complaintId) return false;
-  try {
-    const map = JSON.parse(localStorage.getItem(CONFIRMED_RES_KEY) || '{}');
-    return Boolean(map[complaintId]);
-  } catch {
-    return false;
-  }
-}
-
-function saveConfirmedResolution(complaintId) {
-  if (!complaintId) return;
-  try {
-    const map = JSON.parse(localStorage.getItem(CONFIRMED_RES_KEY) || '{}');
-    map[complaintId] = true;
-    localStorage.setItem(CONFIRMED_RES_KEY, JSON.stringify(map));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
 const TIMELINE_TITLE_MAP = {
   submitted: 'Laporan dibuat',
   complaint_submitted: 'Laporan dibuat',
@@ -146,31 +103,72 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
   const [hasConfirmedResolution, setHasConfirmedResolution] = useState(
-    () => Boolean(report?.resolutionConfirmed) || loadConfirmedResolution(report?.id)
+    () => Boolean(report?.resolutionConfirmed)
   );
-  const [savedReview, setSavedReview] = useState(() => loadSavedReview(report?.id));
+  const helpDialogRef = useAccessibleDialog({
+    isOpen: showHelpModal,
+    onClose: () => setShowHelpModal(false),
+  });
 
-  const loadLifecycleDetails = useCallback(async () => {
-    if (!report?.id || String(report.id).startsWith('mock-')) return;
+  const {
+    eligibility: feedbackEligibility,
+    submittedFeedback,
+    loading: feedbackLoading,
+    submitting: feedbackSubmitting,
+    error: feedbackError,
+    setError: setFeedbackError,
+    applyEligibilityResponse,
+    submitFeedback,
+  } = useComplaintFeedback(report?.id);
+
+  const reportId = report?.id;
+
+  const refreshLifecycleDetails = useCallback(async () => {
+    if (!reportId || String(reportId).startsWith('mock-')) return;
     try {
-      const [slaRes, effRes, rfiRes, tlRes] = await Promise.allSettled([
-        api.getComplaintSLA ? api.getComplaintSLA(report.id) : Promise.resolve(null),
-        api.getComplaintEffective ? api.getComplaintEffective(report.id) : Promise.resolve(null),
-        api.listComplaintRfis ? api.listComplaintRfis(report.id) : Promise.resolve([]),
-        api.getComplaintTimeline ? api.getComplaintTimeline(report.id) : Promise.resolve([]),
+      const [slaRes, effRes, rfiRes, tlRes, fbRes] = await Promise.allSettled([
+        api.getComplaintSLA ? api.getComplaintSLA(reportId) : Promise.resolve(null),
+        api.getComplaintEffective ? api.getComplaintEffective(reportId) : Promise.resolve(null),
+        api.listComplaintRfis ? api.listComplaintRfis(reportId) : Promise.resolve([]),
+        api.getComplaintTimeline ? api.getComplaintTimeline(reportId) : Promise.resolve([]),
+        api.getFeedbackEligibility ? api.getFeedbackEligibility(reportId) : Promise.resolve(null),
       ]);
       if (slaRes.status === 'fulfilled' && slaRes.value) setLiveSla(slaRes.value);
       if (effRes.status === 'fulfilled' && effRes.value) setEffectiveData(effRes.value);
       if (rfiRes.status === 'fulfilled' && Array.isArray(rfiRes.value)) setRfis(rfiRes.value);
       if (tlRes.status === 'fulfilled' && Array.isArray(tlRes.value)) setTimeline(tlRes.value);
+      if (fbRes.status === 'fulfilled' && fbRes.value) applyEligibilityResponse(fbRes.value);
     } catch {
       // Keep fallback data from report prop
     }
-  }, [report?.id]);
+  }, [reportId, applyEligibilityResponse]);
 
   useEffect(() => {
-    void loadLifecycleDetails();
-  }, [loadLifecycleDetails]);
+    if (!reportId || String(reportId).startsWith('mock-')) return undefined;
+    let active = true;
+    (async () => {
+      try {
+        const [slaRes, effRes, rfiRes, tlRes, fbRes] = await Promise.allSettled([
+          api.getComplaintSLA ? api.getComplaintSLA(reportId) : Promise.resolve(null),
+          api.getComplaintEffective ? api.getComplaintEffective(reportId) : Promise.resolve(null),
+          api.listComplaintRfis ? api.listComplaintRfis(reportId) : Promise.resolve([]),
+          api.getComplaintTimeline ? api.getComplaintTimeline(reportId) : Promise.resolve([]),
+          api.getFeedbackEligibility ? api.getFeedbackEligibility(reportId) : Promise.resolve(null),
+        ]);
+        if (!active) return;
+        if (slaRes.status === 'fulfilled' && slaRes.value) setLiveSla(slaRes.value);
+        if (effRes.status === 'fulfilled' && effRes.value) setEffectiveData(effRes.value);
+        if (rfiRes.status === 'fulfilled' && Array.isArray(rfiRes.value)) setRfis(rfiRes.value);
+        if (tlRes.status === 'fulfilled' && Array.isArray(tlRes.value)) setTimeline(tlRes.value);
+        if (fbRes.status === 'fulfilled' && fbRes.value) applyEligibilityResponse(fbRes.value);
+      } catch {
+        // Keep fallback data from report prop
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [reportId, applyEligibilityResponse]);
 
   const activeSla = liveSla || report?.slaSummary || null;
   const effectiveStage = effectiveData?.workflowStage || report?.workflowStage || '';
@@ -199,17 +197,28 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
   const officialNumber =
     effectiveData?.officialNumber ||
     report?.officialNumber ||
-    (report?.id && !String(report.id).startsWith('mock-') ? String(report.id).slice(0, 10).toUpperCase() : '1234567890');
+    (report?.id ? String(report.id).slice(0, 12).toUpperCase() : '-');
 
   const createdAtSource = report?.createdAt || report?.numericTimestamp;
   const createdDateFormatted = formatDmy(createdAtSource);
   const resolvedDateSource = report?.resolvedAt || report?.updatedAt || createdAtSource;
   const resolvedDateFormatted = formatDmy(resolvedDateSource);
 
+  const computedDurationDays = useMemo(() => {
+    if (typeof report?.durationDays === 'number' && !Number.isNaN(report.durationDays)) {
+      return report.durationDays;
+    }
+    if (!createdAtSource || !resolvedDateSource) return null;
+    const startMs = new Date(createdAtSource).getTime();
+    const endMs = new Date(resolvedDateSource).getTime();
+    if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) return null;
+    return Math.max(1, Math.ceil((endMs - startMs) / 86400000));
+  }, [report?.durationDays, createdAtSource, resolvedDateSource]);
+
   const displayCategory =
     report?.title ||
     (report?.category && report.category !== 'MENUNGGU VERIFIKASI' ? report.category : null) ||
-    '[Kategori/Kata Kunci]';
+    'Laporan Masyarakat';
 
   const displayDistrict = effectiveData?.effectiveDistrict || report?.district || 'Kecamatan';
   const displayCity = effectiveData?.effectiveCity || report?.city || 'Kota';
@@ -218,47 +227,50 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
 
   const upvotesCount =
     report?.numericUpvotes ??
-    (Number.parseInt(String(report?.upvotes || '0').replace(/\D/g, ''), 10) || 0);
-  const targetUpvotes = report?.targetUpvotes ?? 1000;
-  const shareCount = report?.shareCount ?? Math.max(0, Math.round(upvotesCount * 0.45));
-  const engagementCount = report?.engagementCount ?? Math.max(upvotesCount, upvotesCount * 7);
-  const progressPercent = Math.min(100, Math.round((upvotesCount / Math.max(1, targetUpvotes)) * 100));
+    (typeof report?.upvoteCount === 'number' ? report.upvoteCount : Number.parseInt(String(report?.upvotes || '0').replace(/\D/g, ''), 10) || 0);
+  const corroborationCount =
+    typeof report?.corroborationCount === 'number' && !Number.isNaN(report.corroborationCount)
+      ? report.corroborationCount
+      : 0;
+  const priorityScore =
+    typeof report?.priorityScore === 'number' && !Number.isNaN(report.priorityScore)
+      ? report.priorityScore
+      : null;
 
   const operatorNote =
     openActionableRfi?.citizenInstructions ||
     openActionableRfi?.reason ||
     report?.operatorNote ||
-    'Mohon lampirkan dokumentasi yang lebih lengkap sebelum tenggat. Demikian, terima kasih. -OPRXYZ';
+    '';
 
   const resolutionEvent = timeline.find((ev) => ev.eventType === 'resolution_submitted' || ev.eventType === 'resolution_approve');
   const resolutionSummary =
     report?.resolutionNote ||
     resolutionEvent?.structuredPayload?.resolutionNote ||
     resolutionEvent?.details?.resolutionNote ||
-    'Laporan telah ditindaklanjuti dan diselesaikan oleh lembaga terkait sesuai standar penanganan yang berlaku.';
+    'Laporan telah ditindaklanjuti oleh lembaga terkait.';
 
+  const resolutionEvidenceList = effectiveData?.evidence;
+  const resolutionAttachmentsProp = report?.resolutionAttachments;
   const resolutionEvidenceItems = useMemo(() => {
-    const apiEvidence = (effectiveData?.evidence || [])
+    const apiEvidence = (resolutionEvidenceList || [])
       .filter((ev) => ev.sourceType === 'resolution_evidence')
       .map((ev) => ({
         name: ev.fileName || 'dokumentasi_penanganan.jpg',
-        url: api.evidenceUrl(report.id, ev.evidenceId),
+        url: api.evidenceUrl(reportId, ev.evidenceId),
       }));
     if (apiEvidence.length > 0) return apiEvidence;
-    if (Array.isArray(report?.resolutionAttachments) && report.resolutionAttachments.length > 0) {
-      return report.resolutionAttachments.map((item, idx) =>
+    if (Array.isArray(resolutionAttachmentsProp) && resolutionAttachmentsProp.length > 0) {
+      return resolutionAttachmentsProp.map((item, idx) =>
         typeof item === 'string'
           ? { name: `dokumentasi_penanganan_${idx + 1}.jpg`, url: item }
           : { name: item.name || `dokumentasi_penanganan_${idx + 1}.jpg`, url: item.url || 'placeholder' }
       );
     }
     return [];
-  }, [effectiveData?.evidence, report?.id, report?.resolutionAttachments]);
+  }, [resolutionEvidenceList, reportId, resolutionAttachmentsProp]);
 
-  const resolutionAttachmentCount =
-    resolutionEvidenceItems.length > 0
-      ? resolutionEvidenceItems.length
-      : (report?.resolutionAttachmentCount ?? 2);
+  const resolutionAttachmentCount = resolutionEvidenceItems.length;
 
   const logEntries = useMemo(() => {
     // 1. Prefer explicit mock/custom log entries if provided
@@ -443,7 +455,7 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
             assignedAgency={effectiveData?.assignedAgency || report?.agency || activeSla?.responsibleAgency}
             rfis={rfis}
             hasActionableRfi={Boolean(openActionableRfi)}
-            onLifecycleSignal={loadLifecycleDetails}
+            onLifecycleSignal={refreshLifecycleDetails}
             onShowToast={onShowToast}
           />
         </div>
@@ -533,10 +545,6 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
 
           <div className="sig-riwayat-detail-card__divider" />
 
-          <div className="sig-riwayat-detail-progress">
-            <div className="sig-riwayat-detail-progress__fill" style={{ width: `${progressPercent}%` }} />
-          </div>
-
           <div className="sig-riwayat-detail-stats">
             <div className="sig-riwayat-detail-stat-row">
               <span className="sig-riwayat-detail-stat-label">Total Upvote</span>
@@ -545,28 +553,32 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
               </span>
             </div>
             <div className="sig-riwayat-detail-stat-row">
-              <span className="sig-riwayat-detail-stat-label">Target Upvote Menjadi Important</span>
+              <span className="sig-riwayat-detail-stat-label">Konfirmasi Warga Sekitar</span>
               <span className="sig-riwayat-detail-stat-val">
-                <strong>{formatNum(targetUpvotes)}</strong> akun
+                <strong>{formatNum(corroborationCount)}</strong> warga
               </span>
             </div>
-            <div className="sig-riwayat-detail-stat-row">
-              <span className="sig-riwayat-detail-stat-label">Total Share</span>
-              <span className="sig-riwayat-detail-stat-val">
-                <strong>{formatNum(shareCount)}</strong> kali
-              </span>
-            </div>
-            <div className="sig-riwayat-detail-stat-row">
-              <span className="sig-riwayat-detail-stat-label">Engagement</span>
-              <span className="sig-riwayat-detail-stat-val">
-                <strong>{formatNum(engagementCount)}</strong> tayangan
-              </span>
-            </div>
+            {priorityScore != null && (
+              <div className="sig-riwayat-detail-stat-row">
+                <span className="sig-riwayat-detail-stat-label">Skor Prioritas Antrean</span>
+                <span className="sig-riwayat-detail-stat-val">
+                  <strong>{priorityScore.toFixed(1)}</strong>
+                </span>
+              </div>
+            )}
+            {typeof report?.shareCount === 'number' && (
+              <div className="sig-riwayat-detail-stat-row">
+                <span className="sig-riwayat-detail-stat-label">Total Share</span>
+                <span className="sig-riwayat-detail-stat-val">
+                  <strong>{formatNum(report.shareCount)}</strong> kali
+                </span>
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Catatan Operator (Image 3) */}
-        {isUpdateRequired && (
+        {/* Catatan Operator (only when real operator/RFI note is present) */}
+        {isUpdateRequired && operatorNote && (
           <section className="sig-riwayat-callout-card">
             <h3 className="sig-riwayat-callout-card__title">Catatan Operator</h3>
             <div className="sig-riwayat-callout-card__quote">
@@ -645,23 +657,32 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
           </div>
         </section>
 
-        {/* Submitted Review Summary Badge (if already rated) */}
-        {isResolved && savedReview && (
-          <section className="sig-riwayat-reviewed-pill">
+        {/* Submitted Review Summary Badge (authoritative backend record, immutable) */}
+        {submittedFeedback && (
+          <section className="sig-riwayat-reviewed-pill" aria-label="Penilaian Terkirim">
             <div className="sig-riwayat-reviewed-pill__top">
-              <strong>Penilaian Terkirim</strong>
+              <strong>Penilaian Terkirim (Terkunci Permanen)</strong>
               <span>
-                Layanan {savedReview.serviceRating}/5 ★ • Kecepatan {savedReview.speedRating}/5 ★
+                Layanan {submittedFeedback.serviceRating}/5 ★ • Kecepatan {submittedFeedback.speedRating}/5 ★
               </span>
             </div>
-            {savedReview.comment && (
-              <p className="sig-riwayat-reviewed-pill__comment">&ldquo;{savedReview.comment}&rdquo;</p>
+            {submittedFeedback.comment && (
+              <p className="sig-riwayat-reviewed-pill__comment">&ldquo;{submittedFeedback.comment}&rdquo;</p>
             )}
+          </section>
+        )}
+
+        {isResolved && !submittedFeedback && !feedbackLoading && feedbackEligibility && !feedbackEligibility.eligible && (
+          <section className="sig-riwayat-callout-card" aria-label="Status Penilaian Masyarakat">
+            <h3 className="sig-riwayat-callout-card__title">Penilaian Kepuasan Masyarakat</h3>
+            <p className="sig-riwayat-callout-card__text">
+              {feedbackEligibility.reason || 'Penilaian tidak tersedia untuk status penyelesaian laporan ini.'}
+            </p>
           </section>
         )}
       </main>
 
-      {/* Bottom Sticky CTA (Screen 3: Buka Chat | Screen 5: Tinjau Hasil Laporan | Screen 7: Berikan Penilaian) */}
+      {/* Bottom Sticky CTA (Buka Chat for RFI | Tinjau Hasil Laporan | Berikan Penilaian when eligible) */}
       {(isUpdateRequired || isResolved) && (
         <div className="sig-riwayat-detail-bottom">
           {isUpdateRequired ? (
@@ -681,16 +702,19 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
             >
               <span>Tinjau Hasil Laporan</span>
             </button>
-          ) : (
+          ) : feedbackEligibility?.eligible && !submittedFeedback ? (
             <button
               type="button"
               className="sig-riwayat-cta-btn"
-              onClick={() => setIsReviewOpen(true)}
+              onClick={() => {
+                setFeedbackError('');
+                setIsReviewOpen(true);
+              }}
             >
-              <StarIcon size={18} filled={Boolean(savedReview)} color="#ffffff" />
-              <span>{savedReview ? 'Ubah Penilaian' : 'Berikan Penilaian'}</span>
+              <StarIcon size={18} filled={false} color="#ffffff" />
+              <span>Berikan Penilaian</span>
             </button>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -708,8 +732,8 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
         onClose={() => setIsHasilOpen(false)}
         resolvedDate={resolvedDateFormatted}
         explanation={resolutionSummary}
-        durationDays={report?.durationDays ?? 8}
-        agencyName={report?.agency || effectiveData?.assignedAgency || activeSla?.responsibleAgency || 'Nama Lembaga'}
+        durationDays={computedDurationDays}
+        agencyName={report?.agency || effectiveData?.assignedAgency || activeSla?.responsibleAgency || 'Instansi Terkait'}
         attachments={resolutionEvidenceItems}
         alreadyConfirmed={hasConfirmedResolution}
         onPreviewAttachment={(idx, items) => {
@@ -719,10 +743,11 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
           setIsViewerOpen(true);
         }}
         onConfirmComplete={() => {
-          saveConfirmedResolution(report?.id);
           setHasConfirmedResolution(true);
           setIsHasilOpen(false);
-          onShowToast?.('Hasil laporan dikonfirmasi selesai. Silakan berikan penilaian!');
+          if (feedbackEligibility?.eligible && !submittedFeedback) {
+            onShowToast?.('Hasil laporan ditinjau. Silakan berikan penilaian!');
+          }
         }}
         onReportIssue={(note) => {
           setIsHasilOpen(false);
@@ -739,26 +764,33 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
         onClose={() => setIsReviewOpen(false)}
         officialNumber={officialNumber}
         resolvedDate={resolvedDateFormatted}
-        agencyName={report?.agency || effectiveData?.assignedAgency || activeSla?.responsibleAgency || 'Nama Lembaga'}
+        agencyName={report?.agency || effectiveData?.assignedAgency || activeSla?.responsibleAgency || 'Instansi Terkait'}
         agencyProfile={
           report?.agencyProfile ||
           'Melayani penanganan pengaduan masyarakat serta tindak lanjut perbaikan fasilitas publik di wilayah Anda.'
         }
         agencyLogo={report?.agencyLogo || null}
-        durationDays={report?.durationDays ?? 8}
-        initialReview={savedReview}
-        onSubmit={(reviewData) => {
-          saveReviewToStorage(report?.id, reviewData);
-          setSavedReview(reviewData);
+        durationDays={computedDurationDays}
+        maxCommentLength={feedbackEligibility?.maxCommentLength || 2000}
+        submitting={feedbackSubmitting}
+        serverError={feedbackError}
+        onSubmit={async (reviewData) => {
+          await submitFeedback(reviewData);
           setIsReviewOpen(false);
           onShowToast?.('Penilaian berhasil dikirim! Terima kasih atas masukan Anda.');
         }}
       />
 
       {showHelpModal && (
-        <div className="sig-modal-backdrop" onClick={() => setShowHelpModal(false)}>
-          <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="sig-modal__title">Tentang Detail Laporan</h3>
+        <div
+          className="sig-modal-backdrop"
+          onClick={() => setShowHelpModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sig-riwayat-help-title"
+        >
+          <div ref={helpDialogRef} className="sig-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 id="sig-riwayat-help-title" className="sig-modal__title">Tentang Detail Laporan</h3>
             <p className="sig-modal__body">
               Halaman ini menampilkan nomor resmi laporan, statistik dukungan warga, catatan dari operator,
               hasil penyelesaian lembaga, serta linimasa status penanganan laporan secara kronologis.

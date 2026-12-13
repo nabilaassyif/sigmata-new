@@ -1,31 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CloseIcon, CalendarIcon, AlertTriangleFilledIcon } from '../icons/Icons';
-
-const URGENCY_OPTIONS = [
-  {
-    value: 'normal',
-    title: 'Normal',
-    desc: 'Bisa menunggu antrean normal.',
-  },
-  {
-    value: 'penting',
-    title: 'Penting',
-    desc: 'Perlu perhatian, tapi tidak harus segera.',
-  },
-  {
-    value: 'mendesak',
-    title: 'Mendesak',
-    desc: 'Berdampak langsung dan perlu cepat dilihat.',
-  },
-];
-
-const DEADLINE_OPTIONS = [
-  { value: '24h', label: '24 jam' },
-  { value: '3d', label: '3 hari' },
-  { value: '7d', label: '7 hari' },
-  { value: 'custom', label: 'Atur sendiri', hasIcon: true },
-];
+import { CloseIcon, AlertTriangleFilledIcon } from '../icons/Icons';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 
 export function ReportUrgencySheet({
   isOpen,
@@ -35,24 +11,7 @@ export function ReportUrgencySheet({
   isWhistleblower = false,
   isPublic = true,
 }) {
-  const [urgency, setUrgency] = useState('mendesak');
-  const [deadline, setDeadline] = useState('24h');
-  const [customDays, setCustomDays] = useState('5');
   const [isClosing, setIsClosing] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  if (!isOpen && !isClosing) return null;
-  if (typeof document === 'undefined') return null;
 
   const handleSmoothClose = () => {
     if (isSubmitting) return;
@@ -60,17 +19,21 @@ export function ReportUrgencySheet({
     setTimeout(() => {
       setIsClosing(false);
       onClose?.();
-    }, 260);
+    }, 220);
   };
+
+  const dialogRef = useAccessibleDialog({
+    isOpen: isOpen && !isClosing,
+    onClose: handleSmoothClose,
+    closeOnEscape: !isSubmitting,
+  });
+
+  if (!isOpen && !isClosing) return null;
+  if (typeof document === 'undefined') return null;
 
   const handleSubmitClick = () => {
     if (isSubmitting) return;
-    const parsedDays = Math.max(1, Math.min(30, parseInt(customDays, 10) || 5));
-    onConfirmSubmit?.({
-      urgency,
-      supportDeadline: deadline,
-      customDays: deadline === 'custom' ? parsedDays : null,
-    });
+    onConfirmSubmit?.();
   };
 
   const sheetContent = (
@@ -79,6 +42,7 @@ export function ReportUrgencySheet({
       onClick={handleSmoothClose}
     >
       <div
+        ref={dialogRef}
         className={`sig-urgency-sheet ${isClosing ? 'is-closing' : ''}`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -90,49 +54,50 @@ export function ReportUrgencySheet({
           className="sig-urgency-sheet__close-btn"
           onClick={handleSmoothClose}
           disabled={isSubmitting}
-          aria-label="Tutup popup"
+          aria-label="Tutup konfirmasi pengiriman resmi"
         >
           <CloseIcon size={20} color="var(--text-secondary)" />
         </button>
 
         <div className="sig-urgency-sheet__header">
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--teal-normal)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <polyline points="9 12 11 14 15 10" />
+            </svg>
+            <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.04em', color: 'var(--teal-dark)', textTransform: 'uppercase' }}>
+              Pengiriman Resmi SIGMATA
+            </span>
+          </div>
           <h2 id="sig-urgency-sheet-title" className="sig-urgency-sheet__title">
-            Seberapa mendesak laporan ini?
+            Konfirmasi Pengiriman Resmi
           </h2>
           <p className="sig-urgency-sheet__subtitle">
             {isWhistleblower || !isPublic
               ? 'Laporan Anda dikirim secara privat ke instansi terkait dan dipantau melalui Riwayat.'
-              : 'Laporan Anda akan tampil sebagai postingan publik. Warga lain bisa mendukungnya.'}
+              : 'Laporan Anda akan tampil di beranda publik agar warga sekitar dalam radius 5 km dapat mendukungnya.'}
           </p>
         </div>
 
-        <div className="sig-urgency-sheet__options" role="radiogroup" aria-label="Tingkat urgensi laporan">
-          {URGENCY_OPTIONS.map((opt) => {
-            const isSelected = urgency === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                className={`sig-urgency-option ${isSelected ? 'is-selected' : ''}`}
-                onClick={() => setUrgency(opt.value)}
-                disabled={isSubmitting}
-              >
-                <span className={`sig-urgency-option__radio ${isSelected ? 'is-selected' : ''}`} aria-hidden="true">
-                  {isSelected && <span className="sig-urgency-option__radio-dot" />}
-                </span>
-                <span className="sig-urgency-option__copy">
-                  <strong>{opt.title}</strong>
-                  <span>{opt.desc}</span>
-                </span>
-              </button>
-            );
-          })}
+        <div
+          style={{
+            padding: '12px 14px',
+            borderRadius: 12,
+            border: '1px solid rgba(13, 148, 136, 0.35)',
+            background: 'rgba(13, 148, 136, 0.08)',
+            marginBottom: 12,
+          }}
+        >
+          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--text-primary)', fontWeight: 600 }}>
+            Setelah dikirim resmi, isi asli laporan dan foto bukti dikunci secara permanen dan tidak dapat diubah.
+          </p>
+          <p style={{ margin: '6px 0 0', fontSize: 12, lineHeight: 1.45, color: 'var(--text-secondary)' }}>
+            Tenggat penanganan (SLA) akan mulai berjalan sesuai peraturan daerah, dan prioritas awal antrean dihitung otomatis oleh sistem.
+          </p>
         </div>
 
         <div className="sig-urgency-sheet__warning" role="note">
-          <span className="sig-urgency-sheet__warning-icon">
+          <span className="sig-urgency-sheet__warning-icon" aria-hidden="true">
             <AlertTriangleFilledIcon size={18} color="#ef4444" />
           </span>
           <p>
@@ -140,60 +105,20 @@ export function ReportUrgencySheet({
           </p>
         </div>
 
-        <div className="sig-urgency-sheet__deadline-section">
-          <h3 className="sig-urgency-sheet__deadline-title">
-            Batas waktu penggalangan dukungan
-          </h3>
-          <p className="sig-urgency-sheet__deadline-subtitle">
-            Target dukungan dihitung sistem dari batas waktu yang Anda pilih.
-          </p>
-
-          <div className="sig-urgency-sheet__chips" role="radiogroup" aria-label="Batas waktu penggalangan dukungan">
-            {DEADLINE_OPTIONS.map((opt) => {
-              const isSelected = deadline === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  className={`sig-urgency-chip ${isSelected ? 'is-selected' : ''}`}
-                  onClick={() => setDeadline(opt.value)}
-                  disabled={isSubmitting}
-                >
-                  {opt.hasIcon && (
-                    <CalendarIcon
-                      size={14}
-                      color={isSelected ? 'var(--teal-normal)' : 'var(--text-secondary)'}
-                    />
-                  )}
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {deadline === 'custom' && (
-            <div className="sig-urgency-sheet__custom-row">
-              <label htmlFor="sig-custom-deadline-days">Durasi penggalangan (hari):</label>
-              <input
-                id="sig-custom-deadline-days"
-                type="number"
-                min={1}
-                max={30}
-                value={customDays}
-                onChange={(e) => setCustomDays(e.target.value)}
-                disabled={isSubmitting}
-              />
-              <span>hari</span>
-            </div>
-          )}
-        </div>
-
-        <div className="sig-urgency-sheet__footer">
+        <div className="sig-urgency-sheet__footer" style={{ display: 'flex', gap: 10 }}>
+          <button
+            type="button"
+            className="sig-button sig-button--secondary sig-button--lg"
+            style={{ flex: 1 }}
+            onClick={handleSmoothClose}
+            disabled={isSubmitting}
+          >
+            Batal
+          </button>
           <button
             type="button"
             className="sig-urgency-sheet__submit-btn"
+            style={{ flex: 2 }}
             onClick={handleSubmitClick}
             disabled={isSubmitting}
           >
@@ -201,7 +126,7 @@ export function ReportUrgencySheet({
               ? 'Mengirim Resmi...'
               : isWhistleblower
                 ? 'Kirim Laporan Whistleblower'
-                : 'Laporkan dan posting'}
+                : 'Ya, Kirim Resmi'}
           </button>
         </div>
       </div>

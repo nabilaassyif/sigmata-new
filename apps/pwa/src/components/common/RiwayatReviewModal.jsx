@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarIcon, CloseIcon, InfoCircleIcon, StarIcon } from '../icons/Icons';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 
 function StarRatingInput({ value, onChange, label }) {
   const [hovered, setHovered] = useState(0);
@@ -38,43 +39,28 @@ function StarRatingInput({ value, onChange, label }) {
   );
 }
 
-export function RiwayatReviewModal({
-  isOpen,
+function RiwayatReviewForm({
   onClose,
   onSubmit,
-  officialNumber = '1234567890',
-  resolvedDate = 'DD-MM-YYYY',
-  agencyName = 'Nama Lembaga',
-  agencyProfile = 'Melayani penanganan laporan masyarakat dan tindak lanjut operasional sesuai standar pelayanan publik daerah.',
-  agencyLogo = null,
-  durationDays = 8,
-  initialReview = null,
+  officialNumber,
+  resolvedDate,
+  agencyName,
+  agencyProfile,
+  agencyLogo,
+  durationDays,
+  maxCommentLength,
+  externalSubmitting,
+  serverError,
 }) {
-  const [serviceRating, setServiceRating] = useState(() => initialReview?.serviceRating || 0);
-  const [speedRating, setSpeedRating] = useState(() => initialReview?.speedRating || 0);
-  const [comment, setComment] = useState(() => initialReview?.comment || '');
-  const [errorMsg, setErrorMsg] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [serviceRating, setServiceRating] = useState(0);
+  const [speedRating, setSpeedRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [localError, setLocalError] = useState('');
+  const [localSubmitting, setLocalSubmitting] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      setIsClosing(false);
-      setServiceRating(initialReview?.serviceRating || 0);
-      setSpeedRating(initialReview?.speedRating || 0);
-      setComment(initialReview?.comment || '');
-      setErrorMsg('');
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen, initialReview]);
-
-  if (!isOpen && !isClosing) return null;
-  if (typeof document === 'undefined') return null;
+  const submitting = Boolean(externalSubmitting || localSubmitting);
+  const errorMsg = localError || serverError || '';
 
   const handleSmoothClose = () => {
     if (submitting) return;
@@ -82,35 +68,49 @@ export function RiwayatReviewModal({
     setTimeout(() => {
       setIsClosing(false);
       onClose?.();
-    }, 260);
+    }, 220);
   };
+
+  const dialogRef = useAccessibleDialog({
+    isOpen: !isClosing,
+    onClose: handleSmoothClose,
+    closeOnEscape: !submitting,
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (serviceRating < 1 || speedRating < 1) {
-      setErrorMsg('Mohon berikan penilaian bintang untuk kepuasan layanan dan kecepatan penanganan.');
+      setLocalError('Mohon berikan penilaian bintang untuk kepuasan layanan dan kecepatan penanganan.');
       return;
     }
-    setErrorMsg('');
-    setSubmitting(true);
+    const trimmed = comment.trim();
+    if ([...trimmed].length > maxCommentLength) {
+      setLocalError(`Komentar maksimal ${maxCommentLength} karakter.`);
+      return;
+    }
+    setLocalError('');
+    setLocalSubmitting(true);
     try {
       await onSubmit?.({
         serviceRating,
         speedRating,
-        comment: comment.trim(),
-        submittedAt: new Date().toISOString(),
+        comment: trimmed,
       });
+    } catch (err) {
+      setLocalError(err?.message || 'Gagal mengirim penilaian kepuasan. Silakan coba lagi.');
     } finally {
-      setSubmitting(false);
+      setLocalSubmitting(false);
     }
   };
 
-  const sheetContent = (
+  return (
     <div
       className={`sig-review-sheet-backdrop ${isClosing ? 'is-closing' : ''}`}
       onClick={handleSmoothClose}
     >
       <form
+        ref={dialogRef}
         className={`sig-review-sheet ${isClosing ? 'is-closing' : ''}`}
         onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit}
@@ -171,7 +171,7 @@ export function RiwayatReviewModal({
                 value={serviceRating}
                 onChange={(val) => {
                   setServiceRating(val);
-                  if (errorMsg) setErrorMsg('');
+                  if (localError) setLocalError('');
                 }}
                 label="Kepuasan layanan lembaga"
               />
@@ -183,14 +183,16 @@ export function RiwayatReviewModal({
               <h3 className="sig-review-question">
                 Beri nilai untuk kepuasan terhadap kecepatan penanganan laporan
               </h3>
-              <p className="sig-review-duration">
-                Durasi pengerjaan laporan: <strong>{durationDays} hari</strong>
-              </p>
+              {durationDays != null && (
+                <p className="sig-review-duration">
+                  Durasi pengerjaan laporan: <strong>{durationDays} hari</strong>
+                </p>
+              )}
               <StarRatingInput
                 value={speedRating}
                 onChange={(val) => {
                   setSpeedRating(val);
-                  if (errorMsg) setErrorMsg('');
+                  if (localError) setLocalError('');
                 }}
                 label="Kecepatan penanganan laporan"
               />
@@ -198,8 +200,8 @@ export function RiwayatReviewModal({
               <div className="sig-review-info-box">
                 <InfoCircleIcon size={16} color="var(--teal-normal)" className="sig-review-info-box__icon" />
                 <p>
-                  Waktu respons dan kecepatan penanganan laporan dapat dipengaruhi oleh berbagai faktor,
-                  seperti lalu lintas, cuaca, dsb.
+                  Penilaian ini hanya dapat dikirim satu kali dan bersifat permanen. Waktu respons dapat
+                  dipengaruhi oleh kondisi lapangan.
                 </p>
               </div>
             </div>
@@ -207,20 +209,30 @@ export function RiwayatReviewModal({
             <div className="sig-review-divider" />
 
             <div className="sig-review-section">
-              <label htmlFor="sig-review-comment" className="sig-review-question">
-                Apa yang ingin disampaikan terhadap kinerja lembaga dalam menangani laporan?
-              </label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <label htmlFor="sig-review-comment" className="sig-review-question">
+                  Apa yang ingin disampaikan terhadap kinerja lembaga dalam menangani laporan?
+                </label>
+                <span style={{ fontSize: 11, color: 'var(--text-secondary)', flexShrink: 0 }}>
+                  {[...comment].length} / {maxCommentLength}
+                </span>
+              </div>
               <textarea
                 id="sig-review-comment"
                 className="sig-review-textarea"
                 rows={4}
-                placeholder="Tulis di sini..."
+                maxLength={maxCommentLength}
+                placeholder="Tulis di sini (hindari NIK atau nomor telepon pribadi)..."
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
               />
             </div>
 
-            {errorMsg && <p className="sig-review-error">{errorMsg}</p>}
+            {errorMsg && (
+              <p className="sig-review-error" role="alert">
+                {errorMsg}
+              </p>
+            )}
           </div>
         </div>
 
@@ -230,12 +242,45 @@ export function RiwayatReviewModal({
             className="sig-riwayat-cta-btn"
             disabled={submitting}
           >
-            {submitting ? 'Mengirim Penilaian...' : initialReview ? 'Perbarui Penilaian' : 'Submit Penilaian'}
+            {submitting ? 'Mengirim Penilaian...' : 'Kirim Penilaian'}
           </button>
         </div>
       </form>
     </div>
   );
+}
 
-  return createPortal(sheetContent, document.body);
+export function RiwayatReviewModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  officialNumber = '-',
+  resolvedDate = 'DD-MM-YYYY',
+  agencyName = 'Instansi Terkait',
+  agencyProfile = 'Melayani penanganan laporan masyarakat dan tindak lanjut operasional sesuai standar pelayanan publik daerah.',
+  agencyLogo = null,
+  durationDays = null,
+  maxCommentLength = 2000,
+  submitting = false,
+  serverError = '',
+}) {
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <RiwayatReviewForm
+      key={officialNumber}
+      onClose={onClose}
+      onSubmit={onSubmit}
+      officialNumber={officialNumber}
+      resolvedDate={resolvedDate}
+      agencyName={agencyName}
+      agencyProfile={agencyProfile}
+      agencyLogo={agencyLogo}
+      durationDays={durationDays}
+      maxCommentLength={maxCommentLength}
+      externalSubmitting={submitting}
+      serverError={serverError}
+    />,
+    document.body
+  );
 }

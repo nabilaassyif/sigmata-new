@@ -4,12 +4,14 @@ import { BerandaLocationBar } from '../components/common/FilterBar';
 import { FeedCard } from '../components/cards/FeedCard';
 import { DetailLaporanPage } from './DetailLaporanPage';
 import { FAB } from '../components/common/FAB';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
 export function BerandaPage({
   onOpenMenu,
   onOpenSearch,
   onOpenCreateReport,
   reports = [],
+  feedError = false,
   location = '[Kecamatan], [Kota]',
   onRefreshFeed,
   unreadChatCount = 0,
@@ -21,6 +23,10 @@ export function BerandaPage({
   const [period, setPeriod] = useState('bulanan');
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [filterNowMs] = useState(() => Date.now());
+  const filterDialogRef = useAccessibleDialog({
+    isOpen: showFilterModal,
+    onClose: () => setShowFilterModal(false),
+  });
 
   const displayList = useMemo(() => {
     let list = [...reports];
@@ -106,32 +112,58 @@ export function BerandaPage({
       />
 
       <main className="sig-page__content">
+        <h1 className="sr-only">Beranda Laporan Publik SIGMATA</h1>
         <div className="sig-cards-list">
           {displayList.length === 0 ? (
-            <div
-              className="sig-card sig-empty-state"
-              style={{
-                textAlign: 'center',
-                padding: '40px 20px',
-                borderRadius: '16px',
-              }}
-            >
-              <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '14px' }}>
-                Tidak ada laporan yang sesuai dengan filter yang dipilih.
-              </p>
-              <button
-                type="button"
-                className="sig-button sig-button--outline"
-                style={{ margin: '0 auto', fontSize: '12px', padding: '6px 16px' }}
-                onClick={() => {
-                  setLocationFilter('semua');
-                  setSort('terbaru');
-                  setPeriod('bulanan');
+            feedError ? (
+              <div
+                className="sig-card sig-empty-state"
+                role="alert"
+                style={{
+                  textAlign: 'center',
+                  padding: '28px 20px',
+                  borderRadius: '16px',
+                  backgroundColor: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#991b1b',
                 }}
               >
-                Reset Filter
-              </button>
-            </div>
+                <p style={{ fontSize: '13.5px', fontWeight: 600, marginBottom: '12px' }}>
+                  Gagal memuat laporan dari server. Silakan coba lagi.
+                </p>
+                <button
+                  type="button"
+                  className="sig-button sig-button--secondary sig-button--sm"
+                  onClick={() => onRefreshFeed?.()}
+                >
+                  Coba lagi
+                </button>
+              </div>
+            ) : (
+              <div
+                className="sig-card sig-empty-state"
+                style={{
+                  textAlign: 'center',
+                  padding: '40px 20px',
+                  borderRadius: '16px',
+                }}
+              >
+                <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
+                  Tidak ada laporan yang sesuai dengan filter yang dipilih.
+                </p>
+                <button
+                  type="button"
+                  className="sig-empty-reset-btn"
+                  onClick={() => {
+                    setLocationFilter('semua');
+                    setSort('terbaru');
+                    setPeriod('bulanan');
+                  }}
+                >
+                  Reset Filter
+                </button>
+              </div>
+            )
           ) : (
             displayList.map((item) => (
               <FeedCard
@@ -166,9 +198,15 @@ export function BerandaPage({
       <FAB onClick={onOpenCreateReport} />
 
       {showFilterModal && (
-        <div className="sig-modal-backdrop" onClick={() => setShowFilterModal(false)}>
-          <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="sig-modal__title">Filter Beranda</h3>
+        <div
+          className="sig-modal-backdrop"
+          onClick={() => setShowFilterModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sig-beranda-filter-title"
+        >
+          <div ref={filterDialogRef} className="sig-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 id="sig-beranda-filter-title" className="sig-modal__title">Filter Beranda</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', margin: '14px 0' }}>
               <div>
                 <label style={{ fontSize: '12px', fontWeight: 600 }}>Cakupan Lokasi</label>
@@ -234,7 +272,7 @@ export function BerandaPage({
             <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
               <button
                 type="button"
-                className="sig-button sig-button--outline"
+                className="sig-button sig-button--secondary sig-button--md"
                 style={{ flex: 1 }}
                 onClick={() => {
                   setLocationFilter('semua');

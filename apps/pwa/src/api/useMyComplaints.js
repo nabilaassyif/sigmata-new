@@ -52,7 +52,7 @@ function toCard(detail) {
 // Loads the signed-in citizen's own complaints.
 export function useMyComplaints(enabled = true) {
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(enabled));
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -66,8 +66,23 @@ export function useMyComplaints(enabled = true) {
   }, []);
 
   useEffect(() => {
-    if (enabled) void refresh();
-  }, [enabled, refresh]);
+    if (!enabled) return undefined;
+    let active = true;
+    api.listComplaints()
+      .then((list) => {
+        if (!active) return;
+        setItems(list.map(toCard));
+      })
+      .catch(() => {
+        if (active) setItems([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [enabled]);
 
   return { items, loading, refresh };
 }

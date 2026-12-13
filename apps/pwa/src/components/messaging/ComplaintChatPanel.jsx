@@ -83,33 +83,35 @@ export function ComplaintChatPanel({
     });
   }, []);
 
-  const loadInitial = useCallback(async () => {
-    if (!complaintId || !api.listMessages) return;
-    setLoading(true);
-    initialScrolledRef.current = false;
-    try {
-      const res = await api.listMessages(complaintId, { limit: 40 });
-      const list = res?.messages || [];
-      setMessages(list);
-      setReceipts(res?.receipts || []);
-      setHasMoreOlder(Boolean(res?.hasMoreOlder));
-      if (list.length > 0) {
-        const maxSeq = list[list.length - 1].seq;
-        latestSeqRef.current = maxSeq;
-        void api.updateReceipts?.(complaintId, { lastDeliveredSeq: maxSeq, lastReadSeq: maxSeq })
-          .then(() => onReceiptsUpdatedRef.current?.())
-          .catch(() => {});
-      }
-    } catch {
-      // keep state
-    } finally {
-      setLoading(false);
-    }
-  }, [complaintId]);
-
   useEffect(() => {
-    void loadInitial();
-  }, [loadInitial]);
+    if (!complaintId || !api.listMessages) return undefined;
+    let active = true;
+    initialScrolledRef.current = false;
+    api.listMessages(complaintId, { limit: 40 })
+      .then((res) => {
+        if (!active) return;
+        const list = res?.messages || [];
+        setMessages(list);
+        setReceipts(res?.receipts || []);
+        setHasMoreOlder(Boolean(res?.hasMoreOlder));
+        if (list.length > 0) {
+          const maxSeq = list[list.length - 1].seq;
+          latestSeqRef.current = maxSeq;
+          void api.updateReceipts?.(complaintId, { lastDeliveredSeq: maxSeq, lastReadSeq: maxSeq })
+            .then(() => onReceiptsUpdatedRef.current?.())
+            .catch(() => {});
+        }
+      })
+      .catch(() => {
+        // keep state
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [complaintId]);
 
   useEffect(() => {
     if (!loading && messages.length > 0 && !initialScrolledRef.current) {
@@ -121,8 +123,10 @@ export function ComplaintChatPanel({
   // WebSocket real-time connection with automatic reconnect & afterSeq catch-up
   useEffect(() => {
     if (!complaintId || !api.conversationWsUrl) {
-      setWsStatus(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'local');
-      return;
+      const id = setTimeout(() => {
+        setWsStatus(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'local');
+      }, 0);
+      return () => clearTimeout(id);
     }
     let cancelled = false;
     let socket = null;
@@ -728,6 +732,7 @@ export function ComplaintChatPanel({
           type="text"
           value={composerText}
           onChange={(e) => setComposerText(e.target.value)}
+          aria-label="Ketik pesan percakapan"
           placeholder={uploading ? 'Mengunggah lampiran...' : isRoom ? 'Tulis pesan...' : 'Tulis pesan tindak lanjut...'}
           className="sig-chat-composer__input"
         />

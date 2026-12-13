@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { HomeIcon, ClockHistoryIcon, UserIcon, ArrowRightIcon, ChatIcon } from '../icons/Icons';
 import { Button } from '../common/Button';
 import { ThemeToggleButton } from '../common/ThemeToggleButton';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 import { api } from '../../api';
 
 export function Drawer({
@@ -16,6 +17,20 @@ export function Drawer({
 }) {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const drawerRef = useAccessibleDialog({
+    isOpen: isOpen && !showLogoutModal,
+    onClose,
+    trapFocus: false,
+    lockScroll: false,
+    closeOnEscape: true,
+  });
+
+  const logoutDialogRef = useAccessibleDialog({
+    isOpen: showLogoutModal,
+    onClose: () => { if (!loggingOut) setShowLogoutModal(false); },
+    closeOnEscape: !loggingOut,
+  });
 
   const handleConfirmLogout = async () => {
     if (loggingOut) return;
@@ -35,7 +50,7 @@ export function Drawer({
         aria-hidden="true"
       />
 
-      <aside className={`sig-drawer ${isOpen ? 'is-open' : ''}`}>
+      <aside ref={drawerRef} className={`sig-drawer ${isOpen ? 'is-open' : ''}`} aria-label="Menu navigasi">
         <div className="sig-drawer__header">
           <div className="sig-drawer__avatar" style={{ overflow: 'hidden' }}>
             {avatarUrl ? (
@@ -59,7 +74,7 @@ export function Drawer({
                 onClose?.();
               }}
             >
-              Edit profile
+              Ubah profil
             </button>
           </div>
         </div>
@@ -136,15 +151,21 @@ export function Drawer({
             className="sig-drawer__logout-btn"
             onClick={() => setShowLogoutModal(true)}
           >
-            <span>Logout</span>
+            <span>Keluar</span>
             <ArrowRightIcon size={16} />
           </button>
         </div>
       </aside>
 
       {showLogoutModal && (
-        <div className="sig-modal-backdrop" onClick={() => !loggingOut && setShowLogoutModal(false)}>
-          <div className="sig-modal sig-logout-modal" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="sig-modal-backdrop"
+          onClick={() => !loggingOut && setShowLogoutModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sig-drawer-logout-title"
+        >
+          <div ref={logoutDialogRef} className="sig-modal sig-logout-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sig-logout-modal__avatar">
               {avatarUrl ? (
                 <img src={avatarUrl} alt={username} />

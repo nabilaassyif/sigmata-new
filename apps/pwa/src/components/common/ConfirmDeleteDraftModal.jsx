@@ -1,4 +1,5 @@
 import { CloseIcon, TrashIcon } from '../icons/Icons';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 
 export function ConfirmDeleteDraftModal({
   isOpen,
@@ -7,6 +8,11 @@ export function ConfirmDeleteDraftModal({
   draftTitle = '',
   isDeleting = false,
 }) {
+  const dialogRef = useAccessibleDialog({
+    isOpen,
+    onClose: () => { if (!isDeleting) onClose?.(); },
+    closeOnEscape: !isDeleting,
+  });
   if (!isOpen) return null;
 
   return (
@@ -18,6 +24,7 @@ export function ConfirmDeleteDraftModal({
       aria-labelledby="sig-delete-draft-title"
     >
       <div
+        ref={dialogRef}
         className="sig-modal sig-delete-draft-modal"
         onClick={(e) => e.stopPropagation()}
       >

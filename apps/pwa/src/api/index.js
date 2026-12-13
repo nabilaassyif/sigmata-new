@@ -1,9 +1,18 @@
 import { API_MODE, IS_MOCK } from './config';
 import { httpAdapter } from './httpAdapter';
-import { mockAdapter } from './mockAdapter';
 
 export { API_MODE, IS_MOCK };
-export const api = IS_MOCK ? mockAdapter : httpAdapter;
+
+const shouldLoadMock =
+  IS_MOCK &&
+  import.meta.env?.VITE_API_MODE !== 'localbe' &&
+  import.meta.env?.VITE_API_MODE !== 'prodbe' &&
+  import.meta.env?.MODE !== 'localbe' &&
+  import.meta.env?.MODE !== 'prodbe';
+
+export const api = shouldLoadMock
+  ? (await import('./mockAdapter')).mockAdapter
+  : httpAdapter;
 
 const STATUS_LABEL = {
   pending: 'Menunggu Verifikasi',

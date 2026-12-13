@@ -4,6 +4,7 @@ import { RiwayatFilterBar } from '../components/common/FilterBar';
 import { IS_MOCK, api } from '../api';
 import { RiwayatCard } from '../components/cards/RiwayatCard';
 import { RiwayatDetailPage } from './RiwayatDetailPage';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
 export function RiwayatPage({
   onOpenMenu,
@@ -22,6 +23,10 @@ export function RiwayatPage({
   const [status, setStatus] = useState('semua');
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [unreadByComplaint, setUnreadByComplaint] = useState({});
+  const filterDialogRef = useAccessibleDialog({
+    isOpen: showFilterModal,
+    onClose: () => setShowFilterModal(false),
+  });
 
   const refreshConversations = useCallback(async () => {
     if (!api.listConversations) return;
@@ -40,8 +45,26 @@ export function RiwayatPage({
   }, []);
 
   useEffect(() => {
-    void refreshConversations();
-  }, [refreshConversations, myReports]);
+    let active = true;
+    if (!api.listConversations) return undefined;
+    api.listConversations()
+      .then((list) => {
+        if (!active) return;
+        const map = {};
+        for (const conv of list || []) {
+          if (conv?.complaintId) {
+            map[conv.complaintId] = Number(conv.unreadCount || 0);
+          }
+        }
+        setUnreadByComplaint(map);
+      })
+      .catch(() => {
+        // Ignore conversation list errors when offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [myReports]);
 
   const [mockAnchorMs] = useState(() => Date.now());
   const defaultRiwayatList = useMemo(() => {
@@ -324,9 +347,15 @@ export function RiwayatPage({
       </main>
 
       {showFilterModal && (
-        <div className="sig-modal-backdrop" onClick={() => setShowFilterModal(false)}>
-          <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="sig-modal__title">Filter Riwayat</h3>
+        <div
+          className="sig-modal-backdrop"
+          onClick={() => setShowFilterModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sig-riwayat-filter-title"
+        >
+          <div ref={filterDialogRef} className="sig-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 id="sig-riwayat-filter-title" className="sig-modal__title">Filter Riwayat</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', margin: '14px 0' }}>
               <div>
                 <label style={{ fontSize: '12px', fontWeight: 600 }}>Status Laporan</label>

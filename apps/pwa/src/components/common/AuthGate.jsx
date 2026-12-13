@@ -132,13 +132,6 @@ const ChevronDownGlyph = (props) => (
   </Glyph>
 );
 
-const ReturnKeyGlyph = (props) => (
-  <Glyph {...props}>
-    <path d="M18 6v6a3 3 0 0 1-3 3H7" />
-    <path d="M10 12l-3 3 3 3" />
-  </Glyph>
-);
-
 function AnimatedReportCommandBar({ startReportUrl }) {
   const [promptIndex, setPromptIndex] = useState(0);
   const [charCount, setCharCount] = useState(0);
@@ -376,7 +369,7 @@ export function AuthGate({ children }) {
   }, []);
 
   useEffect(() => {
-    if (state === 'signedIn' || state === 'loading') return undefined;
+    if (state === 'signedIn') return undefined;
 
     const root = landingRef.current;
     if (!root) return undefined;
@@ -411,18 +404,6 @@ export function AuthGate({ children }) {
 
   if (state === 'signedIn') return children;
 
-  if (state === 'loading') {
-    return (
-      <div className="sig-lp sig-lp-loading" role="status" aria-live="polite">
-        <SigmataLogo size={42} />
-        <div className="sig-lp-loading__text">
-          <span className="sig-lp-pulse" />
-          <span>Memeriksa sesi akunmu...</span>
-        </div>
-      </div>
-    );
-  }
-
   const showAuthCtas = true;
 
   return (
@@ -430,7 +411,7 @@ export function AuthGate({ children }) {
 <header className="sig-lp-nav">
   <div className="sig-lp-nav__pill">
     <a href="#top" className="sig-lp-brand" aria-label="SIGMATA-LAKSA">
-      <SigmataLogo size={30} />
+      <SigmataLogo size={30} decorative />
       <span className="sig-lp-brand__text">
         <strong>SIGMATA</strong>
       </span>
@@ -649,7 +630,7 @@ export function AuthGate({ children }) {
       {/* FOOTER */}
       <footer className="sig-lp-footer sig-lp-reveal" data-sig-reveal="">
         <div className="sig-lp-footer__brand">
-          <SigmataLogo size={24} />
+          <SigmataLogo size={24} decorative />
           <span>SIGMATA-LAKSA</span>
         </div>
         <p>

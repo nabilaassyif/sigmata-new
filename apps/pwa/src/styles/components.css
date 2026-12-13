@@ -307,7 +307,13 @@ body {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
+  padding: 6px;
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
   color: var(--text-secondary);
 }
 
@@ -403,7 +409,9 @@ body {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
+  padding: 6px;
+  min-width: 36px;
+  min-height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -975,17 +983,17 @@ body {
   }
 
   .sig-upvote-button {
-    padding: 5px 9px !important;
-    min-height: 32px !important;
-    font-size: 12px !important;
+    padding: 6px 11px !important;
+    min-height: 36px !important;
+    font-size: 12.5px !important;
     gap: 4px !important;
     white-space: nowrap !important;
   }
 
   .sig-share-button {
-    width: 32px !important;
-    height: 32px !important;
-    min-width: 32px !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
   }
 
   .sig-sender-avatar {
@@ -1166,10 +1174,16 @@ body {
 }
 
 .sig-drawer__edit-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 10px;
   background: none;
   border: none;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1315,16 +1329,16 @@ body {
 }
 
 .sig-button--primary {
-  background-color: var(--teal-normal);
+  background-color: #047676;
   color: #ffffff;
 }
 
 .sig-button--primary:hover {
-  background-color: var(--teal-normal-hover);
+  background-color: #046565;
 }
 
 .sig-button--primary:active {
-  background-color: var(--teal-normal-active);
+  background-color: #035454;
 }
 
 .sig-button--secondary {
@@ -1420,7 +1434,23 @@ body {
 }
 
 .sig-form__req {
-  color: #ef4444;
+  color: #b91c1c;
+}
+
+.sig-form__required-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #b91c1c;
+  margin-top: 8px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+[data-theme='dark'] .sig-form__req,
+[data-theme='dark'] .sig-form__required-note {
+  color: #fca5a5;
 }
 
 .sig-form__textarea-wrap {
@@ -1607,11 +1637,13 @@ body {
   position: absolute;
   top: 4px;
   right: 4px;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.6);
-  border: none;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -2630,19 +2662,19 @@ body {
 }
 
 .sig-form__actions .sig-button--primary {
-  background: linear-gradient(to bottom, #069494 0%, #057676 100%);
-  border: 1px solid #057676;
+  background: linear-gradient(to bottom, #047676 0%, #035454 100%);
+  border: 1px solid #035454;
   color: #ffffff;
-  box-shadow: 0 3px 8px rgba(6, 148, 148, 0.20);
+  box-shadow: 0 3px 8px rgba(4, 118, 118, 0.22);
 }
 
 .sig-form__actions .sig-button--primary:hover {
-  background: linear-gradient(to bottom, #058585 0%, #045959 100%);
-  border-color: #045959;
+  background: linear-gradient(to bottom, #046565 0%, #023b3b 100%);
+  border-color: #023b3b;
 }
 
 .sig-form__actions .sig-button--primary:active {
-  background: linear-gradient(to bottom, #057676 0%, #034f4f 100%);
+  background: linear-gradient(to bottom, #035454 0%, #022d2d 100%);
 }
 
 
@@ -4646,10 +4678,16 @@ body {
   }
 
   .sig-left-rail__edit-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    padding: 4px 10px;
     background: none;
     border: none;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     font-size: 12.5px;
+    font-weight: 500;
     cursor: pointer;
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -4663,7 +4701,7 @@ body {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.8px;
-    color: var(--text-muted);
+    color: var(--text-secondary);
     padding-left: 12px;
     margin-top: 2px;
     text-align: left;
@@ -4829,10 +4867,24 @@ body {
 
 @media (min-width: 1024px) {
   .sig-app-viewport--shell {
-    grid-template-columns: clamp(220px, 19vw, 264px) minmax(0, 1fr) clamp(260px, 23vw, 320px);
+    grid-template-columns: clamp(238px, 20vw, 268px) minmax(0, 1fr) clamp(276px, 24vw, 320px);
     max-width: 1280px;
     gap: 18px;
     padding: 0 20px;
+  }
+
+  .sig-navbar:not(.sig-navbar--form):not(.sig-navbar--detail) {
+    display: none;
+  }
+
+  .sig-filter-bar,
+  .sig-location-bar {
+    top: 0;
+  }
+
+  .sig-navbar--form .sig-navbar__actions > .sig-theme-btn,
+  .sig-navbar--detail .sig-navbar__right > .sig-theme-btn {
+    display: none;
   }
 
   .sig-right-rail {
@@ -5612,6 +5664,15 @@ html.is-theme-transitioning .sig-widget-card {
 [data-theme='dark'] .sig-upload-box__add-tile {
   background: #0d1f25;
   border-color: var(--teal-normal);
+}
+
+[data-theme='dark'] .sig-upload-box__icon-square {
+  background: linear-gradient(180deg, rgba(20, 184, 166, 0.24) 0%, rgba(13, 148, 136, 0.16) 100%);
+  border: 1px solid rgba(94, 234, 212, 0.28);
+}
+
+[data-theme='dark'] .sig-upload-box__icon-square svg {
+  stroke: #5eead4;
 }
 
 [data-theme='dark'] .sig-drawer {
@@ -7331,12 +7392,8 @@ html.is-theme-transitioning .sig-lp * {
 }
 
 .sig-lp-hero__copy > * {
-  animation: sigLpRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  opacity: 1;
 }
-.sig-lp-hero__copy > :nth-child(2) { animation-delay: 0.06s; }
-.sig-lp-hero__copy > :nth-child(3) { animation-delay: 0.12s; }
-.sig-lp-hero__copy > :nth-child(4) { animation-delay: 0.18s; }
-.sig-lp-hero__copy > :nth-child(5) { animation-delay: 0.24s; }
 
 @keyframes sigLpRise {
   from { opacity: 0; transform: translateY(14px); }
@@ -7573,10 +7630,27 @@ html.is-theme-transitioning .sig-lp * {
   align-items: center;
   gap: 14px;
   max-width: 520px;
+  width: 100%;
 }
 
 .sig-lp-error .sig-auth-error {
-  color: #fecaca;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+[data-theme='dark'] .sig-lp-error .sig-auth-error {
+  color: #fee2e2;
+  background: rgba(127, 29, 29, 0.9);
+  border-color: #ef4444;
+}
+
+.sig-lp-error .sig-button {
+  padding: 10px 20px;
+  min-height: 42px;
 }
 
 /* ---------- Below Hero Surface ---------- */
@@ -7889,12 +7963,84 @@ html.is-theme-transitioning .sig-lp * {
   height: 20px;
   padding: 0 7px;
   border-radius: 999px;
-  background: #f43f5e;
+  background: #b91c1c;
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
   flex-shrink: 0;
+}
+
+.sig-profile-sticky-actions {
+  display: flex;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background: var(--bg-app);
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  margin: 8px -16px -16px;
+  border-top: 1px solid var(--border-light);
+}
+
+[data-theme='dark'] .sig-profile-sticky-actions {
+  background: #071317;
+  border-top-color: var(--border-light);
+}
+
+.sig-empty-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 18px;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1.5px solid var(--teal-normal);
+  background: var(--bg-card);
+  color: var(--teal-normal);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.sig-empty-reset-btn:hover {
+  background: var(--teal-light);
+}
+
+[data-theme='dark'] .sig-riwayat-cta-btn,
+[data-theme='dark'] .sig-urgency-sheet__submit-btn,
+[data-theme='dark'] .sig-left-rail__compose-btn,
+[data-theme='dark'] .sig-cmd-bar__submit {
+  background: #047676;
+  color: #ffffff;
+}
+
+.sig-form__delete-draft-btn {
+  background: none;
+  border: none;
+  color: #b91c1c;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 8px;
+  min-height: 28px;
+  border-radius: 6px;
+}
+
+.sig-form__delete-draft-btn:hover {
+  background: rgba(185, 28, 28, 0.08);
+}
+
+[data-theme='dark'] .sig-form__delete-draft-btn {
+  color: #fca5a5;
+}
+
+@media (max-width: 359px) {
+  .sig-location-bar__filters {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
 }
 
 [data-theme='dark'] .sig-left-rail {

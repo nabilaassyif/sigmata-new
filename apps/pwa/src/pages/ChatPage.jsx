@@ -3,6 +3,7 @@ import { Navbar } from '../components/common/Navbar';
 import { Button } from '../components/common/Button';
 import { ComplaintChatPanel } from '../components/messaging/ComplaintChatPanel';
 import { DetailLaporanPage } from './DetailLaporanPage';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import {
   ArrowUpRightIcon,
   CloseIcon,
@@ -43,6 +44,10 @@ export function ChatPage({
   const [selectedConv, setSelectedConv] = useState(null);
   const [showDetailReport, setShowDetailReport] = useState(null);
   const [showHelpModal, setShowHelpModal] = useState(false);
+  const helpDialogRef = useAccessibleDialog({
+    isOpen: showHelpModal,
+    onClose: () => setShowHelpModal(false),
+  });
 
   const loadConversations = useCallback(async () => {
     if (!api.listConversations) {
@@ -60,8 +65,25 @@ export function ChatPage({
   }, []);
 
   useEffect(() => {
-    void loadConversations();
-  }, [loadConversations]);
+    let active = true;
+    if (!api.listConversations) {
+      const id = setTimeout(() => { if (active) setLoading(false); }, 0);
+      return () => { active = false; clearTimeout(id); };
+    }
+    api.listConversations()
+      .then((list) => {
+        if (active) setConversations(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        // Keep previous list on transient error
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const myReportMap = useMemo(() => {
     const map = new Map();
@@ -248,9 +270,15 @@ export function ChatPage({
         </div>
 
         {showHelpModal && (
-          <div className="sig-modal-backdrop" onClick={() => setShowHelpModal(false)}>
-            <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
-              <h3 className="sig-modal__title">Tentang Fitur Chat Laporan</h3>
+          <div
+            className="sig-modal-backdrop"
+            onClick={() => setShowHelpModal(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sig-chat-help-title"
+          >
+            <div ref={helpDialogRef} className="sig-modal" onClick={(e) => e.stopPropagation()}>
+              <h3 id="sig-chat-help-title" className="sig-modal__title">Tentang Fitur Chat Laporan</h3>
               <p className="sig-modal__body" style={{ lineHeight: 1.55 }}>
                 Ruang chat ini terhubung langsung dengan laporan{' '}
                 <strong>{activeConv.officialNumber}</strong> untuk koordinasi tindak lanjut bersama operator atau petugas OPD terkait.
@@ -277,11 +305,11 @@ export function ChatPage({
         hasUnreadChat={unreadChatCount > 0}
       />
 
-      <div className="sig-filter-bar sig-chat-list-header">
+      <section className="sig-filter-bar sig-chat-list-header" aria-label="Header percakapan">
         <div className="sig-filter-bar__top-row" style={{ marginBottom: 0 }}>
           <h1 className="sig-filter-bar__title">Chat</h1>
         </div>
-      </div>
+      </section>
 
       <main className="sig-page__content">
         {loading ? (

@@ -60,7 +60,7 @@ export function ThemeToggleButton({ variant = 'icon', className = '' }) {
         className={`sig-theme-pill ${isDark ? 'is-dark' : ''} ${className}`}
         onClick={toggleTheme}
         aria-pressed={isDark}
-        aria-label={`Ubah ke ${label}`}
+        title={`Ubah ke ${label}`}
       >
         <span className="sig-theme-pill__left">
           <span className="sig-theme-pill__badge">

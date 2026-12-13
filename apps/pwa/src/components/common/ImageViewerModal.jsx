@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { CloseIcon, ArrowLeftIcon, ArrowRightIcon } from '../icons/Icons';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 
 export function ImageViewerModal({
   isOpen = false,
@@ -19,6 +20,11 @@ export function ImageViewerModal({
     : images
     ? [images]
     : [];
+
+  const dialogRef = useAccessibleDialog({
+    isOpen: isOpen && imageList.length > 0,
+    onClose,
+  });
 
   if (prevConfig.initialIndex !== initialIndex || prevConfig.isOpen !== isOpen) {
     setPrevConfig({ initialIndex, isOpen });
@@ -97,6 +103,7 @@ export function ImageViewerModal({
 
   return (
     <div
+      ref={dialogRef}
       className="sig-image-viewer-backdrop"
       onClick={onClose}
       onTouchStart={handleTouchStart}

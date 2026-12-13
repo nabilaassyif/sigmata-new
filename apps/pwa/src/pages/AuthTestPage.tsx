@@ -30,9 +30,25 @@ export function AuthTestPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    void checkSession(controller.signal)
+    fetch(`${authPath}/session`, { credentials: 'same-origin', cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        if (response.status === 401) {
+          setSession(null)
+          setStatus('signedOut')
+          return
+        }
+        if (!response.ok) throw new Error('Session request failed')
+        const data: Session = await response.json()
+        setSession(data)
+        setStatus('signedIn')
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return
+        setSession(null)
+        setStatus('error')
+      })
     return () => controller.abort()
-  }, [checkSession])
+  }, [])
 
   return (
     <main className="mx-auto max-w-xl px-5 py-12 text-black">

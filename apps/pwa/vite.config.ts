@@ -11,7 +11,16 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
-      workbox: { navigateFallbackDenylist: [/^\/api(?:\/|$)/] },
+      workbox: {
+        navigateFallbackDenylist: [/^\/api(?:\/|$)/],
+        globIgnores: [
+          '**/node_modules/**/*',
+          'sw.js',
+          'workbox-*.js',
+          '**/mockAdapter-*.js',
+          '**/AuthTestPage-*.js',
+        ],
+      },
       manifest: {
         name: 'Sigmata Mobile',
         short_name: 'Sigmata',

@@ -1,42 +1,42 @@
 /* Sigmata Design System Tokens */
 :root {
-  /* Teal Palette (Primary Brand) */
+  /* Teal Palette (Primary Brand - WCAG AA >= 4.5:1 tuned for UI text & white-on-teal buttons) */
   --teal-light: #e6f7f7;
   --teal-light-hover: #daf2f2;
   --teal-light-active: #b2dede;
-  --teal-normal: #069494;
-  --teal-normal-hover: #058585;
-  --teal-normal-active: #057676;
-  --teal-dark: #045959;
-  --teal-dark-hover: #034343;
-  --teal-dark-active: #023434;
-  --teal-darker: #022222;
+  --teal-normal: #047676;
+  --teal-normal-hover: #046565;
+  --teal-normal-active: #035454;
+  --teal-dark: #034a4a;
+  --teal-dark-hover: #023b3b;
+  --teal-dark-active: #022d2d;
+  --teal-darker: #012020;
 
   /* Blue Palette */
   --blue-light: #e8f8fb;
   --blue-light-hover: #ddf5f9;
   --blue-light-active: #b9eaf2;
-  --blue-normal: #1cbad6;
-  --blue-normal-hover: #19a7c1;
-  --blue-normal-active: #1695ab;
-  --blue-dark: #117080;
-  --blue-dark-hover: #0d5460;
-  --blue-dark-active: #0a414b;
-  --blue-darker: #072c33;
+  --blue-normal: #0e7490;
+  --blue-normal-hover: #0c637b;
+  --blue-normal-active: #0a5266;
+  --blue-dark: #094557;
+  --blue-dark-hover: #073847;
+  --blue-dark-active: #062c38;
+  --blue-darker: #041f28;
 
   /* Neutral & Functional Colors */
   --bg-app: #f4f8f8;
   --bg-card: #ffffff;
   --bg-subtle: #f0f6f6;
   --bg-canvas: #b8dede;
-  --border-light: #e2eeee;
-  --border-default: #d1e5e5;
-  --border-focus: #069494;
+  --border-light: #dce9e9;
+  --border-default: #c4dada;
+  --border-focus: #047676;
 
-  --text-primary: #1e293b;
-  --text-secondary: #64748b;
-  --text-muted: #94a3b8;
-  --text-teal: #069494;
+  --text-primary: #17212f;
+  --text-secondary: #475569;
+  --text-muted: #526477;
+  --text-teal: #046c6c;
   --text-white: #ffffff;
 
   /* Typography Scale from Guidelines */
@@ -63,11 +63,11 @@
   --radius-full: 9999px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(6, 148, 148, 0.05);
-  --shadow-card: 0 2px 8px -2px rgba(6, 148, 148, 0.08), 0 1px 4px -1px rgba(0, 0, 0, 0.03);
-  --shadow-drawer: 8px 0 24px -4px rgba(6, 148, 148, 0.15);
-  --shadow-fab: 0 4px 14px 0 rgba(6, 148, 148, 0.35);
-  --shadow-dropdown: 0 10px 25px -5px rgba(6, 148, 148, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 2px 0 rgba(4, 118, 118, 0.05);
+  --shadow-card: 0 2px 8px -2px rgba(4, 118, 118, 0.08), 0 1px 4px -1px rgba(0, 0, 0, 0.03);
+  --shadow-drawer: 8px 0 24px -4px rgba(4, 118, 118, 0.15);
+  --shadow-fab: 0 4px 14px 0 rgba(4, 118, 118, 0.35);
+  --shadow-dropdown: 0 10px 25px -5px rgba(4, 118, 118, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
 
   --font-family: 'Open Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
@@ -98,8 +98,8 @@
   --border-focus: #14b8a6;
 
   --text-primary: #eef6f7;
-  --text-secondary: #9bb5bc;
-  --text-muted: #69868f;
+  --text-secondary: #acc3c9;
+  --text-muted: #8aa7b0;
   --text-teal: #2dd4bf;
   --text-white: #ffffff;
 

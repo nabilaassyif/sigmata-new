@@ -12,6 +12,7 @@ import {
 } from '../icons/Icons';
 import { Button } from '../common/Button';
 import { ThemeToggleButton } from '../common/ThemeToggleButton';
+import { useAccessibleDialog } from '../../hooks/useAccessibleDialog';
 import { api } from '../../api';
 
 const MUNICIPALITY_POLICY_INFO = {
@@ -39,6 +40,12 @@ export function DesktopLeftRail({
 }) {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const logoutDialogRef = useAccessibleDialog({
+    isOpen: showLogoutModal,
+    onClose: () => { if (!loggingOut) setShowLogoutModal(false); },
+    closeOnEscape: !loggingOut,
+  });
 
   const handleConfirmLogout = async () => {
     if (loggingOut) return;
@@ -71,7 +78,7 @@ export function DesktopLeftRail({
               className="sig-left-rail__edit-link"
               onClick={() => onSelectPage('profile')}
             >
-              Edit profile
+              Ubah profil
             </button>
           </div>
 
@@ -158,15 +165,21 @@ export function DesktopLeftRail({
             className="sig-drawer__logout-btn"
             onClick={() => setShowLogoutModal(true)}
           >
-            <span>Logout</span>
+            <span>Keluar</span>
             <ArrowRightIcon size={16} />
           </button>
         </div>
       </aside>
 
       {showLogoutModal && (
-        <div className="sig-modal-backdrop" onClick={() => !loggingOut && setShowLogoutModal(false)}>
-          <div className="sig-modal sig-logout-modal" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="sig-modal-backdrop"
+          onClick={() => !loggingOut && setShowLogoutModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sig-rail-logout-title"
+        >
+          <div ref={logoutDialogRef} className="sig-modal sig-logout-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sig-logout-modal__avatar">
               {avatarUrl ? (
                 <img src={avatarUrl} alt={username} />
@@ -174,7 +187,7 @@ export function DesktopLeftRail({
                 <UserIcon size={26} color="#ffffff" />
               )}
             </div>
-            <h3 className="sig-modal__title" style={{ textAlign: 'center', marginBottom: '6px' }}>
+            <h3 id="sig-rail-logout-title" className="sig-modal__title" style={{ textAlign: 'center', marginBottom: '6px' }}>
               Keluar dari SIGMATA?
             </h3>
             <p className="sig-modal__body" style={{ textAlign: 'center', marginBottom: '16px' }}>
@@ -248,6 +261,7 @@ export function DesktopRightRail({
         <input
           type="text"
           className="sig-right-rail__search-input"
+          aria-label="Cari laporan, kategori, atau lokasi"
           placeholder="Cari laporan, kategori, atau lokasi..."
           value={quickQuery}
           onChange={(e) => setQuickQuery(e.target.value)}
@@ -256,7 +270,7 @@ export function DesktopRightRail({
 
       <section className="sig-widget-card">
         <div className="sig-widget-card__head">
-          <h3 className="sig-widget-card__title">Statistik &amp; SLA Daerahmu</h3>
+          <h2 className="sig-widget-card__title">Statistik &amp; SLA Daerahmu</h2>
           <span className="sig-widget-card__badge">{policyInfo.badge}</span>
         </div>
 
@@ -280,7 +294,7 @@ export function DesktopRightRail({
 
       <section className="sig-widget-card">
         <div className="sig-widget-card__head">
-          <h3 className="sig-widget-card__title">Ramai Dibicarakan</h3>
+          <h2 className="sig-widget-card__title">Ramai Dibicarakan</h2>
         </div>
         {trendingTopics.length === 0 ? (
           <div className="sig-mascot-empty">
@@ -314,7 +328,7 @@ export function DesktopRightRail({
       </section>
 
       <section className="sig-widget-card sig-widget-card--soft">
-        <h3 className="sig-widget-card__title">Prioritas Warga &amp; SLA</h3>
+        <h2 className="sig-widget-card__title">Prioritas Warga &amp; SLA</h2>
         <p className="sig-widget-card__desc">
           Dukungan suara warga dan konfirmasi tetangga dalam radius 5 km menaikkan skor prioritas antrean, sementara tenggat SLA resmi tetap dihitung terpisah berdasarkan peraturan daerah.
         </p>

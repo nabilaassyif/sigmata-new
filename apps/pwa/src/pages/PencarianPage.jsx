@@ -4,6 +4,7 @@ import { FeedCard } from '../components/cards/FeedCard';
 import { FAB } from '../components/common/FAB';
 import { SigmataLogo } from '../components/icons/Icons';
 import { ThemeToggleButton } from '../components/common/ThemeToggleButton';
+import { IS_MOCK } from '../api';
 import {
   CloseIcon,
   SearchIcon,
@@ -12,7 +13,7 @@ import {
   FilterFunnelIcon,
 } from '../components/icons/Icons';
 
-const DEFAULT_LOCATIONS = [
+const MOCK_DEFAULT_LOCATIONS = [
   'Cipondoh, Kota Tangerang',
   'Ciledug, Kota Tangerang',
   'Karawaci, Kota Tangerang',
@@ -55,7 +56,10 @@ export function PencarianPage({
   }, [reports]);
 
   const relatedLocations = useMemo(() => {
-    const candidates = [userLocation, ...DEFAULT_LOCATIONS];
+    const reportLocations = reports
+      .map((r) => [r?.district, r?.city].filter(Boolean).join(', ') || r?.location)
+      .filter(Boolean);
+    const candidates = [userLocation, ...reportLocations, ...(IS_MOCK ? MOCK_DEFAULT_LOCATIONS : [])];
     const seen = new Set();
     const list = [];
     for (const loc of candidates) {
@@ -69,7 +73,7 @@ export function PencarianPage({
       if (list.length >= 4) break;
     }
     return list;
-  }, [userLocation]);
+  }, [userLocation, reports]);
 
   const searchResults = useMemo(() => {
     if (!activeKeyword) return [];
@@ -126,6 +130,7 @@ export function PencarianPage({
             <input
               type="text"
               className="sig-search-entry-input"
+              aria-label="Cari laporan publik yang relevan"
               placeholder="Cari laporan publik yang relevan"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -187,10 +192,11 @@ export function PencarianPage({
       )}
 
       <main className="sig-page__content">
+        <h1 className="sr-only">Jelajahi dan Cari Laporan Publik</h1>
         {!activeKeyword ? (
           <div className="sig-search-suggestions">
             <section className="sig-search-section">
-              <h3 className="sig-search-section__title">Ramai Dibicarakan</h3>
+              <h2 className="sig-search-section__title">Ramai Dibicarakan</h2>
               {trendingTopics.length === 0 ? (
                 <div className="sig-mascot-empty sig-mascot-empty--card">
                   <img
@@ -223,9 +229,9 @@ export function PencarianPage({
             </section>
 
             <section className="sig-search-section">
-              <h3 className="sig-search-section__title">
+              <h2 className="sig-search-section__title">
                 Lokasi Terkait dengan Anda
-              </h3>
+              </h2>
               <ul className="sig-search-section__list">
                 {relatedLocations.map((item) => (
                   <li key={item.id}>

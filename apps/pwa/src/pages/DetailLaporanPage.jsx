@@ -13,6 +13,8 @@ import { ThemeToggleButton } from '../components/common/ThemeToggleButton';
 import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { UpvoteBottomSheet } from '../components/common/UpvoteBottomSheet';
 import { ComplaintChatPanel } from '../components/messaging/ComplaintChatPanel';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { useComplaintFeedback } from '../hooks/useComplaintFeedback';
 import { api, buildTrackingSteps, formatDeadlineCountdown, formatSlaCountdown, getPriorityMeta, statusLabel } from '../api';
 
 const RFI_STATUS_LABEL = {
@@ -71,14 +73,18 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
   const [rfiUploadingField, setRfiUploadingField] = useState('');
   const [rfiConfirmSubmit, setRfiConfirmSubmit] = useState(false);
 
-  // Citizen Satisfaction Feedback State
-  const [feedbackEligibility, setFeedbackEligibility] = useState(null);
-  const [submittedFeedback, setSubmittedFeedback] = useState(null);
+  // Citizen Satisfaction Feedback State (shared authoritative hook)
+  const {
+    eligibility: feedbackEligibility,
+    submittedFeedback,
+    submitting: feedbackSubmitting,
+    error: feedbackError,
+    applyEligibilityResponse,
+    submitFeedback,
+  } = useComplaintFeedback(report?.id);
   const [serviceRating, setServiceRating] = useState(0);
   const [speedRating, setSpeedRating] = useState(0);
   const [feedbackComment, setFeedbackComment] = useState('');
-  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
-  const [feedbackError, setFeedbackError] = useState('');
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [upvotesCount, setUpvotesCount] = useState(
@@ -87,6 +93,17 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
   const [viewerUpvoted, setViewerUpvoted] = useState(() => Boolean(report?.viewerUpvoted));
   const [priorityScore, setPriorityScore] = useState(() => report?.priorityScore ?? 1);
   const rfiDirtyRef = useRef(false);
+  const reportId = report?.id;
+
+  const rfiDialogRef = useAccessibleDialog({
+    isOpen: Boolean(activeRfi),
+    onClose: () => { if (!rfiSubmitting) setActiveRfi(null); },
+    closeOnEscape: !rfiSubmitting,
+  });
+  const confirmUpvoteDialogRef = useAccessibleDialog({
+    isOpen: showConfirmUpvoteModal,
+    onClose: () => setShowConfirmUpvoteModal(false),
+  });
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
@@ -94,17 +111,15 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
   }, []);
 
   const loadLifecycleDetails = useCallback(async () => {
-    if (!report?.id) return;
-    setLifecycleLoading(true);
-    setLifecycleError('');
+    if (!reportId) return;
     try {
       const [slaRes, origRes, effRes, rfiRes, tlRes, fbRes] = await Promise.allSettled([
-        api.getComplaintSLA ? api.getComplaintSLA(report.id) : Promise.resolve(null),
-        api.getComplaintOriginal ? api.getComplaintOriginal(report.id) : Promise.resolve(null),
-        api.getComplaintEffective ? api.getComplaintEffective(report.id) : Promise.resolve(null),
-        api.listComplaintRfis ? api.listComplaintRfis(report.id) : Promise.resolve([]),
-        api.getComplaintTimeline ? api.getComplaintTimeline(report.id) : Promise.resolve([]),
-        api.getFeedbackEligibility ? api.getFeedbackEligibility(report.id) : Promise.resolve(null),
+        api.getComplaintSLA ? api.getComplaintSLA(reportId) : Promise.resolve(null),
+        api.getComplaintOriginal ? api.getComplaintOriginal(reportId) : Promise.resolve(null),
+        api.getComplaintEffective ? api.getComplaintEffective(reportId) : Promise.resolve(null),
+        api.listComplaintRfis ? api.listComplaintRfis(reportId) : Promise.resolve([]),
+        api.getComplaintTimeline ? api.getComplaintTimeline(reportId) : Promise.resolve([]),
+        api.getFeedbackEligibility ? api.getFeedbackEligibility(reportId) : Promise.resolve(null),
       ]);
       if (slaRes.status === 'fulfilled' && slaRes.value) setLiveSla(slaRes.value);
       if (origRes.status === 'fulfilled' && origRes.value) setOriginalData(origRes.value);
@@ -112,10 +127,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
       if (rfiRes.status === 'fulfilled' && Array.isArray(rfiRes.value)) setRfis(rfiRes.value);
       if (tlRes.status === 'fulfilled' && Array.isArray(tlRes.value)) setTimeline(tlRes.value);
       if (fbRes.status === 'fulfilled' && fbRes.value) {
-        setFeedbackEligibility(fbRes.value);
-        if (fbRes.value.submittedFeedback) {
-          setSubmittedFeedback(fbRes.value.submittedFeedback);
-        }
+        applyEligibilityResponse(fbRes.value);
       }
 
       if (origRes.status === 'rejected' && origRes.reason?.status === 403) {
@@ -126,19 +138,49 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
     } finally {
       setLifecycleLoading(false);
     }
-  }, [report?.id]);
+  }, [reportId, applyEligibilityResponse]);
 
   useEffect(() => {
-    void loadLifecycleDetails();
-  }, [loadLifecycleDetails]);
+    if (!reportId) return undefined;
+    let active = true;
+    (async () => {
+      try {
+        const [slaRes, origRes, effRes, rfiRes, tlRes, fbRes] = await Promise.allSettled([
+          api.getComplaintSLA ? api.getComplaintSLA(reportId) : Promise.resolve(null),
+          api.getComplaintOriginal ? api.getComplaintOriginal(reportId) : Promise.resolve(null),
+          api.getComplaintEffective ? api.getComplaintEffective(reportId) : Promise.resolve(null),
+          api.listComplaintRfis ? api.listComplaintRfis(reportId) : Promise.resolve([]),
+          api.getComplaintTimeline ? api.getComplaintTimeline(reportId) : Promise.resolve([]),
+          api.getFeedbackEligibility ? api.getFeedbackEligibility(reportId) : Promise.resolve(null),
+        ]);
+        if (!active) return;
+        if (slaRes.status === 'fulfilled' && slaRes.value) setLiveSla(slaRes.value);
+        if (origRes.status === 'fulfilled' && origRes.value) setOriginalData(origRes.value);
+        if (effRes.status === 'fulfilled' && effRes.value) setEffectiveData(effRes.value);
+        if (rfiRes.status === 'fulfilled' && Array.isArray(rfiRes.value)) setRfis(rfiRes.value);
+        if (tlRes.status === 'fulfilled' && Array.isArray(tlRes.value)) setTimeline(tlRes.value);
+        if (fbRes.status === 'fulfilled' && fbRes.value) {
+          applyEligibilityResponse(fbRes.value);
+        }
+        if (origRes.status === 'rejected' && origRes.reason?.status === 403) {
+          setLifecycleError('Anda tidak memiliki izin untuk melihat detail lengkap laporan ini.');
+        }
+      } catch {
+        if (active) setLifecycleError('Gagal memuat detail siklus laporan. Menampilkan data terakhir.');
+      } finally {
+        if (active) setLifecycleLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [reportId, applyEligibilityResponse]);
 
   const activeSla = liveSla || report?.slaSummary || null;
   const slaInfo = formatSlaCountdown(report?.slaDueAt || null, report?.status || 'Dalam Proses', nowMs, activeSla);
   const corroborationCount = report?.corroborationCount ?? 0;
   const priorityInfo = getPriorityMeta(priorityScore, upvotesCount, corroborationCount);
   const effectiveStage = effectiveData?.workflowStage || report?.workflowStage || 'pending_verification';
-  const targetUpvotes = 1000;
-  const progressPercent = Math.min(100, Math.round((upvotesCount / targetUpvotes) * 100));
 
   const trackingSteps = buildTrackingSteps({
     rawStatus: report?.rawStatus,
@@ -193,12 +235,13 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
 
   // Debounced autosave for RFI response draft
   useEffect(() => {
-    if (!activeRfi || !rfiDirtyRef.current || !api.saveRfiResponseDraft) return;
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setRfiDraftStatus('offline');
-      return;
-    }
+    if (!activeRfi || !rfiDirtyRef.current || !api.saveRfiResponseDraft) return undefined;
+    const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
     const timer = setTimeout(async () => {
+      if (isOfflineNow) {
+        setRfiDraftStatus('offline');
+        return;
+      }
       setRfiDraftStatus('saving');
       try {
         await api.saveRfiResponseDraft(activeRfi.rfiId, {
@@ -213,7 +256,7 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
       } catch {
         setRfiDraftStatus('error');
       }
-    }, 1000);
+    }, isOfflineNow ? 0 : 1000);
     return () => clearTimeout(timer);
   }, [activeRfi, rfiSummaryNote, rfiDraftValues, buildRfiItemsPayload]);
 
@@ -407,19 +450,24 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
               onClick={() => setShowConfirmUpvoteModal(true)}
               role="button"
               tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setShowConfirmUpvoteModal(true);
+                }
+              }}
               style={{ cursor: 'pointer' }}
             >
               <div className="sig-detail-upvote-header">
                 <span className="sig-detail-upvote-count">
                   Total Upvote: {upvotesCount.toLocaleString('id-ID')}
                 </span>
-                <span className="sig-detail-upvote-pct">{progressPercent}%</span>
-              </div>
-              <div className="sig-detail-progress-track">
-                <div className="sig-detail-progress-fill" style={{ width: `${progressPercent}%` }} />
+                <span className="sig-detail-upvote-pct">
+                  Skor prioritas antrean: {Number(priorityScore).toFixed(1)}
+                </span>
               </div>
               <span className="sig-detail-urgency-hint">
-                Target urgensi menjadi <strong>Important ({targetUpvotes.toLocaleString('id-ID')} upvote)</strong>
+                Konfirmasi warga sekitar: <strong>{Number(report?.corroborationCount ?? 0).toLocaleString('id-ID')} warga</strong>
               </span>
             </div>
 
@@ -443,6 +491,43 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
                 <span>{viewerUpvoted ? 'Didukung ✓' : 'Upvote'}</span>
               </button>
             </div>
+
+            {submittedFeedback && (
+              <section
+                className="sig-detail-timeline-card"
+                aria-label="Penilaian Kepuasan Masyarakat"
+                style={{ marginTop: 14 }}
+              >
+                <h2 className="sig-detail-timeline-title">Penilaian Kepuasan Masyarakat</h2>
+                <div style={{ fontSize: 12.5, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Kepuasan terhadap Pelayanan</span>
+                    <strong style={{ color: 'var(--teal-dark)' }}>{submittedFeedback.serviceRating} / 5 ★</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Kepuasan terhadap Kecepatan</span>
+                    <strong style={{ color: '#d97706' }}>{submittedFeedback.speedRating} / 5 ★</strong>
+                  </div>
+                  {submittedFeedback.comment && (
+                    <p
+                      style={{
+                        margin: '4px 0 0',
+                        padding: 10,
+                        borderRadius: 8,
+                        background: 'var(--surface-subtle, rgba(0,0,0,0.04))',
+                        color: 'var(--text-primary)',
+                        fontSize: 12,
+                      }}
+                    >
+                      &ldquo;{submittedFeedback.comment}&rdquo;
+                    </p>
+                  )}
+                  <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-secondary)' }}>
+                    Terima kasih. Penilaian Anda telah tersimpan secara permanen dan tidak dapat diubah.
+                  </p>
+                </div>
+              </section>
+            )}
           </section>
         </main>
 
@@ -456,10 +541,16 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
         />
 
         {showConfirmUpvoteModal && (
-          <div className="sig-modal-backdrop" onClick={() => setShowConfirmUpvoteModal(false)}>
-            <div className="sig-confirm-modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="sig-modal-backdrop"
+            onClick={() => setShowConfirmUpvoteModal(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sig-beranda-confirm-upvote-title"
+          >
+            <div ref={confirmUpvoteDialogRef} className="sig-confirm-modal" onClick={(e) => e.stopPropagation()}>
               <div className="sig-confirm-modal__header">
-                <h3 className="sig-confirm-modal__title">
+                <h3 id="sig-beranda-confirm-upvote-title" className="sig-confirm-modal__title">
                   Apakah Anda benar mengalami keluhan ini?
                 </h3>
                 <button
@@ -790,29 +881,16 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
             </div>
           )}
 
-          <div
-            className="sig-detail-upvote-wrap"
-            onClick={() => setShowConfirmUpvoteModal(true)}
-            role="button"
-            tabIndex={0}
-            title="Ketuk untuk konfirmasi upvote"
-            style={{ cursor: 'pointer' }}
-          >
+          <div className="sig-detail-upvote-wrap">
             <div className="sig-detail-upvote-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <UpvoteIcon size={16} filled color="var(--teal-normal)" />
-                <span className="sig-detail-upvote-count">Total Upvote: {upvotesCount} / {targetUpvotes}</span>
+                <span className="sig-detail-upvote-count">Total Upvote: {upvotesCount}</span>
               </div>
               <span className="sig-detail-urgency-hint">Konfirmasi Tetangga: {corroborationCount}</span>
             </div>
-            <div className="sig-detail-progress-track">
-              <div
-                className="sig-detail-progress-fill"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
             <span className="sig-detail-urgency-hint">
-              Target urgensi menjadi <strong>Important ({targetUpvotes} upvote)</strong>
+              Skor prioritas antrean saat ini: <strong>{Number(priorityScore || 1).toFixed(1)}</strong> ({priorityInfo.label})
             </span>
             <button
               type="button"
@@ -820,16 +898,13 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
               style={{
                 marginTop: 8,
                 width: '100%',
-                height: 38,
+                minHeight: 42,
                 fontSize: 13,
                 borderRadius: 999,
                 fontWeight: 700,
                 gap: 6,
               }}
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowConfirmUpvoteModal(true);
-              }}
+              onClick={() => setShowConfirmUpvoteModal(true)}
             >
               <UpvoteIcon size={16} filled color="#ffffff" />
               <span>{viewerUpvoted ? 'Laporan Didukung ✓' : 'Dukung & Upvote Laporan Ini'}</span>
@@ -930,37 +1005,15 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  setFeedbackError('');
-                  if (serviceRating < 1 || serviceRating > 5 || speedRating < 1 || speedRating > 5) {
-                    setFeedbackError('Silakan pilih nilai bintang 1 sampai 5 untuk kedua dimensi kepuasan.');
-                    return;
-                  }
-                  const maxLen = feedbackEligibility?.maxCommentLength || 2000;
-                  if ([...feedbackComment.trim()].length > maxLen) {
-                    setFeedbackError(`Komentar maksimal ${maxLen} karakter.`);
-                    return;
-                  }
-                  setFeedbackSubmitting(true);
                   try {
-                    const created = await api.submitFeedback(report.id, {
+                    await submitFeedback({
                       serviceRating,
                       speedRating,
-                      comment: feedbackComment.trim(),
+                      comment: feedbackComment,
                     });
-                    setSubmittedFeedback(created);
-                    setFeedbackEligibility((prev) =>
-                      prev ? { ...prev, eligible: false, alreadySubmitted: true, submittedFeedback: created } : prev
-                    );
                     onShowToast?.('Terima kasih atas penilaian Anda.');
-                  } catch (err) {
-                    if (err?.status === 409) {
-                      setFeedbackError('Penilaian untuk laporan ini sudah pernah dikirim.');
-                      void loadLifecycleDetails();
-                    } else {
-                      setFeedbackError(err?.message || 'Gagal mengirim penilaian kepuasan.');
-                    }
-                  } finally {
-                    setFeedbackSubmitting(false);
+                  } catch {
+                    // Error state set in shared hook
                   }
                 }}
                 style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
@@ -1135,11 +1188,17 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
 
       {/* Requested-fields-only RFI Response Modal */}
       {activeRfi && (
-        <div className="sig-modal-backdrop" onClick={() => !rfiSubmitting && setActiveRfi(null)}>
-          <div className="sig-modal sig-detail-modal" style={{ maxHeight: '88vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+        <div
+          className="sig-modal-backdrop"
+          onClick={() => !rfiSubmitting && setActiveRfi(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sig-rfi-dialog-title"
+        >
+          <div ref={rfiDialogRef} className="sig-modal sig-detail-modal" style={{ maxHeight: '88vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <h3 className="sig-modal__title" style={{ margin: 0 }}>Jawab RFI #{activeRfi.sequenceNumber}</h3>
-              <button type="button" className="sig-pwa-banner__close" onClick={() => setActiveRfi(null)}>
+              <h3 id="sig-rfi-dialog-title" className="sig-modal__title" style={{ margin: 0 }}>Jawab RFI #{activeRfi.sequenceNumber}</h3>
+              <button type="button" className="sig-pwa-banner__close" aria-label="Tutup modal RFI" onClick={() => setActiveRfi(null)}>
                 <CloseIcon size={16} color="var(--teal-normal)" />
               </button>
             </div>
@@ -1239,8 +1298,9 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
               })}
 
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600 }}>Ringkasan Catatan Jawaban (Opsional)</label>
+                <label htmlFor="sig-rfi-summary-note" style={{ fontSize: 12, fontWeight: 600 }}>Ringkasan Catatan Jawaban (Opsional)</label>
                 <textarea
+                  id="sig-rfi-summary-note"
                   rows={2}
                   value={rfiSummaryNote}
                   onChange={(e) => {
@@ -1301,10 +1361,16 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
 
       {/* Pop-up Konfirmasi Upvote */}
       {showConfirmUpvoteModal && (
-        <div className="sig-modal-backdrop" onClick={() => setShowConfirmUpvoteModal(false)}>
-          <div className="sig-confirm-modal" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="sig-modal-backdrop"
+          onClick={() => setShowConfirmUpvoteModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sig-confirm-upvote-title"
+        >
+          <div ref={confirmUpvoteDialogRef} className="sig-confirm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sig-confirm-modal__header">
-              <h3 className="sig-confirm-modal__title">
+              <h3 id="sig-confirm-upvote-title" className="sig-confirm-modal__title">
                 Apakah Anda benar mengalami keluhan ini?
               </h3>
               <button

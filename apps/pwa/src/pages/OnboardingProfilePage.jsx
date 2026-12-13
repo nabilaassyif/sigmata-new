@@ -268,7 +268,7 @@ export function OnboardingProfilePage({
                 </div>
 
                 <div className="sig-profile-card">
-                  <h3 className="sig-profile-card__title">Foto Profil / Avatar</h3>
+                  <h2 className="sig-profile-card__title">Foto Profil / Avatar</h2>
                   <input
                     ref={avatarInputRef}
                     type="file"
@@ -300,12 +300,13 @@ export function OnboardingProfilePage({
                 </div>
 
                 <div className="sig-profile-card">
-                  <h3 className="sig-profile-card__title">Identitas Warga</h3>
+                  <h2 className="sig-profile-card__title">Identitas Warga</h2>
                   <div className="sig-profile-field">
-                    <label>
+                    <label htmlFor="sig-onb-fullname">
                       Nama Lengkap <span className="sig-form__req">*)</span>
                     </label>
                     <input
+                      id="sig-onb-fullname"
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
@@ -315,11 +316,12 @@ export function OnboardingProfilePage({
                   </div>
 
                   <div className="sig-profile-field">
-                    <label>
+                    <label htmlFor="sig-onb-email">
                       Alamat Email <span className="sig-form__req">*)</span>{' '}
                       {identity.emailVerified && <span className="sig-profile-chip">Terverifikasi</span>}
                     </label>
                     <input
+                      id="sig-onb-email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -329,8 +331,9 @@ export function OnboardingProfilePage({
                   </div>
 
                   <div className="sig-profile-field">
-                    <label>Nomor Telepon / WhatsApp (Opsional)</label>
+                    <label htmlFor="sig-onb-phone">Nomor Telepon / WhatsApp (Opsional)</label>
                     <input
+                      id="sig-onb-phone"
                       type="tel"
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
@@ -344,9 +347,9 @@ export function OnboardingProfilePage({
             {step === 2 && (
               <div key="step-2" className="sig-onboard-step-panel sig-onboard-anim-in">
                 <div className="sig-profile-card">
-                  <h3 className="sig-profile-card__title">
+                  <h2 className="sig-profile-card__title">
                     Pilih Kota / Kabupatenmu <span className="sig-form__req">*)</span>
-                  </h3>
+                  </h2>
                   <div className="sig-city-cards">
                     {MUNICIPALITIES.map((mun) => (
                       <button
@@ -369,7 +372,7 @@ export function OnboardingProfilePage({
                 </div>
 
                 <div className="sig-profile-card">
-                  <h3 className="sig-profile-card__title">Kecamatan & Kelurahan (Opsional)</h3>
+                  <h2 className="sig-profile-card__title">Kecamatan & Kelurahan (Opsional)</h2>
                   <div className="sig-chip-row">
                     {activeMunicipality.districts.map((dist) => (
                       <button
@@ -384,8 +387,9 @@ export function OnboardingProfilePage({
                   </div>
 
                   <div className="sig-profile-field">
-                    <label>Kecamatan</label>
+                    <label htmlFor="sig-onb-district">Kecamatan</label>
                     <input
+                      id="sig-onb-district"
                       type="text"
                       value={districtCode}
                       onChange={(e) => setDistrictCode(e.target.value)}
@@ -394,8 +398,9 @@ export function OnboardingProfilePage({
                   </div>
 
                   <div className="sig-profile-field">
-                    <label>Kelurahan / Desa</label>
+                    <label htmlFor="sig-onb-subdistrict">Kelurahan / Desa</label>
                     <input
+                      id="sig-onb-subdistrict"
                       type="text"
                       value={subdistrictCode}
                       onChange={(e) => setSubdistrictCode(e.target.value)}
@@ -405,7 +410,7 @@ export function OnboardingProfilePage({
                 </div>
 
                 <div className="sig-profile-card">
-                  <h3 className="sig-profile-card__title">Bahasa Pilihan</h3>
+                  <h2 className="sig-profile-card__title">Bahasa Pilihan</h2>
                   <div className="sig-lang-toggle">
                     {[
                       { code: 'id', label: 'Bahasa Indonesia' },
@@ -428,7 +433,7 @@ export function OnboardingProfilePage({
             {step === 3 && (
               <div key="step-3" className="sig-onboard-step-panel sig-onboard-anim-in">
                 <div className="sig-profile-card">
-                  <h3 className="sig-profile-card__title">Atur Notifikasi Pintar</h3>
+                  <h2 className="sig-profile-card__title">Atur Notifikasi Pintar</h2>
                   <div className="sig-pref-cards">
                     {PREF_ITEMS.map((item) => {
                       const active = Boolean(prefs[item.key]);
@@ -528,7 +533,7 @@ export function OnboardingProfilePage({
       <main className="sig-page__content sig-form-content" style={{ paddingBottom: '48px' }}>
         <section className="sig-profile-hero">
           <div className="sig-profile-hero__badge">Status Akun: {existing?.accountStatus || 'active'}</div>
-          <h2 className="sig-profile-hero__title">{fullName || 'Profil Warga'}</h2>
+          <h1 className="sig-profile-hero__title">{fullName || 'Profil Warga'}</h1>
           <p className="sig-profile-hero__sub">
             Perbarui informasi kontak, wilayah domisili, dan preferensi notifikasi laporanmu.
           </p>
@@ -558,7 +563,7 @@ export function OnboardingProfilePage({
               onClick={() => toggleSection('identity')}
             >
               <div className="sig-profile-accordion__heading">
-                <h3 className="sig-profile-card__title">Identitas &amp; Kontak</h3>
+                <h2 className="sig-profile-card__title">Identitas &amp; Kontak</h2>
                 <span className="sig-profile-accordion__summary">
                   {fullName || email || 'Lengkapi nama, email & foto profil'}
                 </span>
@@ -571,10 +576,11 @@ export function OnboardingProfilePage({
             <div className={`sig-profile-accordion__body ${openSections.identity ? 'is-open' : ''}`}>
               <div className="sig-profile-accordion__inner">
                 <div className="sig-profile-field">
-                  <label>
+                  <label htmlFor="sig-prof-fullname">
                     Nama Lengkap <span className="sig-form__req">*)</span>
                   </label>
                   <input
+                    id="sig-prof-fullname"
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
@@ -583,11 +589,12 @@ export function OnboardingProfilePage({
                 </div>
 
                 <div className="sig-profile-field">
-                  <label>
+                  <label htmlFor="sig-prof-email">
                     Email <span className="sig-form__req">*)</span>{' '}
                     {identity.emailVerified && <span className="sig-profile-chip">Terverifikasi</span>}
                   </label>
                   <input
+                    id="sig-prof-email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -597,8 +604,9 @@ export function OnboardingProfilePage({
                 </div>
 
                 <div className="sig-profile-field">
-                  <label>Nomor Telepon / WhatsApp (Opsional)</label>
+                  <label htmlFor="sig-prof-phone">Nomor Telepon / WhatsApp (Opsional)</label>
                   <input
+                    id="sig-prof-phone"
                     type="tel"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
@@ -607,8 +615,9 @@ export function OnboardingProfilePage({
                 </div>
 
                 <div className="sig-profile-field">
-                  <label>Foto Avatar (JPG/PNG, maks 5 MB)</label>
+                  <label htmlFor="sig-prof-avatar">Foto Avatar (JPG/PNG, maks 5 MB)</label>
                   <input
+                    id="sig-prof-avatar"
                     ref={avatarInputRef}
                     type="file"
                     accept="image/png, image/jpeg, image/jpg"
@@ -645,7 +654,7 @@ export function OnboardingProfilePage({
               onClick={() => toggleSection('location')}
             >
               <div className="sig-profile-accordion__heading">
-                <h3 className="sig-profile-card__title">Wilayah Domisili &amp; Bahasa</h3>
+                <h2 className="sig-profile-card__title">Wilayah Domisili &amp; Bahasa</h2>
                 <span className="sig-profile-accordion__summary">
                   {[districtCode, activeMunicipality.name].filter(Boolean).join(', ')} • {preferredLanguage.toUpperCase()}
                 </span>
@@ -658,10 +667,10 @@ export function OnboardingProfilePage({
             <div className={`sig-profile-accordion__body ${openSections.location ? 'is-open' : ''}`}>
               <div className="sig-profile-accordion__inner">
                 <div className="sig-profile-field">
-                  <label>
+                  <label htmlFor="sig-prof-municipality">
                     Kota / Kabupaten <span className="sig-form__req">*)</span>
                   </label>
-                  <select value={municipalityCode} onChange={(e) => setMunicipalityCode(e.target.value)}>
+                  <select id="sig-prof-municipality" value={municipalityCode} onChange={(e) => setMunicipalityCode(e.target.value)}>
                     {MUNICIPALITIES.map((m) => (
                       <option key={m.code} value={m.code}>
                         {m.code} — {m.name}
@@ -671,8 +680,9 @@ export function OnboardingProfilePage({
                 </div>
 
                 <div className="sig-profile-field">
-                  <label>Kecamatan (Opsional)</label>
+                  <label htmlFor="sig-prof-district">Kecamatan (Opsional)</label>
                   <input
+                    id="sig-prof-district"
                     type="text"
                     value={districtCode}
                     onChange={(e) => setDistrictCode(e.target.value)}
@@ -681,8 +691,9 @@ export function OnboardingProfilePage({
                 </div>
 
                 <div className="sig-profile-field">
-                  <label>Kelurahan / Desa (Opsional)</label>
+                  <label htmlFor="sig-prof-subdistrict">Kelurahan / Desa (Opsional)</label>
                   <input
+                    id="sig-prof-subdistrict"
                     type="text"
                     value={subdistrictCode}
                     onChange={(e) => setSubdistrictCode(e.target.value)}
@@ -691,8 +702,8 @@ export function OnboardingProfilePage({
                 </div>
 
                 <div className="sig-profile-field">
-                  <label>Bahasa Pilihan</label>
-                  <select value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)}>
+                  <label htmlFor="sig-prof-language">Bahasa Pilihan</label>
+                  <select id="sig-prof-language" value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)}>
                     <option value="id">Bahasa Indonesia (id)</option>
                     <option value="en">English (en)</option>
                   </select>
@@ -709,7 +720,7 @@ export function OnboardingProfilePage({
               onClick={() => toggleSection('notifications')}
             >
               <div className="sig-profile-accordion__heading">
-                <h3 className="sig-profile-card__title">Preferensi Notifikasi</h3>
+                <h2 className="sig-profile-card__title">Preferensi Notifikasi</h2>
                 <span className="sig-profile-accordion__summary">
                   {enabledPrefCount} notifikasi aktif
                 </span>
@@ -739,7 +750,7 @@ export function OnboardingProfilePage({
 
           {error && <p style={{ color: '#dc2626', fontSize: '12.5px', fontWeight: 600 }}>{error}</p>}
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div className="sig-profile-sticky-actions">
             {onBack && (
               <Button type="button" variant="secondary" size="lg" fullWidth onClick={onBack}>
                 Kembali
