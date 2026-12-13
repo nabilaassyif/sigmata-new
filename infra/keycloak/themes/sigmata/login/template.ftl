@@ -109,7 +109,7 @@
 
           <#nested "form">
 
-          <#if auth?has_content && auth.showTryAnotherWayLink>
+          <#if auth?has_content && auth.showTryAnotherWayLink()>
             <form id="kc-select-try-another-way-form" action="${url.loginAction}" method="post">
               <div class="sig-kc-try-another">
                 <input type="hidden" name="tryAnotherWay" value="on" />

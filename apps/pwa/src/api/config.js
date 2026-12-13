@@ -35,7 +35,9 @@ function resolveInternalPortalUrl() {
     return configured;
   }
   if (API_MODE === 'prodbe') {
-    return `${resolveBaseUrl()}/api/auth/internal/login`;
+    // Start staff authentication on the staff origin so its host-only state
+    // cookie is also available when Keycloak redirects to the callback.
+    return 'https://staff-sigmata.dftrg.com';
   }
   return 'http://localhost:5174';
 }
