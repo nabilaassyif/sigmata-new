@@ -70,7 +70,7 @@ export function KasiDashboardPage({
       )}
 
       {d && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600">
           <span>
             Wilayah Yurisdiksi:{' '}
             <strong className="text-neutral-800">

@@ -140,7 +140,7 @@ export function SLAIndicator({
       <StatusIcon status={info.status} />
       <span>{info.label}</span>
       {showRemaining && info.status !== 'not_applicable' && (
-        <span className="font-data text-[11px] opacity-90">({info.remainingText})</span>
+        <span className="font-data text-[11px]">({info.remainingText})</span>
       )}
     </span>
   );

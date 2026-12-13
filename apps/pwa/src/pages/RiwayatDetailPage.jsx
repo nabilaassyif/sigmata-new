@@ -17,7 +17,7 @@ import { RiwayatReviewModal } from '../components/common/RiwayatReviewModal';
 import { ComplaintChatPanel } from '../components/messaging/ComplaintChatPanel';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { useComplaintFeedback } from '../hooks/useComplaintFeedback';
-import { api, statusLabel } from '../api';
+import { api, IS_MOCK, statusLabel } from '../api';
 
 const shortMonthFmt = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',
@@ -124,7 +124,7 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
   const reportId = report?.id;
 
   const refreshLifecycleDetails = useCallback(async () => {
-    if (!reportId || String(reportId).startsWith('mock-')) return;
+    if (!reportId || (!IS_MOCK && String(reportId).startsWith('mock-'))) return;
     try {
       const [slaRes, effRes, rfiRes, tlRes, fbRes] = await Promise.allSettled([
         api.getComplaintSLA ? api.getComplaintSLA(reportId) : Promise.resolve(null),
@@ -144,7 +144,7 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
   }, [reportId, applyEligibilityResponse]);
 
   useEffect(() => {
-    if (!reportId || String(reportId).startsWith('mock-')) return undefined;
+    if (!reportId || (!IS_MOCK && String(reportId).startsWith('mock-'))) return undefined;
     let active = true;
     (async () => {
       try {

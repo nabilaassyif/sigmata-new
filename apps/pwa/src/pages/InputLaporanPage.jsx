@@ -92,6 +92,8 @@ export function InputLaporanPage({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [submitError, setSubmitError] = useState('');
   const [gpsLoading, setGpsLoading] = useState(false);
 
   const submitIdemKeyRef = useRef(crypto.randomUUID());
@@ -278,12 +280,37 @@ export function InputLaporanPage({
 
   const handleAddImages = async (newImages) => {
     if (!newImages?.length) return;
+    const validItems = [];
+    let guardError = '';
+    for (const item of newImages) {
+      const f = item?.file;
+      if (!f) continue;
+      const mimeOk = f.type
+        ? ['image/png', 'image/jpeg', 'image/jpg'].includes(f.type.toLowerCase())
+        : /\.(png|jpe?g)$/i.test(f.name || '');
+      if (!mimeOk) {
+        if (!guardError) guardError = 'Format foto harus JPG atau PNG.';
+        continue;
+      }
+      if (f.size > 5 * 1024 * 1024) {
+        if (!guardError) guardError = 'Ukuran foto maksimal 5 MB.';
+        continue;
+      }
+      validItems.push(item);
+    }
+    if (guardError) {
+      setUploadError(guardError);
+      onShowToast?.(guardError);
+    } else {
+      setUploadError('');
+    }
+    if (!validItems.length) return;
+
     setIsUploadingAttachment(true);
     try {
       const activeId = await ensureDraftCreated();
       const uploaded = [];
-      for (const item of newImages) {
-        if (!item?.file) continue;
+      for (const item of validItems) {
         const att = await api.uploadDraftAttachment(activeId, item.file);
         uploaded.push({
           attachmentId: att.attachmentId,
@@ -299,7 +326,9 @@ export function InputLaporanPage({
       setSaveState('saved');
       onDraftChanged?.();
     } catch (err) {
-      onShowToast?.(err?.message || 'Gagal mengunggah lampiran draf.');
+      const msg = err?.message || 'Gagal mengunggah lampiran draf.';
+      setUploadError(msg);
+      onShowToast?.(msg);
     } finally {
       setIsUploadingAttachment(false);
     }
@@ -401,22 +430,26 @@ export function InputLaporanPage({
 
   const handlePreSubmitValidation = () => {
     if (!description.trim()) {
-      alert('Mohon isi deskripsi laporan terlebih dahulu.');
+      onShowToast?.('Mohon isi deskripsi laporan terlebih dahulu.');
       return;
     }
     if (images.length === 0) {
-      alert('Mohon unggah minimal 1 foto dokumentasi sebagai bukti laporan.');
+      const msg = 'Mohon unggah minimal 1 foto dokumentasi sebagai bukti laporan.';
+      setUploadError(msg);
+      onShowToast?.(msg);
       return;
     }
     if (!statementAccepted) {
-      alert('Mohon centang pernyataan kebenaran informasi sebelum mengirim laporan.');
+      onShowToast?.('Mohon centang pernyataan kebenaran informasi sebelum mengirim laporan.');
       return;
     }
+    setSubmitError('');
     setShowUrgencySheet(true);
   };
 
   const handleConfirmedSubmit = async () => {
     if (isSubmitting) return;
+    setSubmitError('');
     setIsSubmitting(true);
     try {
       let activeId = draftIdRef.current;
@@ -472,7 +505,9 @@ export function InputLaporanPage({
       };
       onSubmitSuccess?.(newReport, effectiveIsPublic);
     } catch (error) {
-      alert(error?.message || 'Gagal mengirim laporan resmi. Coba lagi.');
+      const msg = error?.message || 'Gagal mengirim laporan resmi. Coba lagi.';
+      setSubmitError(msg);
+      onShowToast?.(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -686,7 +721,16 @@ export function InputLaporanPage({
                 images={images}
                 onAddImages={handleAddImages}
                 onRemoveImage={handleRemoveImage}
+                onValidationError={(msg) => {
+                  setUploadError(msg);
+                  onShowToast?.(msg);
+                }}
               />
+              {uploadError && (
+                <p className="sig-form__upload-error" role="alert">
+                  {uploadError}
+                </p>
+              )}
               {isUploadingAttachment && (
                 <p style={{ fontSize: '11.5px', color: 'var(--teal-normal)', marginTop: '6px' }}>
                   Mengunggah foto ke draf...
@@ -808,11 +852,15 @@ export function InputLaporanPage({
 
       <ReportUrgencySheet
         isOpen={showUrgencySheet}
-        onClose={() => setShowUrgencySheet(false)}
+        onClose={() => {
+          setSubmitError('');
+          setShowUrgencySheet(false);
+        }}
         onConfirmSubmit={handleConfirmedSubmit}
         isSubmitting={isSubmitting}
         isWhistleblower={isWhistleblower}
         isPublic={effectiveIsPublic}
+        submitError={submitError}
       />
 
       {showInfoModal && (

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { api } from '../api';
+import { api, IS_MOCK } from '../api';
 
 /**
  * Shared citizen satisfaction feedback hook backed strictly by authoritative APIs:
@@ -17,7 +17,7 @@ export function useComplaintFeedback(complaintId) {
   const [error, setError] = useState('');
 
   const loadFeedbackState = useCallback(async () => {
-    if (!complaintId || String(complaintId).startsWith('mock-')) return;
+    if (!complaintId || (!IS_MOCK && String(complaintId).startsWith('mock-'))) return;
     setLoading(true);
     setError('');
     try {

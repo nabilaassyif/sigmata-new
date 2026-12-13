@@ -10,6 +10,7 @@ export function ReportUrgencySheet({
   isSubmitting = false,
   isWhistleblower = false,
   isPublic = true,
+  submitError = '',
 }) {
   const [isClosing, setIsClosing] = useState(false);
 
@@ -104,6 +105,12 @@ export function ReportUrgencySheet({
             Jika ada bahaya langsung bagi nyawa atau keselamatan, hubungi 112 lebih dulu.
           </p>
         </div>
+
+        {submitError && (
+          <div className="sig-urgency-sheet__error" role="alert">
+            {submitError}
+          </div>
+        )}
 
         <div className="sig-urgency-sheet__footer" style={{ display: 'flex', gap: 10 }}>
           <button

@@ -2,11 +2,16 @@ import { useState, useRef } from 'react';
 import { UploadTrayIcon, PlusIcon, CloseIcon } from '../icons/Icons';
 import { ImageViewerModal } from './ImageViewerModal';
 
+const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/jpg']);
+const ALLOWED_IMAGE_EXT = /\.(png|jpe?g)$/i;
+
 export function UploadBox({
   images = [],
   onAddImages,
   onRemoveImage,
+  onValidationError,
   maxFiles = 5,
+  maxSizeBytes = 5 * 1024 * 1024,
 }) {
   const fileInputRef = useRef(null);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
@@ -14,9 +19,39 @@ export function UploadBox({
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files || []);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
     if (!files.length) return;
 
-    const newPreviews = files.map((file) => ({
+    const validFiles = [];
+    let rejectedReason = '';
+
+    for (const file of files) {
+      const mimeOk = file.type
+        ? ALLOWED_IMAGE_MIME.has(file.type.toLowerCase())
+        : ALLOWED_IMAGE_EXT.test(file.name || '');
+      if (!mimeOk) {
+        if (!rejectedReason) rejectedReason = 'Format foto harus JPG atau PNG.';
+        continue;
+      }
+      if (file.size > maxSizeBytes) {
+        if (!rejectedReason) rejectedReason = 'Ukuran foto maksimal 5 MB.';
+        continue;
+      }
+      if (images.length + validFiles.length >= maxFiles) {
+        if (!rejectedReason) rejectedReason = `Maksimal ${maxFiles} foto dapat dilampirkan.`;
+        continue;
+      }
+      validFiles.push(file);
+    }
+
+    if (rejectedReason) {
+      onValidationError?.(rejectedReason);
+    }
+    if (!validFiles.length) return;
+
+    const newPreviews = validFiles.map((file) => ({
       id: Math.random().toString(36).substring(2, 9),
       name: file.name,
       file,
@@ -24,9 +59,6 @@ export function UploadBox({
     }));
 
     onAddImages?.(newPreviews);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
   };
 
   const triggerUpload = () => {

@@ -359,6 +359,13 @@ export const mockAdapter = {
       throw error;
     }
     const status = item.status || statusFor(item.createdAt);
+    const workflowStage =
+      item.workflowStage ||
+      (status === 'forwarded'
+        ? 'in_progress'
+        : status === 'awaitingOperator'
+          ? 'pending_disposition'
+          : 'pending_verification');
     const iso = new Date(item.createdAt).toISOString();
     const upvotes = item.upvoteCount ?? 1;
     const corroborations = item.corroborationCount ?? 0;
@@ -368,6 +375,7 @@ export const mockAdapter = {
     return {
       complaintId: id,
       status,
+      workflowStage,
       description: item.description,
       category: status === 'forwarded' ? item.category : null,
       agency: status === 'forwarded' ? item.agency : null,
@@ -1050,7 +1058,17 @@ export const mockAdapter = {
       };
     }
     const items = load();
-    const item = items[complaintId];
+    const item =
+      items[complaintId] ||
+      (complaintId === 'mock-r-3'
+        ? {
+            complaintId: 'mock-r-3',
+            workflowStage: 'resolved',
+            status: 'forwarded',
+            agency: 'Dinas Perhubungan Kota Tangerang',
+            category: 'Penerangan Jalan',
+          }
+        : null);
     const resolved =
       item && (item.workflowStage === 'resolved' || item.workflowStage === 'closed' || item.status === 'forwarded');
     return {
@@ -1101,7 +1119,15 @@ export const mockAdapter = {
       throw err;
     }
     const items = load();
-    const item = items[complaintId];
+    const item =
+      items[complaintId] ||
+      (complaintId === 'mock-r-3'
+        ? {
+            complaintId: 'mock-r-3',
+            agency: 'Dinas Perhubungan Kota Tangerang',
+            category: 'Penerangan Jalan',
+          }
+        : null);
     const created = {
       feedbackId: crypto.randomUUID(),
       complaintId,

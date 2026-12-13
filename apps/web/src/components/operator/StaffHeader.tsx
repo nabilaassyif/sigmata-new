@@ -94,6 +94,8 @@ export function StaffHeader({
   }, []);
 
   const useCustomAlerts = Boolean(headerAlerts);
+  const notifBadgeText =
+    unreadAlertsCount > 99 ? '99+' : unreadAlertsCount > 0 ? String(unreadAlertsCount) : '';
 
   return (
     <header className="sticky top-0 z-20 flex h-[48px] items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-3.5 lg:px-5">
@@ -145,12 +147,16 @@ export function StaffHeader({
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            aria-label="Buka palet perintah dan navigasi (Ctrl+K)"
+            title="Buka palet perintah dan navigasi (Ctrl+K)"
             className="hidden h-8 items-center gap-2 rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 text-xs text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] md:inline-flex"
           >
             <Search className="h-3.5 w-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
             <span>Navigasi cepat…</span>
-            <kbd className="font-data rounded border border-[var(--border)] bg-[var(--surface)] px-1 py-0 text-[11px] text-[var(--ink-muted)]">
+            <span className="sr-only"> Buka palet perintah (Ctrl+K)</span>
+            <kbd
+              aria-hidden="true"
+              className="font-data rounded border border-[var(--border)] bg-[var(--surface)] px-1 py-0 text-[11px] text-[var(--ink-muted)]"
+            >
               Ctrl K
             </kbd>
           </button>
@@ -180,16 +186,24 @@ export function StaffHeader({
         <div className="relative" ref={notifRef}>
           <button
             type="button"
-            aria-label={`${notificationTitle} (${unreadAlertsCount} aktif)`}
+            title={`${notificationTitle} (${unreadAlertsCount} aktif)`}
             aria-expanded={notifOpen}
             onClick={() => setNotifOpen((prev) => !prev)}
             className="relative flex h-8 w-8 items-center justify-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
-            <Bell className="h-4 w-4" />
-            {unreadAlertsCount > 0 && (
-              <span className="font-data absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded bg-[var(--danger)] px-1 text-[11px] font-semibold text-white">
-                {unreadAlertsCount > 99 ? '99+' : unreadAlertsCount}
-              </span>
+            <Bell className="h-4 w-4" aria-hidden="true" />
+            {notifBadgeText ? (
+              <>
+                <span className="font-data absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded bg-[var(--danger)] px-1 text-[11px] font-semibold text-white">
+                  {notifBadgeText}
+                </span>
+                <span className="sr-only">
+                  {' '}
+                  {notificationTitle} ({unreadAlertsCount} aktif)
+                </span>
+              </>
+            ) : (
+              <span className="sr-only">{notificationTitle} (0 aktif)</span>
             )}
           </button>
 

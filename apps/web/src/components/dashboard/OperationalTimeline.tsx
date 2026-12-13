@@ -157,7 +157,7 @@ export function OperationalTimeline({ onSelectComplaint }: Props) {
                       </span>
                     )}
                     {(conv?.unreadCount || 0) > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-700 px-2 py-0.5 text-[11px] font-semibold text-white">
                         <MessageSquare className="h-3 w-3" /> {conv.unreadCount} Belum Dibaca
                       </span>
                     )}

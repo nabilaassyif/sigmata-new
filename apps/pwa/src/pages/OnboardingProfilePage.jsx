@@ -473,7 +473,11 @@ export function OnboardingProfilePage({
               </div>
             )}
 
-            {error && <p className="sig-onboard-error">{error}</p>}
+            {error && (
+              <p className="sig-onboard-error" role="alert">
+                {error}
+              </p>
+            )}
 
             <div className="sig-onboard-actions">
               {step > 1 && (
@@ -748,7 +752,11 @@ export function OnboardingProfilePage({
             </div>
           </div>
 
-          {error && <p style={{ color: '#dc2626', fontSize: '12.5px', fontWeight: 600 }}>{error}</p>}
+          {error && (
+            <p role="alert" style={{ color: '#b91c1c', fontSize: '12.5px', fontWeight: 600 }}>
+              {error}
+            </p>
+          )}
 
           <div className="sig-profile-sticky-actions">
             {onBack && (

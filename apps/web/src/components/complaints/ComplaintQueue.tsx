@@ -241,7 +241,7 @@ export function ComplaintQueue({ onSelectComplaint }: Props) {
                       </span>
                     )}
                     {(conv?.unreadCount || 0) > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-teal-500 bg-teal-600 px-2 py-0.5 text-xs font-bold text-white">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-teal-600 bg-teal-700 px-2 py-0.5 text-xs font-bold text-white">
                         <MessageSquare className="h-3 w-3" />
                         {conv.unreadCount} Belum Dibaca
                       </span>
