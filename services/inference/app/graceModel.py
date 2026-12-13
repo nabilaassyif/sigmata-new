@@ -161,7 +161,7 @@ class GraceModel:
                 'agencyAlternatives': _top_k_candidates(opd, self.encoders['opd'].classes_, k=3),
                 'score': float(min(cat_score, opd_score)),
                 'resolutionRisk': resolution_risk,
-                'modelVersion': self.modelVersion,
+                'modelVersion': getattr(self, 'modelVersion', 'GRACE-Core-FT (local)'),
                 'usedGeospatial': bool(latitude is not None and longitude is not None),
             }
 

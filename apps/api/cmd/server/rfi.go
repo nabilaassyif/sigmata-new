@@ -1014,19 +1014,26 @@ func (w *workflow) reviewRFIHandler(rw http.ResponseWriter, r *http.Request) {
 				acceptedAny = true
 				nextVersion = currentVersion + 1
 			}
-			// Mark prior active single-field amendment superseded cleanly
+			// Clear active flag before insert, then link superseded_by_amendment_id after newAmendID exists.
 			var prevActiveID string
 			err = tx.QueryRow(r.Context(), `
 				SELECT id::text
 				FROM complaint_amendments
 				WHERE complaint_id = $1 AND field_key = $2 AND is_active_for_field = true
 				FOR UPDATE`, complaintID, rItem.fk).Scan(&prevActiveID)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				http.Error(rw, "failed to check prior amendment", http.StatusServiceUnavailable)
+				return
+			}
 			newAmendID := uuid.NewString()
-			if err == nil {
-				_, _ = tx.Exec(r.Context(), `
+			if prevActiveID != "" {
+				if _, err = tx.Exec(r.Context(), `
 					UPDATE complaint_amendments
-					SET is_active_for_field = false, superseded_by_amendment_id = $2
-					WHERE id = $1`, prevActiveID, newAmendID)
+					SET is_active_for_field = false
+					WHERE id = $1`, prevActiveID); err != nil {
+					http.Error(rw, "failed to deactivate prior amendment", http.StatusServiceUnavailable)
+					return
+				}
 			}
 			isSingleField := rItem.fk == "narrative_clarification" || rItem.fk == "incident_location" || rItem.fk == "incident_details"
 			if _, err = tx.Exec(r.Context(), `
@@ -1051,6 +1058,15 @@ func (w *workflow) reviewRFIHandler(rw http.ResponseWriter, r *http.Request) {
 			); err != nil {
 				http.Error(rw, "failed to record amendment", http.StatusServiceUnavailable)
 				return
+			}
+			if prevActiveID != "" {
+				if _, err = tx.Exec(r.Context(), `
+					UPDATE complaint_amendments
+					SET superseded_by_amendment_id = $2
+					WHERE id = $1`, prevActiveID, newAmendID); err != nil {
+					http.Error(rw, "failed to link superseded amendment", http.StatusServiceUnavailable)
+					return
+				}
 			}
 			if rItem.evidenceID != nil {
 				_, _ = tx.Exec(r.Context(), `UPDATE complaint_evidence SET is_accepted = true WHERE id = $1`, *rItem.evidenceID)
