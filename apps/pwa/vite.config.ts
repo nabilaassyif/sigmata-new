@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       workbox: {
         navigateFallbackDenylist: [/^\/api(?:\/|$)/],
         globIgnores: [
@@ -22,9 +22,9 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: 'Sigmata Mobile',
-        short_name: 'Sigmata',
-        description: 'Sigmata Mobile - Platform Pelaporan Publik Berbasis Komunitas',
+        name: 'SIGMATA — Layanan Aduan Publik',
+        short_name: 'SIGMATA',
+        description: 'SIGMATA — Platform Pelaporan Publik Berbasis Komunitas',
         orientation: 'portrait',
         theme_color: '#069494',
         background_color: '#ffffff',
