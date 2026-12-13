@@ -211,6 +211,12 @@ function App() {
   }, [checkSession])
 
   useEffect(() => {
+    if (status === 'signedOut' && !authError) {
+      window.location.replace(`${authPath}/login`)
+    }
+  }, [status, authError])
+
+  useEffect(() => {
     const handleOutside = (ev: MouseEvent) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(ev.target as Node)) {
         setProfileMenuOpen(false)
@@ -383,7 +389,7 @@ function App() {
   }, [selectedComplaintId, activeTab])
 
   // Clean minimal splash while verifying session (prevents landing/onboarding flash)
-  if (status === 'loading') {
+  if (status === 'loading' || (status === 'signedOut' && !authError)) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--canvas)] px-4 text-[var(--ink)]">
         <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--primary)] text-base font-bold text-[var(--primary-foreground)]">
@@ -391,7 +397,7 @@ function App() {
         </div>
         <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-secondary)]">
           <span className="h-2 w-2 animate-pulse-subtle rounded bg-[var(--primary)]" />
-          <span>Memeriksa sesi...</span>
+          <span>{status === 'loading' ? 'Memeriksa sesi...' : 'Mengalihkan ke halaman masuk...'}</span>
         </div>
       </main>
     )
