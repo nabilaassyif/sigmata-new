@@ -13,25 +13,41 @@ import { ThemeToggleButton } from './ThemeToggleButton';
 
 const FEATURES = [
   {
+    webp: '/visualcard1.webp',
+    webp640: '/visualcard1-640.webp',
     image: '/visualcard1.png',
+    width: 1140,
+    height: 726,
     alt: 'Pratinjau beranda laporan warga sekitar di SIGMATA',
     title: 'Lihat kondisi sekitarmu',
     desc: 'Pantau laporan warga di sekitar lokasimu.',
   },
   {
+    webp: '/visualcard2.webp',
+    webp640: '/visualcard2-640.webp',
     image: '/visualcard2.png',
+    width: 1140,
+    height: 726,
     alt: 'Pratinjau fitur dukungan dan upvote laporan warga',
     title: 'Dukung dengan Upvote',
     desc: 'Warga dalam radius 5 km membantu menaikkan prioritas laporan.',
   },
   {
+    webp: '/visualcard3.webp',
+    webp640: '/visualcard3-640.webp',
     image: '/visualcard3.png',
+    width: 1140,
+    height: 726,
     alt: 'Pratinjau log riwayat status penanganan laporan',
     title: 'Pantau status laporan',
     desc: 'Ikuti progres dari diterima sampai selesai.',
   },
   {
+    webp: '/visualcard4.webp',
+    webp640: '/visualcard4-640.webp',
     image: '/visualcard4.png',
+    width: 1140,
+    height: 726,
     alt: 'Pratinjau percakapan konfirmasi dengan operator',
     title: 'Terhubung dengan operator',
     desc: 'Lengkapi data tambahan jika diminta.',
@@ -525,12 +541,22 @@ export function AuthGate({ children }) {
                   key={item.title}
                 >
                   <div className="sig-lp-viz sig-lp-viz--media">
-                    <img
-                      className="sig-lp-viz__img"
-                      src={item.image}
-                      alt={item.alt}
-                      loading="lazy"
-                    />
+                    <picture>
+                      <source
+                        type="image/webp"
+                        srcSet={`${item.webp640} 640w, ${item.webp} 1140w`}
+                        sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 520px"
+                      />
+                      <img
+                        className="sig-lp-viz__img"
+                        src={item.image}
+                        alt={item.alt}
+                        width={item.width}
+                        height={item.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </picture>
                   </div>
                   <div className="sig-lp-card__text">
                     <h3>{item.title}</h3>
