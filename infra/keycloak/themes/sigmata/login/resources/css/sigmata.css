@@ -540,6 +540,10 @@ html.sig-kc ::selection {
   outline: none;
 }
 
+.sig-kc-card input[type='password']::-ms-reveal {
+  display: none;
+}
+
 .sig-kc-card .pf-v5-c-form-control > input::placeholder {
   color: var(--skc-input-placeholder);
   opacity: 1;
