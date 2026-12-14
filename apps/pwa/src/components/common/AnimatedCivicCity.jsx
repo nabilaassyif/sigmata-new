@@ -40,33 +40,34 @@ const LIGHT_PALETTE = {
 };
 
 const DARK_PALETTE = {
-  skyTop: '#020b0f',
-  skyMid: '#041e24',
-  skyLow: '#083a41',
+  skyTop: '#02090d',
+  skyMid: '#041a22',
+  skyLow: '#07353d',
   skyHorizon: '#146268',
-  glowCore: 'rgba(94, 234, 212, 0.42)',
-  glowMid: 'rgba(20, 184, 166, 0.18)',
-  horizonFog: [11, 58, 63],
-  farSkyline: 'rgba(5, 36, 41, 0.72)',
-  roadTop: '#0d3237',
-  roadBot: '#041114',
-  walkLight: '#113c41',
-  walkDark: '#0b2a2e',
-  curb: '#041619',
-  laneLine: 'rgba(204, 251, 241, 0.34)',
-  edgeLine: 'rgba(94, 234, 212, 0.20)',
-  bldgFront: [5, 25, 30],
-  bldgSide: [9, 44, 51],
-  bldgRoof: [7, 34, 40],
+  glowCore: 'rgba(253, 224, 138, 0.44)',
+  glowMid: 'rgba(45, 212, 191, 0.26)',
+  horizonFog: [10, 52, 58],
+  farSkyline: 'rgba(4, 28, 34, 0.78)',
+  roadTop: '#0b2d32',
+  roadBot: '#041013',
+  walkLight: '#10393e',
+  walkDark: '#0a272b',
+  curb: '#041518',
+  laneLine: 'rgba(204, 251, 241, 0.36)',
+  edgeLine: 'rgba(94, 234, 212, 0.22)',
+  bldgFront: [4, 21, 26],
+  bldgSide: [8, 39, 46],
+  bldgRoof: [6, 30, 36],
   winCool: [94, 234, 212],
-  winWarm: [252, 211, 77],
-  treeMain: [8, 70, 68],
-  treeShade: [5, 48, 47],
-  trunk: [5, 28, 30],
-  pole: '#062024',
-  lampCore: 'rgba(254, 243, 199, 0.95)',
-  lampGlow: 'rgba(253, 224, 138, 0.34)',
-  starsAlpha: 0.5,
+  winWarm: [253, 224, 138],
+  treeMain: [8, 68, 66],
+  treeShade: [5, 46, 45],
+  trunk: [5, 26, 28],
+  pole: '#061d21',
+  lampCore: 'rgba(255, 251, 235, 0.99)',
+  lampGlow: 'rgba(253, 224, 138, 0.58)',
+  lampHalo: 'rgba(245, 158, 11, 0.22)',
+  starsAlpha: 1,
 };
 
 const STARS = [
@@ -79,6 +80,29 @@ const STARS = [
   [0.86, 0.08, 1.4],
   [0.92, 0.16, 1.0],
 ];
+
+const DARK_STAR_COLORS = [
+  [224, 242, 254], // cool moonlight white-blue
+  [204, 251, 241], // soft teal starlight
+  [254, 243, 199], // warm gold starlight
+];
+
+const DARK_STARS = Array.from({ length: 68 }, (_, idx) => {
+  const s1 = hashSeed(idx * 17 + 3);
+  const s2 = hashSeed(idx * 31 + 11);
+  const s3 = hashSeed(idx * 47 + 19);
+  const s4 = hashSeed(idx * 61 + 29);
+  return {
+    x: 0.04 + s1 * 0.92,
+    y: 0.03 + s2 * 0.42,
+    r: 0.75 + s3 * 1.45,
+    baseAlpha: 0.48 + s4 * 0.52,
+    speed: 0.9 + s1 * 1.9,
+    phase: s2 * Math.PI * 2,
+    color: DARK_STAR_COLORS[idx % DARK_STAR_COLORS.length],
+    isSparkle: idx % 8 === 2,
+  };
+});
 
 function hashSeed(n) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -113,13 +137,30 @@ function drawQuad(ctx, p1, p2, p3, p4, fill) {
   ctx.fill();
 }
 
+function drawStarSparkle(ctx, x, y, radius, alpha, rgb) {
+  const [r, g, b] = rgb;
+  ctx.save();
+  ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+  ctx.beginPath();
+  ctx.moveTo(x, y - radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.quadraticCurveTo(x, y, x, y + radius);
+  ctx.quadraticCurveTo(x, y, x - radius, y);
+  ctx.quadraticCurveTo(x, y, x, y - radius);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 export function AnimatedCivicCity() {
   const canvasRef = useRef(null);
   const { isDark } = useTheme();
   const isDarkRef = useRef(isDark);
+  const redrawRef = useRef(null);
 
   useEffect(() => {
     isDarkRef.current = isDark;
+    redrawRef.current?.();
   }, [isDark]);
 
   useEffect(() => {
@@ -137,6 +178,7 @@ export function AnimatedCivicCity() {
     let lastTime = 0;
     let travel = 0;
     let baseSegment = 0;
+    let animSeconds = 0;
 
     const reduceMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let prefersReduced = Boolean(reduceMotionQuery?.matches);
@@ -155,7 +197,8 @@ export function AnimatedCivicCity() {
     const drawScene = () => {
       if (!width || !height) return;
 
-      const pal = isDarkRef.current ? DARK_PALETTE : LIGHT_PALETTE;
+      const dark = isDarkRef.current;
+      const pal = dark ? DARK_PALETTE : LIGHT_PALETTE;
       const cx = width * 0.5;
       const hy = height * 0.49;
       const focal = Math.min(width, height) * 0.78;
@@ -170,7 +213,7 @@ export function AnimatedCivicCity() {
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, width, hy + 24);
 
-      const glowRadius = Math.max(width, height) * 0.42;
+      const glowRadius = Math.max(width, height) * 0.44;
       const glowGrad = ctx.createRadialGradient(cx, hy, 4, cx, hy, glowRadius);
       glowGrad.addColorStop(0, pal.glowCore);
       glowGrad.addColorStop(0.35, pal.glowMid);
@@ -178,12 +221,99 @@ export function AnimatedCivicCity() {
       ctx.fillStyle = glowGrad;
       ctx.fillRect(0, 0, width, hy + 60);
 
-      // Subtle twilight stars
-      ctx.fillStyle = `rgba(230, 247, 247, ${pal.starsAlpha})`;
-      for (const [sx, sy, sr] of STARS) {
+      if (dark) {
+        // Broad nocturnal backlight behind the hero copy (moonlight + warm lamp bounce)
+        const copyBackGlow = ctx.createRadialGradient(
+          cx,
+          hy * 0.64,
+          14,
+          cx,
+          hy * 0.64,
+          Math.max(width, height) * 0.50,
+        );
+        copyBackGlow.addColorStop(0, 'rgba(153, 246, 228, 0.18)');
+        copyBackGlow.addColorStop(0.38, 'rgba(253, 224, 138, 0.12)');
+        copyBackGlow.addColorStop(0.7, 'rgba(45, 212, 191, 0.05)');
+        copyBackGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = copyBackGlow;
+        ctx.fillRect(0, 0, width, hy + 50);
+
+        // Twinkling starfield + subtle 4-point star sparkles
+        for (const star of DARK_STARS) {
+          const sx = star.x * width;
+          const sy = star.y * height;
+          const twinkle = prefersReduced
+            ? 0.88
+            : 0.60 + 0.40 * Math.sin(animSeconds * star.speed + star.phase);
+          const alpha = star.baseAlpha * twinkle * pal.starsAlpha;
+          const [sr, sg, sb] = star.color;
+
+          ctx.fillStyle = `rgba(${sr},${sg},${sb},${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, star.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (star.isSparkle && alpha > 0.38) {
+            drawStarSparkle(ctx, sx, sy, star.r * 3.8, alpha * 0.82, star.color);
+          }
+        }
+
+        // Luminous moon + layered corona positioned cleanly in the open sky gap
+        const moonX = cx + Math.min(width * 0.105, 110);
+        const moonY = Math.max(82, hy * 0.34);
+        const moonR = Math.max(18, Math.min(27, width * 0.023));
+
+        const moonHalo = ctx.createRadialGradient(
+          moonX,
+          moonY,
+          moonR * 0.45,
+          moonX,
+          moonY,
+          moonR * 9.5,
+        );
+        moonHalo.addColorStop(0, 'rgba(254, 249, 219, 0.56)');
+        moonHalo.addColorStop(0.18, 'rgba(253, 230, 138, 0.28)');
+        moonHalo.addColorStop(0.44, 'rgba(153, 246, 228, 0.14)');
+        moonHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = moonHalo;
         ctx.beginPath();
-        ctx.arc(sx * width, sy * height, sr, 0, Math.PI * 2);
+        ctx.arc(moonX, moonY, moonR * 9.5, 0, Math.PI * 2);
         ctx.fill();
+
+        const moonDisc = ctx.createRadialGradient(
+          moonX - moonR * 0.28,
+          moonY - moonR * 0.28,
+          moonR * 0.1,
+          moonX,
+          moonY,
+          moonR,
+        );
+        moonDisc.addColorStop(0, '#fffdf2');
+        moonDisc.addColorStop(0.7, '#fef3c7');
+        moonDisc.addColorStop(1, '#d8f3ef');
+        ctx.save();
+        ctx.globalAlpha = 0.94;
+        ctx.fillStyle = moonDisc;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle lunar mare texture inside the moon disc
+        ctx.globalAlpha = 0.14;
+        ctx.fillStyle = '#0d4a4f';
+        ctx.beginPath();
+        ctx.arc(moonX + moonR * 0.22, moonY - moonR * 0.14, moonR * 0.26, 0, Math.PI * 2);
+        ctx.arc(moonX - moonR * 0.18, moonY + moonR * 0.24, moonR * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        // Subtle twilight stars (light mode)
+        ctx.fillStyle = `rgba(230, 247, 247, ${pal.starsAlpha})`;
+        for (const [sx, sy, sr] of STARS) {
+          ctx.beginPath();
+          ctx.arc(sx * width, sy * height, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // 2. Distant Indonesian civic skyline & government dome silhouette (subtle & soft)
@@ -412,15 +542,34 @@ export function AnimatedCivicCity() {
             ctx.lineTo(bulb.x, bulb.y);
             ctx.stroke();
 
-            const glowR = Math.max(6, 1.75 * bulb.scale * (1 - fog * 0.4));
+            const glowR = Math.max(6, (dark ? 2.4 : 1.75) * bulb.scale * (1 - fog * 0.35));
             const lGlow = ctx.createRadialGradient(bulb.x, bulb.y, 1, bulb.x, bulb.y, glowR);
             lGlow.addColorStop(0, pal.lampCore);
-            lGlow.addColorStop(0.28, pal.lampGlow);
+            lGlow.addColorStop(dark ? 0.32 : 0.28, pal.lampGlow);
+            if (dark && pal.lampHalo) {
+              lGlow.addColorStop(0.62, pal.lampHalo);
+            }
             lGlow.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.fillStyle = lGlow;
             ctx.beginPath();
             ctx.arc(bulb.x, bulb.y, glowR, 0, Math.PI * 2);
             ctx.fill();
+
+            if (dark && fog < 0.72) {
+              // Subtle downward volumetric lamp beam onto sidewalk in dark mode
+              const groundPt = projectPoint(armX, 0.24, propZ, cx, hy, focal);
+              const beamSpread = Math.max(10, 1.55 * groundPt.scale);
+              const beamGrad = ctx.createLinearGradient(bulb.x, bulb.y, bulb.x, groundPt.y);
+              beamGrad.addColorStop(0, 'rgba(253, 224, 138, 0.14)');
+              beamGrad.addColorStop(1, 'rgba(253, 224, 138, 0)');
+              ctx.fillStyle = beamGrad;
+              ctx.beginPath();
+              ctx.moveTo(bulb.x, bulb.y);
+              ctx.lineTo(groundPt.x - beamSpread, groundPt.y);
+              ctx.lineTo(groundPt.x + beamSpread, groundPt.y);
+              ctx.closePath();
+              ctx.fill();
+            }
           };
 
           drawLamp(-1);
@@ -466,6 +615,7 @@ export function AnimatedCivicCity() {
       if (!lastTime) lastTime = now;
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
+      animSeconds += dt;
 
       travel += CRUISE_SPEED * dt;
       if (travel >= SEG_LEN) {
@@ -542,6 +692,7 @@ export function AnimatedCivicCity() {
       intersectionObserver.observe(canvas);
     }
 
+    redrawRef.current = drawScene;
     resize();
     drawScene();
     startLoop();
@@ -550,6 +701,7 @@ export function AnimatedCivicCity() {
     reduceMotionQuery?.addEventListener?.('change', onMotionChange);
 
     return () => {
+      redrawRef.current = null;
       stopLoop();
       observer?.disconnect();
       intersectionObserver?.disconnect();

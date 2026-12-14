@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
-import { INTERNAL_PORTAL_URL } from '../../api/config';
 import {
   ArrowRightIcon,
   LocationPinIconSolid,
@@ -13,41 +12,25 @@ import { ThemeToggleButton } from './ThemeToggleButton';
 
 const FEATURES = [
   {
-    webp: '/visualcard1.webp',
-    webp640: '/visualcard1-640.webp',
-    image: '/visualcard1.png',
-    width: 1140,
-    height: 726,
+    image: '/visualcard1.webp',
     alt: 'Pratinjau beranda laporan warga sekitar di SIGMATA',
     title: 'Lihat kondisi sekitarmu',
     desc: 'Pantau laporan warga di sekitar lokasimu.',
   },
   {
-    webp: '/visualcard2.webp',
-    webp640: '/visualcard2-640.webp',
-    image: '/visualcard2.png',
-    width: 1140,
-    height: 726,
+    image: '/visualcard2.webp',
     alt: 'Pratinjau fitur dukungan dan upvote laporan warga',
     title: 'Dukung dengan Upvote',
     desc: 'Warga dalam radius 5 km membantu menaikkan prioritas laporan.',
   },
   {
-    webp: '/visualcard3.webp',
-    webp640: '/visualcard3-640.webp',
-    image: '/visualcard3.png',
-    width: 1140,
-    height: 726,
+    image: '/visualcard3.webp',
     alt: 'Pratinjau log riwayat status penanganan laporan',
     title: 'Pantau status laporan',
     desc: 'Ikuti progres dari diterima sampai selesai.',
   },
   {
-    webp: '/visualcard4.webp',
-    webp640: '/visualcard4-640.webp',
-    image: '/visualcard4.png',
-    width: 1140,
-    height: 726,
+    image: '/visualcard4.webp',
     alt: 'Pratinjau percakapan konfirmasi dengan operator',
     title: 'Terhubung dengan operator',
     desc: 'Lengkapi data tambahan jika diminta.',
@@ -149,12 +132,13 @@ const ChevronDownGlyph = (props) => (
   </Glyph>
 );
 
-const ShieldCheckGlyph = (props) => (
-  <Glyph {...props}>
-    <path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z" />
-    <path d="M9.5 12.2l1.8 1.8 3.5-3.8" />
-  </Glyph>
-);
+function StarSparkleSvg() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 1 Q12 12 23 12 Q12 12 12 23 Q12 12 1 12 Q12 12 12 1 Z" />
+    </svg>
+  );
+}
 
 function AnimatedReportCommandBar({ startReportUrl }) {
   const [promptIndex, setPromptIndex] = useState(0);
@@ -393,7 +377,7 @@ export function AuthGate({ children }) {
   }, []);
 
   useEffect(() => {
-    if (state === 'signedIn') return undefined;
+    if (state === 'signedIn' || state === 'loading') return undefined;
 
     const root = landingRef.current;
     if (!root) return undefined;
@@ -428,6 +412,18 @@ export function AuthGate({ children }) {
 
   if (state === 'signedIn') return children;
 
+  if (state === 'loading') {
+    return (
+      <div className="sig-lp sig-lp-loading" role="status" aria-live="polite">
+        <SigmataLogo size={42} />
+        <div className="sig-lp-loading__text">
+          <span className="sig-lp-pulse" />
+          <span>Memeriksa sesi akunmu...</span>
+        </div>
+      </div>
+    );
+  }
+
   const showAuthCtas = true;
 
   return (
@@ -435,7 +431,7 @@ export function AuthGate({ children }) {
 <header className="sig-lp-nav">
   <div className="sig-lp-nav__pill">
     <a href="#top" className="sig-lp-brand" aria-label="SIGMATA-LAKSA">
-      <SigmataLogo size={30} decorative />
+      <SigmataLogo size={30} />
       <span className="sig-lp-brand__text">
         <strong>SIGMATA</strong>
       </span>
@@ -470,6 +466,15 @@ export function AuthGate({ children }) {
     <AnimatedCivicCity />
 
     <div className="sig-lp-hero">
+      <div className="sig-lp-night-aura" aria-hidden="true">
+        <span className="sig-lp-night-aura__moon" />
+        <span className="sig-lp-night-aura__lamp" />
+        <span className="sig-lp-night-aura__star is-s1"><StarSparkleSvg /></span>
+        <span className="sig-lp-night-aura__star is-s2"><StarSparkleSvg /></span>
+        <span className="sig-lp-night-aura__star is-s3"><StarSparkleSvg /></span>
+        <span className="sig-lp-night-aura__star is-s4"><StarSparkleSvg /></span>
+      </div>
+
       <div className="sig-lp-hero__copy">
         <span className="sig-lp-eyebrow">
           LAYANAN ADUAN PUBLIK
@@ -489,16 +494,7 @@ export function AuthGate({ children }) {
           startReportUrl={api.loginUrl()}
         />
 
-        <div className="sig-lp-op-dock" role="region" aria-label="Akses Portal Petugas">
-          <div className="sig-lp-op-dock__label">
-            <ShieldCheckGlyph size={16} />
-            <span>Petugas Pemerintah / OPD / Kasi?</span>
-          </div>
-          <a className="sig-lp-op-dock__btn" href={INTERNAL_PORTAL_URL}>
-            <span>Portal Petugas</span>
-            <ArrowRightIcon size={14} color="currentColor" />
-          </a>
-        </div>
+  
 
         {state === 'error' && (
           <div className="sig-lp-error">
@@ -541,22 +537,12 @@ export function AuthGate({ children }) {
                   key={item.title}
                 >
                   <div className="sig-lp-viz sig-lp-viz--media">
-                    <picture>
-                      <source
-                        type="image/webp"
-                        srcSet={`${item.webp640} 640w, ${item.webp} 1140w`}
-                        sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 520px"
-                      />
-                      <img
-                        className="sig-lp-viz__img"
-                        src={item.image}
-                        alt={item.alt}
-                        width={item.width}
-                        height={item.height}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </picture>
+                    <img
+                      className="sig-lp-viz__img"
+                      src={item.image}
+                      alt={item.alt}
+                      loading="lazy"
+                    />
                   </div>
                   <div className="sig-lp-card__text">
                     <h3>{item.title}</h3>
@@ -673,7 +659,7 @@ export function AuthGate({ children }) {
       {/* FOOTER */}
       <footer className="sig-lp-footer sig-lp-reveal" data-sig-reveal="">
         <div className="sig-lp-footer__brand">
-          <SigmataLogo size={24} decorative />
+          <SigmataLogo size={24} />
           <span>SIGMATA-LAKSA</span>
         </div>
         <p>

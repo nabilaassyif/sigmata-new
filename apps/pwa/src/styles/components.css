@@ -9241,8 +9241,8 @@ html.is-theme-transitioning .sig-lp * {
 }
 [data-theme='dark'] .sig-city-scrim {
   background:
-    radial-gradient(ellipse 72% 56% at 50% 42%, rgba(2, 14, 18, 0.68), rgba(2, 14, 18, 0.26) 72%, transparent 100%),
-    linear-gradient(180deg, rgba(2, 12, 16, 0.52) 0%, rgba(2, 12, 16, 0.18) 55%, rgba(4, 17, 21, 0.25) 100%);
+    radial-gradient(ellipse 72% 54% at 50% 42%, rgba(2, 12, 16, 0.24), rgba(2, 12, 16, 0.08) 70%, transparent 100%),
+    linear-gradient(180deg, rgba(2, 10, 14, 0.22) 0%, rgba(2, 10, 14, 0.06) 55%, rgba(4, 17, 21, 0.26) 100%);
 }
 
 /* Overlay gelap kiri & atas untuk keterbacaan teks */
@@ -9255,6 +9255,12 @@ html.is-theme-transitioning .sig-lp * {
   background:
     linear-gradient(90deg, rgba(5, 29, 31, 0.7) 0%, rgba(5, 29, 31, 0.42) 48%, rgba(5, 29, 31, 0.14) 100%),
     linear-gradient(180deg, rgba(5, 29, 31, 0.3) 0%, transparent 30%);
+}
+
+[data-theme='dark'] .sig-lp-hero-wrap::before {
+  background:
+    radial-gradient(ellipse 68% 52% at 50% 38%, rgba(4, 20, 25, 0.16) 0%, rgba(2, 11, 15, 0.36) 100%),
+    linear-gradient(180deg, rgba(2, 10, 14, 0.18) 0%, transparent 34%);
 }
 
 /* Fade bawah: transparan -> hijau solid (sama dengan awal section bawah) */
@@ -9294,6 +9300,157 @@ html.is-theme-transitioning .sig-lp * {
   max-width: 1120px;
   margin: 0 auto;
   padding: 112px clamp(16px, 4vw, 32px) 124px;
+}
+
+.sig-lp-hero__copy {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------- Nocturnal Backlight (Dark Mode Only) ---------- */
+.sig-lp-night-aura {
+  display: none;
+}
+
+[data-theme='dark'] .sig-lp-night-aura {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+[data-theme='dark'] .sig-lp-night-aura__moon {
+  position: absolute;
+  left: 50%;
+  top: 28px;
+  width: min(820px, 96vw);
+  height: 390px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 46% 44% at 59% 28%, rgba(254, 249, 219, 0.30) 0%, rgba(253, 230, 138, 0.14) 44%, transparent 74%),
+    radial-gradient(ellipse 68% 60% at 49% 48%, rgba(153, 246, 228, 0.22) 0%, rgba(56, 189, 248, 0.10) 50%, transparent 78%);
+  filter: blur(20px);
+}
+
+[data-theme='dark'] .sig-lp-night-aura__lamp {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  width: min(860px, 98vw);
+  height: 300px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 58% 54% at 50% 56%, rgba(253, 224, 138, 0.22) 0%, rgba(245, 158, 11, 0.09) 46%, transparent 76%),
+    radial-gradient(ellipse 44% 50% at 22% 58%, rgba(253, 224, 138, 0.14) 0%, transparent 72%),
+    radial-gradient(ellipse 44% 50% at 78% 58%, rgba(253, 224, 138, 0.14) 0%, transparent 72%);
+  filter: blur(22px);
+}
+
+[data-theme='dark'] .sig-lp-night-aura__star {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  color: #fef9db;
+  opacity: 0.82;
+  filter: drop-shadow(0 0 6px rgba(204, 251, 241, 0.72));
+  animation: sigLpStarPulse 4.6s ease-in-out infinite;
+}
+
+[data-theme='dark'] .sig-lp-night-aura__star svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-theme='dark'] .sig-lp-night-aura__star.is-s1 {
+  left: 9%;
+  top: 96px;
+  color: #ccfbf1;
+  animation-delay: 0s;
+}
+
+[data-theme='dark'] .sig-lp-night-aura__star.is-s2 {
+  right: 10%;
+  top: 122px;
+  width: 16px;
+  height: 16px;
+  color: #fef3c7;
+  animation-delay: 1.3s;
+}
+
+[data-theme='dark'] .sig-lp-night-aura__star.is-s3 {
+  left: 6%;
+  top: 296px;
+  width: 11px;
+  height: 11px;
+  color: #fef3c7;
+  animation-delay: 2.4s;
+}
+
+[data-theme='dark'] .sig-lp-night-aura__star.is-s4 {
+  right: 7%;
+  top: 284px;
+  width: 12px;
+  height: 12px;
+  color: #e0f2fe;
+  animation-delay: 0.8s;
+}
+
+@keyframes sigLpStarPulse {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.84);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.12);
+  }
+}
+
+[data-theme='dark'] .sig-lp-eyebrow {
+  background: rgba(6, 32, 38, 0.72);
+  border-color: rgba(253, 230, 138, 0.28);
+  color: #ccfbf1;
+  box-shadow: 0 4px 20px -4px rgba(2, 10, 14, 0.65), 0 0 22px -6px rgba(253, 230, 138, 0.22);
+}
+
+[data-theme='dark'] .sig-lp-title {
+  color: #f8fafc;
+  text-shadow:
+    0 4px 26px rgba(2, 10, 14, 0.9),
+    0 1px 6px rgba(2, 10, 14, 0.75),
+    0 0 38px rgba(153, 246, 228, 0.22);
+}
+
+[data-theme='dark'] .sig-lp-title span {
+  color: #99f6e4;
+  text-shadow:
+    0 4px 24px rgba(2, 10, 14, 0.88),
+    0 0 30px rgba(45, 212, 191, 0.34);
+}
+
+[data-theme='dark'] .sig-lp-subtitle {
+  color: #e6f4f5;
+  text-shadow:
+    0 2px 16px rgba(2, 10, 14, 0.88),
+    0 0 24px rgba(253, 224, 138, 0.12);
+}
+
+[data-theme='dark'] .sig-cmd-bar {
+  box-shadow:
+    0 24px 60px -14px rgba(0, 0, 0, 0.76),
+    0 0 48px -14px rgba(94, 234, 212, 0.18),
+    0 0 34px -14px rgba(253, 224, 138, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='dark'] .sig-lp-night-aura__star {
+    animation: none !important;
+    opacity: 0.75;
+  }
 }
 
 /* ---------- Ringkasan simpel: 2 Daerah | 5 km | 4 Langkah ---------- */
