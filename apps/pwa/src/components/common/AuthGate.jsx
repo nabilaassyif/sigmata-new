@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
+import { INTERNAL_PORTAL_URL } from '../../api/config';
 import {
   ArrowRightIcon,
   LocationPinIconSolid,
@@ -129,6 +130,13 @@ const CheckGlyph = (props) => (
 const ChevronDownGlyph = (props) => (
   <Glyph {...props}>
     <path d="M6 9l6 6 6-6" />
+  </Glyph>
+);
+
+const ShieldCheckGlyph = (props) => (
+  <Glyph {...props}>
+    <path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z" />
+    <path d="M9.5 12.2l1.8 1.8 3.5-3.8" />
   </Glyph>
 );
 
@@ -493,6 +501,17 @@ export function AuthGate({ children }) {
         <AnimatedReportCommandBar
           startReportUrl={api.loginUrl()}
         />
+
+        <div className="sig-lp-op-dock" role="region" aria-label="Akses Portal Petugas">
+          <div className="sig-lp-op-dock__label">
+            <ShieldCheckGlyph size={16} />
+            <span>Petugas Pemerintah / OPD / Kasi?</span>
+          </div>
+          <a className="sig-lp-op-dock__btn" href={INTERNAL_PORTAL_URL}>
+            <span>Portal Petugas</span>
+            <ArrowRightIcon size={14} color="currentColor" />
+          </a>
+        </div>
 
   
 
