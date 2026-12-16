@@ -13,6 +13,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -840,10 +841,27 @@ func (w *workflow) listPublicFeed(rw http.ResponseWriter, r *http.Request) {
 	}
 	orderBy := "c.createdAt DESC"
 	switch r.URL.Query().Get("sort") {
-	case "terpopuler", "prioritas":
+	case "prioritas":
 		orderBy = "c.priorityScore DESC, c.upvoteCount DESC, c.createdAt DESC"
+	case "terpopuler":
+		orderBy = "c.upvoteCount DESC, c.createdAt DESC"
 	case "terlama":
 		orderBy = "c.createdAt ASC"
+	}
+	query := strings.TrimSpace(r.URL.Query().Get("q"))
+	period := r.URL.Query().Get("period")
+	if period != "" && period != "harian" && period != "mingguan" && period != "bulanan" {
+		http.Error(rw, "invalid period", http.StatusBadRequest)
+		return
+	}
+	offset := 0
+	if raw := r.URL.Query().Get("offset"); raw != "" {
+		var err error
+		offset, err = strconv.Atoi(raw)
+		if err != nil || offset < 0 || offset > 1000000 {
+			http.Error(rw, "invalid offset", http.StatusBadRequest)
+			return
+		}
 	}
 	rows, err := w.db.Query(r.Context(), `
 		SELECT c.id::text, c.status, c.workflow_stage, COALESCE(c.official_number,''), c.title, c.description, c.categoryLabel, a.label,
@@ -861,8 +879,11 @@ func (w *workflow) listPublicFeed(rw http.ResponseWriter, r *http.Request) {
 		LEFT JOIN laksaAgencies a ON a.id=c.agencyId
 		LEFT JOIN citizen_profiles cp ON cp.identity_subject=c.citizenSubject
 		WHERE c.isPublic=true
-		ORDER BY `+orderBy+`
-		LIMIT 100`, id.Subject)
+		  AND ($2 = '' OR concat_ws(' ', c.title, c.description, c.categoryLabel, c.suggestedCategory, c.district, c.city,
+		       CASE WHEN c.complaint_type = 'oversight' AND c.citizenSubject <> $1 THEN 'Whistleblower' ELSE cp.full_name END) ILIKE '%' || $2 || '%')
+		  AND ($3 = '' OR c.createdAt >= now() - CASE $3 WHEN 'harian' THEN interval '1 day' WHEN 'mingguan' THEN interval '7 days' ELSE interval '1 month' END)
+		ORDER BY `+orderBy+`, c.id DESC
+		LIMIT 100 OFFSET $4`, id.Subject, query, period, offset)
 	if err != nil {
 		http.Error(rw, "service unavailable", http.StatusServiceUnavailable)
 		return
@@ -1005,6 +1026,10 @@ func (w *workflow) corroborateComplaint(rw http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	if compLat == nil || compLng == nil || input.Latitude == nil || input.Longitude == nil {
+		http.Error(rw, "GPS coordinates are required for both the complaint and corroboration", http.StatusBadRequest)
+		return
+	}
 	var distanceMeters *float64
 	if compLat != nil && compLng != nil && input.Latitude != nil && input.Longitude != nil {
 		dist := haversineMeters(*compLat, *compLng, *input.Latitude, *input.Longitude)

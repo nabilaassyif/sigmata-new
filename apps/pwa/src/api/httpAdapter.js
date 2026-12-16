@@ -92,8 +92,9 @@ export const httpAdapter = {
     return data.complaints;
   },
 
-  async listPublicFeed(sort = 'terbaru') {
-    const data = await request(`${CITIZEN}/feed?sort=${encodeURIComponent(sort)}`);
+  async listPublicFeed(options = {}) {
+    const params = typeof options === 'string' ? { sort: options } : options;
+    const data = await request(`${CITIZEN}/feed?${new URLSearchParams(params)}`);
     return data.complaints;
   },
 

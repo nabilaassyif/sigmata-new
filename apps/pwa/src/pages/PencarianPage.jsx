@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Dropdown } from '../components/common/Dropdown';
 import { FeedCard } from '../components/cards/FeedCard';
 import { FAB } from '../components/common/FAB';
 import { SigmataLogo } from '../components/icons/Icons';
 import { ThemeToggleButton } from '../components/common/ThemeToggleButton';
-import { IS_MOCK } from '../api';
+import { api, IS_MOCK } from '../api';
 import {
   CloseIcon,
   SearchIcon,
@@ -25,6 +25,7 @@ export function PencarianPage({
   onOpenCreateReport,
   onLogoClick,
   reports = [],
+  mapFeedItem,
   userLocation = 'Kota Tangerang',
   initialKeyword = '',
   onClearExternalKeyword,
@@ -35,6 +36,23 @@ export function PencarianPage({
   const [sort, setSort] = useState('terbaru');
   const [period, setPeriod] = useState('bulanan');
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [remoteResults, setRemoteResults] = useState([]);
+  const [searchError, setSearchError] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [offset, setOffset] = useState(0);
+
+  useEffect(() => { setOffset(0); }, [activeKeyword, sort, period]);
+  useEffect(() => {
+    if (IS_MOCK || !activeKeyword) return undefined;
+    let active = true;
+    setSearchLoading(true);
+    setSearchError(false);
+    api.listPublicFeed({ q: activeKeyword, sort, period, offset: String(offset) })
+      .then((items) => { if (active) setRemoteResults(items.map(mapFeedItem)); })
+      .catch(() => { if (active) { setRemoteResults([]); setSearchError(true); } })
+      .finally(() => { if (active) setSearchLoading(false); });
+    return () => { active = false; };
+  }, [activeKeyword, sort, period, offset, mapFeedItem]);
 
   const trendingTopics = useMemo(() => {
     const counts = new Map();
@@ -77,13 +95,15 @@ export function PencarianPage({
 
   const searchResults = useMemo(() => {
     if (!activeKeyword) return [];
+    if (!IS_MOCK) return remoteResults;
     const needle = activeKeyword.trim().toLowerCase();
     const filtered = reports.filter((item) => {
       const haystack = [item.description, item.category, item.location, item.username]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
-      return haystack.includes(needle);
+      const days = period === 'harian' ? 1 : period === 'mingguan' ? 7 : 30;
+      return haystack.includes(needle) && item.timestamp >= Date.now() - days * 86400000;
     });
 
     filtered.sort((a, b) => {
@@ -93,7 +113,7 @@ export function PencarianPage({
     });
 
     return filtered;
-  }, [activeKeyword, reports, sort]);
+  }, [activeKeyword, reports, sort, period, remoteResults]);
 
   const handleSearchSubmit = (e) => {
     e?.preventDefault();
@@ -303,7 +323,7 @@ export function PencarianPage({
             </div>
 
             <div className="sig-cards-list">
-              {searchResults.length === 0 ? (
+              {searchLoading ? <p>Memuat hasil pencarian...</p> : searchError ? <p role="alert">Gagal memuat hasil pencarian.</p> : searchResults.length === 0 ? (
                 <div
                   className="sig-empty-state"
                   style={{
@@ -351,6 +371,12 @@ export function PencarianPage({
                 ))
               )}
             </div>
+            {!IS_MOCK && !searchLoading && !searchError && (offset > 0 || searchResults.length === 100) && (
+              <div style={{ display: 'flex', gap: 12, margin: '16px 0' }}>
+                <button type="button" disabled={offset === 0} onClick={() => setOffset((n) => Math.max(0, n - 100))}>Sebelumnya</button>
+                <button type="button" disabled={searchResults.length < 100} onClick={() => setOffset((n) => n + 100)}>Berikutnya</button>
+              </div>
+            )}
           </div>
         )}
       </main>

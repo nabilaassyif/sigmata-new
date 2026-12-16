@@ -162,6 +162,10 @@ export function FeedCard({
   const handleSubmitCorroboration = async (e) => {
     e.preventDefault();
     if (corrobBusy) return;
+    if (!corrobCoords) {
+      setCorrobError('Sematkan lokasi GPS Anda untuk memverifikasi jarak.');
+      return;
+    }
     setCorrobBusy(true);
     setCorrobError('');
     try {
@@ -434,7 +438,7 @@ export function FeedCard({
           <div className="sig-modal" onClick={(e) => e.stopPropagation()}>
             <h3 className="sig-modal__title">Konfirmasi Warga Sekitar</h3>
             <p className="sig-modal__body" style={{ marginBottom: '10px' }}>
-              Konfirmasi dari warga sekitar memperkuat validitas laporan, menaikkan skor prioritas penanganan, dan mempercepat target SLA dinas terkait.
+              Konfirmasi dari warga sekitar memperkuat validitas laporan dan menaikkan skor prioritas penanganan. Tenggat SLA tetap mengikuti aturan yang berlaku.
             </p>
 
             {corroborationNotes.length > 0 && (

@@ -394,6 +394,7 @@ export function AppShell() {
               onOpenCreateReport={() => navigateTo('input')}
               onLogoClick={() => navigateTo('beranda')}
               reports={feedReports}
+              mapFeedItem={toFeedItem}
               userLocation={userLocation}
               onMetricsUpdated={() => void refreshFeed()}
             />
