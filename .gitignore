@@ -248,13 +248,5 @@ temp-delete/
 !README.md
 /services/inference/checks/
 
-# Local SIGMATA demo results and media
-/demo-production/evidence/
-/demo-production/output/
-/demo-production/public/
-/demo-production/recordings/
-/demo-production/screenshots/
-/demo-production/narration/
-/demo-production/compositions/timeline*.json
-/demo-production/feature-coverage.json
-/demo-production/footage-index.json
+# Local SIGMATA demo production workspace, recordings, and artifacts
+/demo-production/

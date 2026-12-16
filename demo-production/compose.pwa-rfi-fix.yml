@@ -1,3 +1,0 @@
-services:
-  pwa:
-    image: sigmata-citizen-web:qa-rfi
