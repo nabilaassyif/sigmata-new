@@ -1397,8 +1397,13 @@ func (w *workflow) adminCreateDepartmentHandler(rw http.ResponseWriter, r *http.
 	err := w.db.QueryRow(r.Context(), `
 		INSERT INTO government_departments (agency_id, code, name, enabled)
 		VALUES ($1::uuid, $2, $3, true)
-		ON CONFLICT (agency_id, code) DO UPDATE SET name = EXCLUDED.name, enabled = true
+		ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, enabled = true
+		WHERE government_departments.agency_id = EXCLUDED.agency_id
 		RETURNING id::text`, agencyID, in.Code, in.Name).Scan(&deptID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		http.Error(rw, "department code already belongs to another organization", http.StatusConflict)
+		return
+	}
 	if err != nil {
 		http.Error(rw, "failed to create department", http.StatusBadRequest)
 		return

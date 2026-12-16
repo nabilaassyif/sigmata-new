@@ -15,6 +15,7 @@ import { ImageViewerModal } from '../components/common/ImageViewerModal';
 import { HasilLaporanModal } from '../components/common/HasilLaporanModal';
 import { RiwayatReviewModal } from '../components/common/RiwayatReviewModal';
 import { ComplaintChatPanel } from '../components/messaging/ComplaintChatPanel';
+import { DetailLaporanPage } from './DetailLaporanPage';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { useComplaintFeedback } from '../hooks/useComplaintFeedback';
 import { api, IS_MOCK, statusLabel } from '../api';
@@ -99,6 +100,7 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
 
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [formalRfi, setFormalRfi] = useState(null);
   const [isHasilOpen, setIsHasilOpen] = useState(false);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
@@ -431,6 +433,20 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
 
   const visibleLogEntries = isLogExpanded ? logEntries : logEntries.slice(0, 1);
 
+  if (formalRfi) {
+    return (
+      <DetailLaporanPage
+        report={report}
+        initialFormalRfi={formalRfi}
+        onBack={() => {
+          setFormalRfi(null);
+          void refreshLifecycleDetails();
+        }}
+        onShowToast={onShowToast}
+      />
+    );
+  }
+
   if (isChatOpen) {
     return (
       <div className="sig-riwayat-detail-page is-chat-view">
@@ -455,6 +471,7 @@ export function RiwayatDetailPage({ report, onBack, onShowToast }) {
             assignedAgency={effectiveData?.assignedAgency || report?.agency || activeSla?.responsibleAgency}
             rfis={rfis}
             hasActionableRfi={Boolean(openActionableRfi)}
+            onOpenFormalRfi={setFormalRfi}
             onLifecycleSignal={refreshLifecycleDetails}
             onShowToast={onShowToast}
           />

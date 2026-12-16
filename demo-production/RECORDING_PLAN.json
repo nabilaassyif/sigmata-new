@@ -1,0 +1,1743 @@
+{
+  "targetSeconds": 300,
+  "environment": "isolated synthetic SIGMATA QA",
+  "scenes": [
+    {
+      "id": "governance",
+      "title": "Satu laporan, satu alur",
+      "duration": 25
+    },
+    {
+      "id": "citizen",
+      "role": "citizen_1",
+      "title": "Warga menyampaikan laporan",
+      "shots": [
+        {
+          "path": "/",
+          "endpoint": "/api/citizen/feed",
+          "holdMs": 6000
+        },
+        {
+          "path": "/",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "holdMs": 6500
+        }
+      ]
+    },
+    {
+      "id": "operator",
+      "role": "opr_tng1",
+      "title": "Operator meninjau pengaduan",
+      "shots": [
+        {
+          "path": "/dashboard",
+          "expect": "Dashboard Operasional",
+          "endpoint": "/api/v1/internal/operator/dashboard",
+          "holdMs": 6000
+        },
+        {
+          "path": "/laporan",
+          "expect": "Laporan",
+          "endpoint": "/api/v1/internal/complaints",
+          "holdMs": 6500
+        }
+      ]
+    },
+    {
+      "id": "opd",
+      "role": "opd_pupr",
+      "title": "OPD menangani penugasan",
+      "shots": [
+        {
+          "path": "/",
+          "expect": "Dashboard",
+          "endpoint": "/api/v1/internal/complaints",
+          "holdMs": 8500
+        }
+      ]
+    },
+    {
+      "id": "kasi",
+      "role": "kasi_tng",
+      "title": "Kepala Seksi mengawasi tindak lanjut",
+      "shots": [
+        {
+          "path": "/dashboard",
+          "expect": "Dashboard Eksekutif",
+          "endpoint": "/api/v1/kasi/dashboard",
+          "holdMs": 4200
+        },
+        {
+          "path": "/sla",
+          "expect": "Analisis Kepatuhan",
+          "endpoint": "/api/v1/kasi/sla/analytics",
+          "holdMs": 4200
+        },
+        {
+          "path": "/beban-kerja",
+          "expect": "Distribusi Beban Kerja",
+          "endpoint": "/api/v1/kasi/workload",
+          "holdMs": 4200
+        }
+      ]
+    },
+    {
+      "id": "admin",
+      "role": "adm_tng",
+      "title": "Administrator mengelola aturan",
+      "shots": [
+        {
+          "path": "/kategori-routing",
+          "expect": "Kategori Laporan",
+          "endpoint": "/api/internal/admin/categories",
+          "holdMs": 4200
+        },
+        {
+          "path": "/kebijakan-sla",
+          "expect": "Kebijakan",
+          "endpoint": "/api/internal/admin/sla/policies",
+          "holdMs": 4200
+        },
+        {
+          "path": "/kalender-kerja",
+          "expect": "Kalender Kerja",
+          "endpoint": "/api/internal/admin/calendars",
+          "holdMs": 4200
+        }
+      ]
+    },
+    {
+      "id": "engineering",
+      "title": "Arsitektur SIGMATA",
+      "duration": 25
+    },
+    {
+      "id": "closing",
+      "title": "SIGMATA",
+      "duration": 12
+    },
+    {
+      "id": "citizen-submit",
+      "role": "citizen_1",
+      "title": "Pengiriman pengaduan",
+      "shots": [
+        {
+          "path": "/",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "submit": true,
+          "holdMs": 5500
+        }
+      ]
+    },
+    {
+      "id": "kasi-intervention",
+      "role": "kasi_tng",
+      "shots": [
+        {
+          "path": "/beban-kerja",
+          "expect": "Distribusi Beban Kerja",
+          "lifecycle": "reassign",
+          "holdMs": 5500
+        }
+      ]
+    },
+    {
+      "id": "operator-route",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/laporan",
+          "expect": "Laporan",
+          "lifecycle": "route",
+          "holdMs": 5500
+        }
+      ]
+    },
+    {
+      "id": "opd-resolution",
+      "role": "opd_pupr",
+      "shots": [
+        {
+          "path": "/",
+          "expect": "Dashboard",
+          "lifecycle": "resolve",
+          "holdMs": 6000
+        }
+      ]
+    },
+    {
+      "id": "operator-approval",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/laporan",
+          "expect": "Laporan",
+          "lifecycle": "approve",
+          "holdMs": 6000
+        }
+      ]
+    },
+    {
+      "id": "citizen-feedback",
+      "role": "citizen_1",
+      "shots": [
+        {
+          "path": "/",
+          "endpoint": "/api/citizen/feed",
+          "lifecycle": "feedback",
+          "holdMs": 6000
+        }
+      ]
+    },
+    {
+      "id": "citizen-feedback-view",
+      "role": "citizen_1",
+      "shots": [
+        {
+          "path": "/",
+          "lifecycle": "feedback-view",
+          "holdMs": 7000
+        }
+      ]
+    },
+    {
+      "id": "technical-submit",
+      "role": "citizen_1",
+      "shots": [
+        {
+          "path": "/",
+          "submit": "technical-case",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "related-submit",
+      "role": "citizen_1",
+      "shots": [
+        {
+          "path": "/",
+          "submit": "related-case",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-assign",
+      "role": "kasi_tng",
+      "shots": [
+        {
+          "path": "/beban-kerja",
+          "technical": "assign",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-link",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "link",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-rfi-create",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "rfi-create",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-rfi-reply",
+      "role": "citizen_1",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "rfi-reply",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-rfi-review",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "rfi-review",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-route",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "route",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-opd-evidence",
+      "role": "opd_pupr",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "opd-evidence",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-approve",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "approve",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-kasi-performance",
+      "role": "kasi_tng",
+      "shots": [
+        {
+          "path": "/pengaduan",
+          "expect": "Supervisi Daftar Pengaduan",
+          "endpoint": "/api/v1/kasi/complaints",
+          "holdMs": 4800
+        },
+        {
+          "path": "/kinerja-operator",
+          "expect": "Pemantauan Kinerja Operator",
+          "endpoint": "/api/v1/kasi/operators/performance",
+          "holdMs": 4800
+        },
+        {
+          "path": "/kinerja-opd",
+          "expect": "Analisis Performa Komparatif OPD",
+          "endpoint": "/api/v1/kasi/opd/performance",
+          "holdMs": 4800
+        }
+      ]
+    },
+    {
+      "id": "technical-kasi-patterns",
+      "role": "kasi_tng",
+      "shots": [
+        {
+          "path": "/tren",
+          "expect": "Tren Volume",
+          "endpoint": "/api/v1/kasi/trends",
+          "holdMs": 4800
+        },
+        {
+          "path": "/geospasial",
+          "expect": "Intelijen Geospasial",
+          "endpoint": "/api/v1/kasi/geospatial",
+          "holdMs": 4800
+        },
+        {
+          "path": "/viral",
+          "expect": "Pemantauan Pengaduan Viral",
+          "endpoint": "/api/v1/kasi/viral",
+          "holdMs": 4800
+        }
+      ]
+    },
+    {
+      "id": "technical-kasi-governance",
+      "role": "kasi_tng",
+      "shots": [
+        {
+          "path": "/kepuasan",
+          "expect": "Kepuasan Masyarakat",
+          "endpoint": "/api/v1/kasi/feedback/overview",
+          "holdMs": 4800
+        },
+        {
+          "path": "/intervensi",
+          "expect": "Riwayat Intervensi Supervisi",
+          "endpoint": "/api/v1/kasi/interventions",
+          "holdMs": 4800
+        }
+      ]
+    },
+    {
+      "id": "technical-admin-access",
+      "role": "adm_tng",
+      "shots": [
+        {
+          "path": "/dashboard",
+          "expect": "Dashboard Administrasi Sistem",
+          "endpoint": "/api/internal/admin/dashboard",
+          "holdMs": 4800
+        },
+        {
+          "path": "/staf",
+          "expect": "Manajemen Staf",
+          "endpoint": "/api/internal/admin/staff",
+          "holdMs": 4800
+        },
+        {
+          "path": "/hak-akses",
+          "expect": "Matriks Peran",
+          "endpoint": "/api/internal/admin/roles",
+          "holdMs": 4800
+        }
+      ]
+    },
+    {
+      "id": "technical-admin-organizations",
+      "role": "adm_tng",
+      "shots": [
+        {
+          "path": "/pemda",
+          "expect": "Pemerintah Daerah",
+          "endpoint": "/api/internal/admin/municipalities",
+          "holdMs": 4800
+        },
+        {
+          "path": "/opd",
+          "expect": "Organisasi Perangkat Daerah",
+          "endpoint": "/api/internal/admin/organizations",
+          "holdMs": 4800
+        }
+      ]
+    },
+    {
+      "id": "technical-admin-audit",
+      "role": "adm_tng",
+      "shots": [
+        {
+          "path": "/audit-log",
+          "expect": "Log Audit Administratif",
+          "endpoint": "/api/internal/admin/audit-logs",
+          "holdMs": 4800
+        },
+        {
+          "path": "/integrasi",
+          "expect": "Pemantauan Integrasi Sistem",
+          "endpoint": "/api/internal/admin/integrations/health",
+          "holdMs": 4800
+        }
+      ]
+    },
+    {
+      "id": "technical-operator-map",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/peta",
+          "expect": "Peta",
+          "holdMs": 4800
+        },
+        {
+          "path": "/profil",
+          "expect": "Profil",
+          "holdMs": 4800
+        }
+      ]
+    },
+    {
+      "id": "technical-assign-companion",
+      "role": "kasi_tng",
+      "shots": [
+        {
+          "path": "/beban-kerja",
+          "technical": "assign",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-rfi-create-companion",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "rfi-create",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-rfi-reply-companion",
+      "role": "citizen_1",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "rfi-reply",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-rfi-review-companion",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "rfi-review",
+          "holdMs": 4600
+        }
+      ]
+    },
+    {
+      "id": "technical-citizen-search",
+      "role": "citizen_2",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "citizen-search",
+          "holdMs": 5500
+        }
+      ]
+    },
+    {
+      "id": "technical-sla-preview",
+      "role": "adm_tng",
+      "shots": [
+        {
+          "path": "/kebijakan-sla",
+          "technical": "sla-preview",
+          "holdMs": 5500
+        }
+      ]
+    },
+    {
+      "id": "technical-holiday-preview",
+      "role": "adm_tng",
+      "shots": [
+        {
+          "path": "/kalender-kerja",
+          "technical": "holiday-preview",
+          "holdMs": 5500
+        }
+      ]
+    },
+    {
+      "id": "technical-staff-chat",
+      "role": "opr_tng2",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "staff-chat",
+          "holdMs": 5500
+        }
+      ]
+    },
+    {
+      "id": "raw-operational-dashboard",
+      "role": "opr_tng1",
+      "title": "Operational dashboard",
+      "sourceScene": "operator",
+      "shots": [
+        {
+          "path": "/dashboard",
+          "expect": "Dashboard Operasional",
+          "endpoint": "/api/v1/internal/operator/dashboard",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-complaint-queue",
+      "role": "opr_tng1",
+      "title": "Complaint queue",
+      "sourceScene": "operator",
+      "shots": [
+        {
+          "path": "/laporan",
+          "expect": "Laporan",
+          "endpoint": "/api/v1/internal/complaints",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-public-feed",
+      "role": "citizen_1",
+      "title": "Public feed",
+      "sourceScene": "citizen",
+      "shots": [
+        {
+          "path": "/",
+          "endpoint": "/api/citizen/feed",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-complaint-submission-form",
+      "role": "citizen_1",
+      "title": "Complaint submission form",
+      "sourceScene": "citizen",
+      "shots": [
+        {
+          "path": "/",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-agency-dashboard-and-scope",
+      "role": "opd_pupr",
+      "title": "Agency dashboard and scope",
+      "sourceScene": "opd",
+      "shots": [
+        {
+          "path": "/",
+          "expect": "Dashboard",
+          "endpoint": "/api/v1/internal/complaints",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-executive-dashboard",
+      "role": "kasi_tng",
+      "title": "Executive dashboard",
+      "sourceScene": "kasi",
+      "shots": [
+        {
+          "path": "/dashboard",
+          "expect": "Dashboard Eksekutif",
+          "endpoint": "/api/v1/kasi/dashboard",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-sla-compliance",
+      "role": "kasi_tng",
+      "title": "SLA compliance",
+      "sourceScene": "kasi",
+      "shots": [
+        {
+          "path": "/sla",
+          "expect": "Analisis Kepatuhan",
+          "endpoint": "/api/v1/kasi/sla/analytics",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-workload",
+      "role": "kasi_tng",
+      "title": "Operator workload",
+      "sourceScene": "kasi",
+      "shots": [
+        {
+          "path": "/beban-kerja",
+          "expect": "Distribusi Beban Kerja",
+          "endpoint": "/api/v1/kasi/workload",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-category-to-agency-routing",
+      "role": "adm_tng",
+      "title": "Category-to-agency routing",
+      "sourceScene": "admin",
+      "shots": [
+        {
+          "path": "/kategori-routing",
+          "expect": "Kategori Laporan",
+          "endpoint": "/api/internal/admin/categories",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-sla-version-inventory",
+      "role": "adm_tng",
+      "title": "SLA version inventory",
+      "sourceScene": "admin",
+      "shots": [
+        {
+          "path": "/kebijakan-sla",
+          "expect": "Kebijakan",
+          "endpoint": "/api/internal/admin/sla/policies",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-working-calendar",
+      "role": "adm_tng",
+      "title": "Working calendar",
+      "sourceScene": "admin",
+      "shots": [
+        {
+          "path": "/kalender-kerja",
+          "expect": "Kalender Kerja",
+          "endpoint": "/api/internal/admin/calendars",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-complaint-supervision",
+      "role": "kasi_tng",
+      "title": "Complaint supervision",
+      "sourceScene": "technical-kasi-performance",
+      "shots": [
+        {
+          "path": "/pengaduan",
+          "expect": "Supervisi Daftar Pengaduan",
+          "endpoint": "/api/v1/kasi/complaints",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-performance",
+      "role": "kasi_tng",
+      "title": "Operator performance",
+      "sourceScene": "technical-kasi-performance",
+      "shots": [
+        {
+          "path": "/kinerja-operator",
+          "expect": "Pemantauan Kinerja Operator",
+          "endpoint": "/api/v1/kasi/operators/performance",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-agency-performance",
+      "role": "kasi_tng",
+      "title": "Agency performance",
+      "sourceScene": "technical-kasi-performance",
+      "shots": [
+        {
+          "path": "/kinerja-opd",
+          "expect": "Analisis Performa Komparatif OPD",
+          "endpoint": "/api/v1/kasi/opd/performance",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-complaint-trends-and-bottlenecks",
+      "role": "kasi_tng",
+      "title": "Complaint trends and bottlenecks",
+      "sourceScene": "technical-kasi-patterns",
+      "shots": [
+        {
+          "path": "/tren",
+          "expect": "Tren Volume",
+          "endpoint": "/api/v1/kasi/trends",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-geospatial-patterns",
+      "role": "kasi_tng",
+      "title": "Geospatial patterns",
+      "sourceScene": "technical-kasi-patterns",
+      "shots": [
+        {
+          "path": "/geospasial",
+          "expect": "Intelijen Geospasial",
+          "endpoint": "/api/v1/kasi/geospatial",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-viral-complaints",
+      "role": "kasi_tng",
+      "title": "Viral complaints",
+      "sourceScene": "technical-kasi-patterns",
+      "shots": [
+        {
+          "path": "/viral",
+          "expect": "Pemantauan Pengaduan Viral",
+          "endpoint": "/api/v1/kasi/viral",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-feedback-and-aspect-analytics",
+      "role": "kasi_tng",
+      "title": "Citizen feedback and aspect analytics",
+      "sourceScene": "technical-kasi-governance",
+      "shots": [
+        {
+          "path": "/kepuasan",
+          "expect": "Kepuasan Masyarakat",
+          "endpoint": "/api/v1/kasi/feedback/overview",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-supervisory-audit-history",
+      "role": "kasi_tng",
+      "title": "Supervisory audit history",
+      "sourceScene": "technical-kasi-governance",
+      "shots": [
+        {
+          "path": "/intervensi",
+          "expect": "Riwayat Intervensi Supervisi",
+          "endpoint": "/api/v1/kasi/interventions",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-administration-dashboard",
+      "role": "adm_tng",
+      "title": "Administration dashboard",
+      "sourceScene": "technical-admin-access",
+      "shots": [
+        {
+          "path": "/dashboard",
+          "expect": "Dashboard Administrasi Sistem",
+          "endpoint": "/api/internal/admin/dashboard",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-staff-management",
+      "role": "adm_tng",
+      "title": "Staff management",
+      "sourceScene": "technical-admin-access",
+      "shots": [
+        {
+          "path": "/staf",
+          "expect": "Manajemen Staf",
+          "endpoint": "/api/internal/admin/staff",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-role-matrix",
+      "role": "adm_tng",
+      "title": "Role matrix",
+      "sourceScene": "technical-admin-access",
+      "shots": [
+        {
+          "path": "/hak-akses",
+          "expect": "Matriks Peran",
+          "endpoint": "/api/internal/admin/roles",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-municipality-configuration",
+      "role": "adm_tng",
+      "title": "Municipality configuration",
+      "sourceScene": "technical-admin-organizations",
+      "shots": [
+        {
+          "path": "/pemda",
+          "expect": "Pemerintah Daerah",
+          "endpoint": "/api/internal/admin/municipalities",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-agency-and-department-configuration",
+      "role": "adm_tng",
+      "title": "Agency and department configuration",
+      "sourceScene": "technical-admin-organizations",
+      "shots": [
+        {
+          "path": "/opd",
+          "expect": "Organisasi Perangkat Daerah",
+          "endpoint": "/api/internal/admin/organizations",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-administrative-audit-log",
+      "role": "adm_tng",
+      "title": "Administrative audit log",
+      "sourceScene": "technical-admin-audit",
+      "shots": [
+        {
+          "path": "/audit-log",
+          "expect": "Log Audit Administratif",
+          "endpoint": "/api/internal/admin/audit-logs",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-integration-health",
+      "role": "adm_tng",
+      "title": "Integration health",
+      "sourceScene": "technical-admin-audit",
+      "shots": [
+        {
+          "path": "/integrasi",
+          "expect": "Pemantauan Integrasi Sistem",
+          "endpoint": "/api/internal/admin/integrations/health",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-map",
+      "role": "opr_tng2",
+      "title": "Operator map",
+      "sourceScene": "technical-operator-map",
+      "shots": [
+        {
+          "path": "/peta",
+          "expect": "Peta",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-profile",
+      "role": "opr_tng2",
+      "title": "Operator profile",
+      "sourceScene": "technical-operator-map",
+      "shots": [
+        {
+          "path": "/profil",
+          "expect": "Profil",
+          "holdMs": 3200
+        }
+      ]
+    },
+    {
+      "id": "raw-complaint-submission",
+      "role": "citizen_1",
+      "title": "Complaint submission",
+      "shots": [
+        {
+          "path": "/",
+          "submit": "native-case",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-companion-report",
+      "role": "citizen_1",
+      "title": "Companion report",
+      "shots": [
+        {
+          "path": "/",
+          "submit": "native-related",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-private-citizen-report",
+      "role": "citizen_1",
+      "title": "Private citizen report",
+      "shots": [
+        {
+          "path": "/",
+          "submit": "native-private",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-confidential-oversight-report",
+      "role": "citizen_1",
+      "title": "Confidential oversight report",
+      "shots": [
+        {
+          "path": "/",
+          "submit": "native-oversight",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-submit-a-report-for-advanced-rfi",
+      "role": "citizen_1",
+      "title": "Submit a report for advanced RFI",
+      "shots": [
+        {
+          "path": "/",
+          "submit": "native-rfi-fix",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-reassignment",
+      "role": "kasi_tng",
+      "title": "Operator reassignment",
+      "shots": [
+        {
+          "path": "/beban-kerja",
+          "technical": "assign",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-related-case-linkage",
+      "role": "opr_tng2",
+      "title": "Related case linkage",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "link",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-rfi-issuance",
+      "role": "opr_tng2",
+      "title": "Operator RFI issuance",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "rfi-create",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-rfi-reply",
+      "role": "citizen_1",
+      "title": "Citizen RFI reply",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "rfi-reply",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-rfi-review-and-acceptance",
+      "role": "opr_tng2",
+      "title": "RFI review and acceptance",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "rfi-review",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-sends-citizen-visible-chat",
+      "role": "opr_tng2",
+      "title": "Operator sends citizen-visible chat",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "staff-chat",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-grace-review-and-disposition",
+      "role": "opr_tng2",
+      "title": "GRACE review and disposition",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "route",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-opd-acceptance-and-resolution-evidence",
+      "role": "opd_pupr",
+      "title": "OPD acceptance and resolution evidence",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "opd-evidence",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-resolution-approval",
+      "role": "opr_tng2",
+      "title": "Operator resolution approval",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "approve",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-before-and-after-resolution-evidence",
+      "role": "opr_tng2",
+      "title": "Before and after resolution evidence",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "evidence-review",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-submits-satisfaction-feedback",
+      "role": "citizen_1",
+      "title": "Citizen submits satisfaction feedback",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "feedback",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-views-persisted-satisfaction-rating",
+      "role": "citizen_1",
+      "title": "Citizen views persisted satisfaction rating",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "feedback-view",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-official-complaint-closure",
+      "role": "opr_tng2",
+      "title": "Official complaint closure",
+      "shots": [
+        {
+          "path": "/laporan",
+          "technical": "close",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-public-search-and-gps-confirmation",
+      "role": "citizen_2",
+      "title": "Public search and GPS confirmation",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "citizen-search",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-save-and-reopen-a-complaint-draft",
+      "role": "citizen_1",
+      "title": "Save and reopen a complaint draft",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "draft-resume",
+          "click": "Buat Laporan Baru",
+          "expect": "Bukti Foto Wajib",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-vote-for-a-public-complaint",
+      "role": "citizen_2",
+      "title": "Vote for a public complaint",
+      "shots": [
+        {
+          "path": "/",
+          "technical": "public-upvote",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-sla-calculation-preview",
+      "role": "adm_tng",
+      "title": "SLA calculation preview",
+      "shots": [
+        {
+          "path": "/kebijakan-sla",
+          "technical": "sla-preview",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-holiday-import-preview",
+      "role": "adm_tng",
+      "title": "Holiday import preview",
+      "shots": [
+        {
+          "path": "/kalender-kerja",
+          "technical": "holiday-preview",
+          "holdMs": 3500
+        }
+      ]
+    },
+    {
+      "id": "raw-route-companion-case-for-exception-testing",
+      "role": "opr_tng2",
+      "title": "Route companion case for exception testing",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "exception-route",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-opd-returns-an-assignment",
+      "role": "opd_pupr",
+      "title": "OPD returns an assignment",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "opd-return",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-inspects-a-previously-returned-assignment",
+      "role": "opr_tng2",
+      "title": "Operator inspects a previously returned assignment",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "returned-history",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-redispatches-a-returned-case",
+      "role": "opr_tng2",
+      "title": "Operator redispatches a returned case",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "redispatch",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-opd-submits-first-resolution",
+      "role": "opd_pupr",
+      "title": "OPD submits first resolution",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "opd-first-resolution",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-requests-a-resolution-revision",
+      "role": "opr_tng2",
+      "title": "Operator requests a resolution revision",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "request-revision",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-opd-resubmits-revised-resolution",
+      "role": "opd_pupr",
+      "title": "OPD resubmits revised resolution",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "opd-revised-resolution",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-withdraws-an-upvote",
+      "role": "citizen_2",
+      "title": "Citizen withdraws an upvote",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "undo-vote",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-shares-a-public-complaint",
+      "role": "citizen_2",
+      "title": "Citizen shares a public complaint",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "share",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-changes-task-availability",
+      "role": "opr_tng1",
+      "title": "Operator changes task availability",
+      "shots": [
+        {
+          "path": "/dashboard",
+          "extra": "availability",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-authenticated-citizen-role-portal",
+      "role": "citizen_1",
+      "title": "Authenticated citizen role portal",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "role-session",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-authenticated-operator-role-portal",
+      "role": "opr_tng2",
+      "title": "Authenticated operator role portal",
+      "shots": [
+        {
+          "path": "/dashboard",
+          "extra": "role-session",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-pwa-install-manifest",
+      "role": "citizen_1",
+      "title": "PWA install manifest",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "pwa-manifest",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-pwa-installability-and-offline-shell",
+      "role": "citizen_1",
+      "title": "PWA installability and offline shell",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "pwa-offline-shell",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-install-and-launch-pwa-in-a-disposable-desktop-profile",
+      "role": "citizen_1",
+      "title": "Install and launch PWA in a disposable desktop profile",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "pwa-install-app",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-unlinks-related-reports",
+      "role": "opr_tng2",
+      "title": "Operator unlinks related reports",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "unlink",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-grace-live-similarity-suggestions",
+      "role": "opr_tng2",
+      "title": "GRACE live similarity suggestions",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "similarity",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-dismisses-a-related-suggestion",
+      "role": "opr_tng2",
+      "title": "Operator dismisses a related suggestion",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "dismiss-related",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-restores-a-dismissed-suggestion",
+      "role": "opr_tng2",
+      "title": "Operator restores a dismissed suggestion",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "restore-related",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-confirms-a-related-case-group",
+      "role": "opr_tng2",
+      "title": "Operator confirms a related case group",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "confirm-related-group",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-satisfaction-analytics-refresh",
+      "role": "kasi_tng",
+      "title": "Citizen satisfaction analytics refresh",
+      "shots": [
+        {
+          "path": "/kepuasan",
+          "extra": "absa-check",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-assign-the-advanced-rfi-case",
+      "role": "kasi_tng",
+      "title": "Assign the advanced RFI case",
+      "shots": [
+        {
+          "path": "/beban-kerja",
+          "extra": "rfi-evidence-request",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-issue-an-rfi-for-additional-evidence",
+      "role": "opr_tng2",
+      "title": "Issue an RFI for additional evidence",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "rfi-evidence-issue",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-open-formal-rfi-from-history-and-attach-evidence",
+      "role": "citizen_1",
+      "title": "Open formal RFI from history and attach evidence",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "rfi-browser-attachment",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-requests-further-rfi-clarification",
+      "role": "opr_tng2",
+      "title": "Operator requests further RFI clarification",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "rfi-follow-up",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-submits-follow-up-clarification",
+      "role": "citizen_1",
+      "title": "Citizen submits follow-up clarification",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "rfi-resubmit",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-rejects-an-rfi-response",
+      "role": "opr_tng2",
+      "title": "Operator rejects an RFI response",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "rfi-reject",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-cancels-a-redundant-rfi",
+      "role": "opr_tng2",
+      "title": "Operator cancels a redundant RFI",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "rfi-cancel",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-open-a-synthetic-chat-for-a-reconnect-test",
+      "role": "opr_tng2",
+      "title": "Open a synthetic chat for a reconnect test",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "offline-prepare",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-offline-queue-and-message-replay",
+      "role": "citizen_1",
+      "title": "Citizen offline queue and message replay",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "offline-queue",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-sends-an-internal-coordination-note",
+      "role": "opr_tng2",
+      "title": "Operator sends an internal coordination note",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "internal-chat",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-sends-chat-context-for-review",
+      "role": "citizen_1",
+      "title": "Citizen sends chat context for review",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "citizen-review-context",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-read-receipt-and-channel-visibility",
+      "role": "citizen_1",
+      "title": "Citizen read receipt and channel visibility",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "chat-receipt",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-selects-reviewed-chat-context",
+      "role": "opr_tng2",
+      "title": "Operator selects reviewed chat context",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "reviewed-chat",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-administrator-redacts-a-synthetic-chat-message",
+      "role": "adm_tng",
+      "title": "Administrator redacts a synthetic chat message",
+      "shots": [
+        {
+          "path": "/audit-log",
+          "extra": "chat-redact",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-verifies-a-redacted-chat-message",
+      "role": "opr_tng2",
+      "title": "Operator verifies a redacted chat message",
+      "shots": [
+        {
+          "path": "/laporan",
+          "extra": "verify-redaction",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-administrator-configures-a-synthetic-agency-and-department",
+      "role": "adm_tng",
+      "title": "Administrator configures a synthetic agency and department",
+      "shots": [
+        {
+          "path": "/opd",
+          "extra": "admin-org",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-administrator-creates-a-category-routing-rule",
+      "role": "adm_tng",
+      "title": "Administrator creates a category routing rule",
+      "shots": [
+        {
+          "path": "/kategori-routing",
+          "extra": "admin-routing",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-administrator-saves-a-working-calendar-exception",
+      "role": "adm_tng",
+      "title": "Administrator saves a working calendar exception",
+      "shots": [
+        {
+          "path": "/kalender-kerja",
+          "extra": "admin-calendar",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-administrator-provisions-staff-and-assigns-a-role",
+      "role": "adm_tng",
+      "title": "Administrator provisions staff and assigns a role",
+      "shots": [
+        {
+          "path": "/staf",
+          "extra": "admin-staff-role",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-administrator-publishes-a-future-synthetic-sla-version",
+      "role": "adm_tng",
+      "title": "Administrator publishes a future synthetic SLA version",
+      "shots": [
+        {
+          "path": "/kebijakan-sla",
+          "extra": "admin-policy",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-citizen-updates-a-profile-avatar",
+      "role": "citizen_2",
+      "title": "Citizen updates a profile avatar",
+      "shots": [
+        {
+          "path": "/",
+          "extra": "citizen-avatar",
+          "holdMs": 4000
+        }
+      ]
+    },
+    {
+      "id": "raw-operator-saves-staff-profile-changes",
+      "role": "opr_tng1",
+      "title": "Operator saves staff profile changes",
+      "shots": [
+        {
+          "path": "/profil",
+          "extra": "staff-profile-save",
+          "holdMs": 4000
+        }
+      ]
+    }
+  ]
+}

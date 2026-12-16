@@ -1,0 +1,9 @@
+FROM node:24-bookworm-slim AS node
+FROM mcr.microsoft.com/playwright/python:v1.52.0-noble
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg xdotool openbox && rm -rf /var/lib/apt/lists/*
+WORKDIR /work/demo-production
+ENV DISPLAY=:99
+ENV SIGMATA_NATIVE_CAPTURE=1
+ENV SIGMATA_CHROMIUM=/ms-playwright/chromium-1169/chrome-linux/chrome
+ENTRYPOINT ["/bin/bash","capture/native-start.sh"]

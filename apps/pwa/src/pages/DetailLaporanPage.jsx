@@ -46,7 +46,7 @@ const AUDIT_EVENT_LABEL = {
   resolution_request_revision: 'Petugas Meminta Perbaikan Penyelesaian',
 };
 
-export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'chat', variant = 'default' }) {
+export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'chat', initialFormalRfi = null, variant = 'default' }) {
   const primaryImage = report?.image || report?.images?.[0] || null;
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [viewerImages, setViewerImages] = useState(() => (primaryImage ? [primaryImage] : ['placeholder']));
@@ -65,10 +65,12 @@ export function DetailLaporanPage({ report, onBack, onShowToast, initialTab = 'c
   const [rfiReferencedMessageIds, setRfiReferencedMessageIds] = useState([]);
 
   // RFI Response Modal State
-  const [activeRfi, setActiveRfi] = useState(null);
-  const [rfiDraftValues, setRfiDraftValues] = useState({});
-  const [rfiSummaryNote, setRfiSummaryNote] = useState('');
-  const [rfiDraftStatus, setRfiDraftStatus] = useState('idle');
+  const [activeRfi, setActiveRfi] = useState(initialFormalRfi);
+  const [rfiDraftValues, setRfiDraftValues] = useState(() =>
+    Object.fromEntries((initialFormalRfi?.responseDraft?.items || []).map((item) => [item.fieldKey, item]))
+  );
+  const [rfiSummaryNote, setRfiSummaryNote] = useState(initialFormalRfi?.responseDraft?.summaryNote || '');
+  const [rfiDraftStatus, setRfiDraftStatus] = useState(initialFormalRfi?.responseDraft ? 'saved' : 'idle');
   const [rfiSubmitting, setRfiSubmitting] = useState(false);
   const [rfiUploadingField, setRfiUploadingField] = useState('');
   const [rfiConfirmSubmit, setRfiConfirmSubmit] = useState(false);

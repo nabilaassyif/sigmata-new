@@ -598,7 +598,7 @@ export function ComplaintChatPanel({
                           <div className="sig-chat-rfi-box__status">
                             Status RFI: {linkedRfi?.status || String(m.structuredPayload?.status || 'open')} • Membalas pesan biasa tidak menyelesaikan RFI.
                           </div>
-                          {(!linkedRfi || linkedRfi.status === 'open' || linkedRfi.status === 'follow_up_required') && (
+                          {onOpenFormalRfi && (!linkedRfi || linkedRfi.status === 'open' || linkedRfi.status === 'follow_up_required') && (
                             <button
                               type="button"
                               className="sig-button sig-button--primary sig-button--sm"

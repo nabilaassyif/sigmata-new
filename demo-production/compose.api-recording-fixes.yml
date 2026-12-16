@@ -1,0 +1,3 @@
+services:
+  api:
+    image: sigmata-api:qa-recording-fixes

@@ -1,0 +1,5 @@
+services:
+  inference:
+    volumes:
+      - ../services/inference/app:/app/app:ro
+      - ../services/inference/src:/app/src:ro
