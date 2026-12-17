@@ -58,13 +58,30 @@ Both dev servers proxy `/api` (including WebSocket upgrades) to `http://localhos
 > Note: `apps/pwa` references placeholder PWA PNG icons (`pwa-192x192.png`, `pwa-512x512.png`) not yet added to `apps/pwa/public/`.
 
 ## Demo Credentials
-Use the following credentials to access the SIGMATA production application.
-- **Website:** https://sigmata.dftrg.com/
-- **Email:** citizen.demo@sigmata.com
-- **Password:** CitizenDemo123
-- **Role:** Citizen (Warga)
-- **Nama Depan:** john
-- **Nama Belakang:** doe
+
+The following demo accounts are provided for testing the SIGMATA application.
+
+### 1. Citizen (Warga)
+
+| Field | Credentials |
+|---|---|
+| Application | Citizen PWA |
+| URL | https://sigmata.dftrg.com/ |
+| Role | Citizen |
+| Email | citizen.demo@sigmata.com |
+| Password | CitizenDemo123 |
+
+### 2. Staff Portal
+
+| Role | Email | Password |
+|---|---|---|
+| Operator | demo.operator@sigmata.com | Sigmata |
+| Section Head | demo.sectionhead@sigmata.com | Sigmata |
+| OPD Staff | demo.opdstaff@sigmata.com | Sigmata |
+
+**Staff Application URL:** https://staff-sigmata.dftrg.com/
+
+**Citizen Application URL:** https://sigmata.dftrg.com/
 
 
 ## Testing
