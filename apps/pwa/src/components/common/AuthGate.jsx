@@ -41,28 +41,28 @@ const FEATURES = [
 const WORKFLOW_STEPS = [
   {
     step: '1',
-    image: '/cuate1.png',
+    image: '/cuate1.webp',
     alt: 'Ilustrasi pelapor menandai lokasi dan membuat laporan',
     title: 'Buat Laporan',
     desc: 'Tandai lokasi, tulis aduan, dan lampirkan foto.',
   },
   {
     step: '2',
-    image: '/cuate2.png',
+    image: '/cuate2.webp',
     alt: 'Ilustrasi operator memverifikasi kelengkapan laporan',
     title: 'Verifikasi',
     desc: 'Operator memeriksa laporan dan meneruskannya ke dinas terkait.',
   },
   {
     step: '3',
-    image: '/cuate3.png',
+    image: '/cuate3.webp',
     alt: 'Ilustrasi penanganan dan pengerjaan oleh dinas terkait',
     title: 'Penanganan',
     desc: 'Dinas menindaklanjuti sesuai batas waktu yang berlaku.',
   },
   {
     step: '4',
-    image: '/cuate4.png',
+    image: '/cuate4.webp',
     alt: 'Ilustrasi penyelesaian laporan hingga tuntas',
     title: 'Tuntas',
     desc: 'Setiap tahap tercatat, jadi riwayatnya bisa kamu lihat.',

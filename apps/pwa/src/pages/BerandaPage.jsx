@@ -1,10 +1,54 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Navbar } from '../components/common/Navbar';
 import { BerandaLocationBar } from '../components/common/FilterBar';
 import { FeedCard } from '../components/cards/FeedCard';
 import { DetailLaporanPage } from './DetailLaporanPage';
 import { FAB } from '../components/common/FAB';
+import { UpvoteBottomSheet } from '../components/common/UpvoteBottomSheet';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { api } from '../api';
+
+const URGENT_SHEET_DELAY_MS = 10_000;
+const FINISHED_STATUSES = new Set(['Selesai', 'Ditutup', 'Ditolak']);
+let hasShownUrgentSheetInSession = false;
+
+function getUrgencyMetrics(item) {
+  const sla = item?.slaSummary;
+  const primaryClock =
+    sla?.citizenActionDeadline ||
+    sla?.resolutionDeadline ||
+    sla?.responseDeadline ||
+    sla?.activeClocks?.[0];
+  const isOverdue = Boolean(sla?.overdue || primaryClock?.overdue);
+  const isApproaching = Boolean(sla?.approachingDeadlineWarning || primaryClock?.approachingWarning);
+  const dueMs = item?.slaDueAt ? new Date(item.slaDueAt).getTime() : Number.POSITIVE_INFINITY;
+  return {
+    isOverdue: isOverdue ? 1 : 0,
+    isApproaching: isApproaching ? 1 : 0,
+    priorityScore: item?.priorityScore ?? 1,
+    dueMs: Number.isNaN(dueMs) ? Number.POSITIVE_INFINITY : dueMs,
+    upvotes: typeof item?.initialUpvotes === 'number'
+      ? item.initialUpvotes
+      : parseInt(item?.initialUpvotes || 0, 10) || 0,
+  };
+}
+
+function selectTopUrgentReports(reports) {
+  if (!Array.isArray(reports) || reports.length === 0) return [];
+  const active = reports.filter((item) => item && !FINISHED_STATUSES.has(item.status));
+  const pool = active.length > 0 ? active : reports.filter(Boolean);
+  return [...pool]
+    .sort((a, b) => {
+      const mA = getUrgencyMetrics(a);
+      const mB = getUrgencyMetrics(b);
+      if (mB.isOverdue !== mA.isOverdue) return mB.isOverdue - mA.isOverdue;
+      if (mB.isApproaching !== mA.isApproaching) return mB.isApproaching - mA.isApproaching;
+      if (mB.priorityScore !== mA.priorityScore) return mB.priorityScore - mA.priorityScore;
+      if (mA.dueMs !== mB.dueMs) return mA.dueMs - mB.dueMs;
+      return mB.upvotes - mA.upvotes;
+    })
+    .slice(0, 3);
+}
 
 export function BerandaPage({
   onOpenMenu,
@@ -22,11 +66,50 @@ export function BerandaPage({
   const [sort, setSort] = useState('prioritas');
   const [period, setPeriod] = useState('bulanan');
   const [showFilterModal, setShowFilterModal] = useState(false);
+  const [urgentSheetReports, setUrgentSheetReports] = useState([]);
+  const [isUrgentSheetOpen, setIsUrgentSheetOpen] = useState(false);
   const [filterNowMs] = useState(() => Date.now());
   const filterDialogRef = useAccessibleDialog({
     isOpen: showFilterModal,
     onClose: () => setShowFilterModal(false),
   });
+
+  const topUrgentReports = useMemo(() => selectTopUrgentReports(reports), [reports]);
+
+  useEffect(() => {
+    if (
+      hasShownUrgentSheetInSession ||
+      isUrgentSheetOpen ||
+      selectedReport ||
+      showFilterModal ||
+      topUrgentReports.length === 0
+    ) {
+      return undefined;
+    }
+
+    const timerId = window.setTimeout(() => {
+      hasShownUrgentSheetInSession = true;
+      setUrgentSheetReports(topUrgentReports);
+      setIsUrgentSheetOpen(true);
+    }, URGENT_SHEET_DELAY_MS);
+
+    return () => window.clearTimeout(timerId);
+  }, [isUrgentSheetOpen, selectedReport, showFilterModal, topUrgentReports]);
+
+  const handleUrgentSheetUpvote = useCallback(
+    async (targetId) => {
+      if (!targetId) return;
+      const target = urgentSheetReports.find((r) => r.id === targetId);
+      if (target?.viewerUpvoted) return;
+      try {
+        await api.toggleUpvote(targetId);
+        onRefreshFeed?.();
+      } catch {
+        // Keep local sheet state on transient network failure
+      }
+    },
+    [onRefreshFeed, urgentSheetReports],
+  );
 
   const displayList = useMemo(() => {
     let list = [...reports];
@@ -196,6 +279,13 @@ export function BerandaPage({
       </main>
 
       <FAB onClick={onOpenCreateReport} />
+
+      <UpvoteBottomSheet
+        isOpen={isUrgentSheetOpen}
+        onClose={() => setIsUrgentSheetOpen(false)}
+        reports={urgentSheetReports}
+        onUpvote={handleUrgentSheetUpvote}
+      />
 
       {showFilterModal && (
         <div

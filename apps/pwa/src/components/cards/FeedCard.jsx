@@ -9,7 +9,6 @@ import {
   UserIcon,
 } from '../icons/Icons';
 import { ImageViewerModal } from '../common/ImageViewerModal';
-import { UpvoteBottomSheet } from '../common/UpvoteBottomSheet';
 import { api } from '../../api';
 
 export function FeedCard({
@@ -26,13 +25,10 @@ export function FeedCard({
   initialCorroborations = 0,
   initialPriorityScore = 1,
   initialSlaDueAt = null,
-  slaSummary = null,
   initialViewerUpvoted = false,
   initialViewerCorroborated = false,
   initialCorroborationNotes = [],
-  status = 'Dalam Proses',
   solidPin = true,
-  relatedReports = [],
   onShare,
   onMore,
   onMetricsUpdated,
@@ -49,7 +45,6 @@ export function FeedCard({
   const [showMenu, setShowMenu] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [isUpvoteSheetOpen, setIsUpvoteSheetOpen] = useState(false);
 
   const [showCorrobModal, setShowCorrobModal] = useState(false);
   const [corrobNote, setCorrobNote] = useState('');
@@ -118,25 +113,7 @@ export function FeedCard({
 
   const handleUpvote = (e) => {
     e.stopPropagation();
-    if (!upvoted) {
-      setIsUpvoteSheetOpen(true);
-      return;
-    }
     void performToggleUpvote(id);
-  };
-
-  const handleUpvoteConfirm = (targetId) => {
-    const effectiveId = targetId || id;
-    if (effectiveId === id) {
-      if (!upvoted) {
-        void performToggleUpvote(id);
-      }
-      return;
-    }
-    const target = relatedReports.find((r) => r.id === effectiveId);
-    if (!target?.viewerUpvoted) {
-      void performToggleUpvote(effectiveId);
-    }
   };
 
   const handleGetGpsForCorrob = () => {
@@ -412,26 +389,6 @@ export function FeedCard({
           </button>
         </div>
       </div>
-
-      {/* Upvote Bottom Sheet */}
-      <UpvoteBottomSheet
-        isOpen={isUpvoteSheetOpen}
-        onClose={() => setIsUpvoteSheetOpen(false)}
-        report={{
-          id,
-          category,
-          location,
-          status,
-          slaDueAt,
-          slaSummary,
-          description,
-          initialUpvotes: upvoteCount,
-          viewerUpvoted: upvoted,
-          images: imageList,
-        }}
-        reports={relatedReports}
-        onUpvote={handleUpvoteConfirm}
-      />
 
       {!isOwner && showCorrobModal && (
         <div className="sig-modal-backdrop" onClick={() => setShowCorrobModal(false)}>
