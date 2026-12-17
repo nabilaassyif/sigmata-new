@@ -57,6 +57,16 @@ Both dev servers proxy `/api` (including WebSocket upgrades) to `http://localhos
 
 > Note: `apps/pwa` references placeholder PWA PNG icons (`pwa-192x192.png`, `pwa-512x512.png`) not yet added to `apps/pwa/public/`.
 
+## Demo Credentials
+Use the following credentials to access the SIGMATA production application.
+- **Website:** https://sigmata.dftrg.com/
+- **Email:** citizen.demo@sigmata.com
+- **Password:** CitizenDemo123
+- **Role:** Citizen (Warga)
+- **Nama Depan:** john
+- **Nama Belakang:** doe
+
+
 ## Testing
 
 ```powershell
