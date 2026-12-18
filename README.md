@@ -80,6 +80,15 @@ The following demo accounts are provided for testing the SIGMATA application.
 | OPD Staff | demo.opdstaff@sigmata.com | Sigmata |
 | Administrator | demo.admin@sigmata.com | Sigmata (initial password; setup pending) |
 
+### 3. Admin Portal
+
+| Field | Credentials |
+|---|---|
+| Application | Admin Portal |
+| Role | Admin |
+| Email | demo.admin@sigmata.com |
+| Password | Sigmata |
+
 **Staff Application URL:** https://staff-sigmata.dftrg.com/
 
 **Citizen Application URL:** https://sigmata.dftrg.com/
