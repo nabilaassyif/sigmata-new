@@ -37,15 +37,6 @@ const DEFAULT_PREFS = {
   corroborationAlerts: true,
 };
 
-const PREF_ITEMS = [
-  { key: 'inApp', title: 'Notifikasi Dalam Aplikasi', desc: 'Tampilkan pembaruan langsung di beranda & riwayat' },
-  { key: 'email', title: 'Ringkasan Email', desc: 'Kirim bukti lapor & update penting ke email' },
-  { key: 'push', title: 'Push Notification', desc: 'Terima peringatan instan di perangkat seluler' },
-  { key: 'slaAlerts', title: 'Pengingat Batas Waktu SLA', desc: 'Pantau tenggat respon & penyelesaian instansi' },
-  { key: 'statusUpdates', title: 'Perubahan Status & Disposisi OPD', desc: 'Info saat laporan diverifikasi & diteruskan' },
-  { key: 'corroborationAlerts', title: 'Konfirmasi Warga Sekitar', desc: 'Kabar saat tetangga ikut memvalidasi laporanmu' },
-];
-
 export function OnboardingProfilePage({
   mode = 'onboarding', // 'onboarding' | 'edit'
   profileData,
@@ -68,7 +59,7 @@ export function OnboardingProfilePage({
   const [districtCode, setDistrictCode] = useState(existing?.districtCode || '');
   const [subdistrictCode, setSubdistrictCode] = useState(existing?.subdistrictCode || '');
   const [preferredLanguage, setPreferredLanguage] = useState(existing?.preferredLanguage || 'id');
-  const [prefs, setPrefs] = useState({
+  const [prefs] = useState({
     ...DEFAULT_PREFS,
     ...(existing?.notificationPreferences || {}),
   });
@@ -78,7 +69,6 @@ export function OnboardingProfilePage({
   const [openSections, setOpenSections] = useState({
     identity: true,
     location: false,
-    notifications: false,
   });
   const avatarInputRef = useRef(null);
 
@@ -88,7 +78,6 @@ export function OnboardingProfilePage({
 
   const isOnboarding = mode === 'onboarding';
   const activeMunicipality = MUNICIPALITIES.find((m) => m.code === municipalityCode) || MUNICIPALITIES[0];
-  const enabledPrefCount = Object.values(prefs).filter(Boolean).length;
 
   const triggerShake = (msg) => {
     setError(msg);
@@ -112,10 +101,6 @@ export function OnboardingProfilePage({
       setUploadingAvatar(false);
       if (avatarInputRef.current) avatarInputRef.current.value = '';
     }
-  };
-
-  const togglePref = (key) => {
-    setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const advanceToStep = (nextStep) => {
@@ -195,7 +180,7 @@ export function OnboardingProfilePage({
     const stepTitles = [
       { title: 'Kenalan Dulu Yuk!', sub: 'Atur nama tampilan, avatar, dan kontak aktifmu.' },
       { title: 'Di Mana Wilayahmu?', sub: 'Bantu kami menyesuaikan rute dinas & aturan daerahmu.' },
-      { title: 'Tetap Terhubung!', sub: 'Pilih kabar yang ingin kamu terima saat laporan diproses.' },
+      { title: 'Periksa Profilmu', sub: 'Pastikan informasi akun dan wilayahmu sudah benar.' },
     ];
     const currentMeta = stepTitles[step - 1];
 
@@ -222,7 +207,7 @@ export function OnboardingProfilePage({
             {[
               { n: 1, label: 'Identitas' },
               { n: 2, label: 'Wilayah' },
-              { n: 3, label: 'Notifikasi' },
+              { n: 3, label: 'Ringkasan' },
             ].map((item) => (
               <div
                 key={item.n}
@@ -432,31 +417,6 @@ export function OnboardingProfilePage({
 
             {step === 3 && (
               <div key="step-3" className="sig-onboard-step-panel sig-onboard-anim-in">
-                <div className="sig-profile-card">
-                  <h2 className="sig-profile-card__title">Atur Notifikasi Pintar</h2>
-                  <div className="sig-pref-cards">
-                    {PREF_ITEMS.map((item) => {
-                      const active = Boolean(prefs[item.key]);
-                      return (
-                        <button
-                          key={item.key}
-                          type="button"
-                          className={`sig-pref-toggle-card ${active ? 'is-active' : ''}`}
-                          onClick={() => togglePref(item.key)}
-                        >
-                          <div className="sig-pref-toggle-card__text">
-                            <strong>{item.title}</strong>
-                            <small>{item.desc}</small>
-                          </div>
-                          <span className={`sig-switch ${active ? 'is-on' : ''}`} aria-hidden="true">
-                            <span className="sig-switch__thumb" />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
                 <div className="sig-onboard-summary">
                   <div className="sig-onboard-summary__avatar">
                     {avatarUrl ? <img src={avatarUrl} alt={fullName} /> : <UserIcon size={22} color="#ffffff" />}
@@ -467,7 +427,6 @@ export function OnboardingProfilePage({
                       {[districtCode, activeMunicipality.name].filter(Boolean).join(', ')} • Bahasa{' '}
                       {preferredLanguage.toUpperCase()}
                     </span>
-                    <small>{enabledPrefCount} notifikasi aktif</small>
                   </div>
                 </div>
               </div>
@@ -503,7 +462,7 @@ export function OnboardingProfilePage({
                   fullWidth
                   onClick={handleNextStep}
                 >
-                  {step === 1 ? 'Lanjut ke Wilayah' : 'Lanjut ke Notifikasi'}
+                  {step === 1 ? 'Lanjut ke Wilayah' : 'Lanjut ke Ringkasan'}
                 </Button>
               ) : (
                 <Button
@@ -539,7 +498,7 @@ export function OnboardingProfilePage({
           <div className="sig-profile-hero__badge">Status Akun: {existing?.accountStatus || 'active'}</div>
           <h1 className="sig-profile-hero__title">{fullName || 'Profil Warga'}</h1>
           <p className="sig-profile-hero__sub">
-            Perbarui informasi kontak, wilayah domisili, dan preferensi notifikasi laporanmu.
+            Perbarui informasi kontak dan wilayah domisili laporanmu.
           </p>
         </section>
 
@@ -711,42 +670,6 @@ export function OnboardingProfilePage({
                     <option value="id">Bahasa Indonesia (id)</option>
                     <option value="en">English (en)</option>
                   </select>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="sig-profile-card sig-profile-accordion">
-            <button
-              type="button"
-              className="sig-profile-accordion__trigger"
-              aria-expanded={openSections.notifications}
-              onClick={() => toggleSection('notifications')}
-            >
-              <div className="sig-profile-accordion__heading">
-                <h2 className="sig-profile-card__title">Preferensi Notifikasi</h2>
-                <span className="sig-profile-accordion__summary">
-                  {enabledPrefCount} notifikasi aktif
-                </span>
-              </div>
-              <span className={`sig-profile-accordion__chevron ${openSections.notifications ? 'is-open' : ''}`}>
-                <ChevronDownIcon size={18} />
-              </span>
-            </button>
-
-            <div className={`sig-profile-accordion__body ${openSections.notifications ? 'is-open' : ''}`}>
-              <div className="sig-profile-accordion__inner">
-                <div className="sig-pref-list">
-                  {PREF_ITEMS.map((item) => (
-                    <label key={item.key} className="sig-pref-row">
-                      <span>{item.title}</span>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(prefs[item.key])}
-                        onChange={() => togglePref(item.key)}
-                      />
-                    </label>
-                  ))}
                 </div>
               </div>
             </div>

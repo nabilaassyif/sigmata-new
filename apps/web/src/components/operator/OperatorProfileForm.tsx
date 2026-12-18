@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Bell, Lock, Save, ShieldCheck, User } from 'lucide-react';
+import { Lock, Save, ShieldCheck, User } from 'lucide-react';
 import type {
   GovernmentOperatorProfile,
   OperatorNotificationPreferences,
@@ -105,7 +105,7 @@ export function OperatorProfileForm({
         accountStatus: profile?.accountStatus || 'active',
         notificationPreferences: prefs,
       });
-      setFeedback({ kind: 'ok', text: 'Perubahan profil dan preferensi notifikasi disimpan.' });
+      setFeedback({ kind: 'ok', text: 'Perubahan profil disimpan.' });
       onSaved();
     } catch (err) {
       setFeedback({
@@ -116,14 +116,6 @@ export function OperatorProfileForm({
       setSaving(false);
     }
   };
-
-  const prefItems: Array<{ key: keyof OperatorNotificationPreferences; label: string }> = [
-    { key: 'inApp', label: 'Notifikasi di dalam aplikasi portal operator' },
-    { key: 'slaAlerts', label: 'Peringatan laporan mendekati atau melewati SLA' },
-    { key: 'rfiAlerts', label: 'Pemberitahuan jawaban RFI dari pelapor' },
-    { key: 'chatAlerts', label: 'Pemberitahuan pesan masuk belum dibalas' },
-    { key: 'opdReturnAlerts', label: 'Pemberitahuan pengembalian penugasan oleh OPD' },
-  ];
 
   return (
     <form
@@ -242,31 +234,6 @@ export function OperatorProfileForm({
               />
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Notification Preferences */}
-      <div className="space-y-2.5 border-t border-neutral-100 pt-4">
-        <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-neutral-900">
-          <Bell className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
-          Preferensi Notifikasi Operasional
-        </h3>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {prefItems.map((item) => (
-            <label
-              key={String(item.key)}
-              className="flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-xs text-neutral-800 hover:bg-neutral-50"
-            >
-              <input
-                type="checkbox"
-                checked={prefs[item.key]}
-                onChange={(e) =>
-                  setPrefs((prev) => ({ ...prev, [item.key]: e.target.checked }))
-                }
-              />
-              <span>{item.label}</span>
-            </label>
-          ))}
         </div>
       </div>
 

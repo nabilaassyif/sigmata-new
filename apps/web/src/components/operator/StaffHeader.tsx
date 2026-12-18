@@ -54,7 +54,7 @@ export function StaffHeader({
   onAvailabilityChanged,
   showAvailabilityControl = true,
   profileLinkLabel = 'Profil & Ketersediaan',
-  notificationTitle = 'Notifikasi Operasional',
+  notificationTitle = 'Aktivitas & Peringatan',
   notifications,
   headerAlerts,
   unreadAlertsCount,
