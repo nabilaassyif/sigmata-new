@@ -78,6 +78,7 @@ The following demo accounts are provided for testing the SIGMATA application.
 | Operator | demo.operator@sigmata.com | Sigmata |
 | Section Head | demo.sectionhead@sigmata.com | Sigmata |
 | OPD Staff | demo.opdstaff@sigmata.com | Sigmata |
+| Administrator | demo.admin@sigmata.com | Sigmata (initial password; setup pending) |
 
 **Staff Application URL:** https://staff-sigmata.dftrg.com/
 
