@@ -16,6 +16,36 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
+// Demo identities are public judging credentials and must remain usable throughout the demo.
+func (w *workflow) protectDemoStaff(rw http.ResponseWriter, r *http.Request, userID string) bool {
+	if w.kcAdmin == nil {
+		http.Error(rw, "identity admin not configured", http.StatusServiceUnavailable)
+		return false
+	}
+	status, body, _, err := w.kcAdmin.doRequest(r.Context(), http.MethodGet, fmt.Sprintf("/admin/realms/%s/users/%s", w.kcAdmin.realm, userID), nil)
+	if err != nil || (status != http.StatusOK && status != http.StatusNotFound) {
+		http.Error(rw, "unable to verify staff identity", http.StatusBadGateway)
+		return false
+	}
+	if status == http.StatusNotFound {
+		http.NotFound(rw, r)
+		return false
+	}
+	var user kcUser
+	if json.Unmarshal(body, &user) != nil || (strings.TrimSpace(user.Username) == "" && strings.TrimSpace(user.Email) == "") {
+		http.Error(rw, "unable to verify staff identity", http.StatusBadGateway)
+		return false
+	}
+	for _, identity := range []string{user.Username, user.Email} {
+		switch strings.ToLower(strings.TrimSpace(identity)) {
+		case "demo.admin@sigmata.com", "demo.operator@sigmata.com", "demo.sectionhead@sigmata.com", "demo.opdstaff@sigmata.com":
+			http.Error(rw, "demo accounts cannot be modified through the application", http.StatusForbidden)
+			return false
+		}
+	}
+	return true
+}
+
 func (w *workflow) adminListStaffHandler(rw http.ResponseWriter, r *http.Request) {
 	if w.kcAdmin == nil {
 		http.Error(rw, "identity admin not configured", http.StatusServiceUnavailable)
@@ -460,6 +490,9 @@ func (w *workflow) adminUpdateStaffHandler(rw http.ResponseWriter, r *http.Reque
 		}
 	}
 
+	if !w.protectDemoStaff(rw, r, userID) {
+		return
+	}
 	targetRoles, err := w.kcAdmin.getUserRealmRoles(r.Context(), userID)
 	if errors.Is(err, errKCNotFound) {
 		http.NotFound(rw, r)
@@ -593,6 +626,9 @@ func (w *workflow) adminResetStaffPasswordHandler(rw http.ResponseWriter, r *htt
 		http.Error(rw, "temporaryPassword must be at least 8 characters", http.StatusBadRequest)
 		return
 	}
+	if !w.protectDemoStaff(rw, r, userID) {
+		return
+	}
 	targetRoles, err := w.kcAdmin.getUserRealmRoles(r.Context(), userID)
 	if errors.Is(err, errKCNotFound) {
 		http.NotFound(rw, r)
@@ -633,6 +669,9 @@ func (w *workflow) adminDeleteStaffHandler(rw http.ResponseWriter, r *http.Reque
 	}
 	if id != nil && id.Subject == userID {
 		http.Error(rw, "cannot delete your own account", http.StatusBadRequest)
+		return
+	}
+	if !w.protectDemoStaff(rw, r, userID) {
 		return
 	}
 	targetRoles, err := w.kcAdmin.getUserRealmRoles(r.Context(), userID)

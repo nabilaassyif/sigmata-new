@@ -16,11 +16,13 @@ import (
 )
 
 type keycloakAdminClient struct {
-	baseURL  string
-	realm    string
-	username string
-	password string
-	client   *http.Client
+	baseURL      string
+	realm        string
+	username     string
+	password     string
+	clientID     string
+	clientSecret string
+	client       *http.Client
 
 	mu          sync.Mutex
 	cachedToken string
@@ -75,15 +77,22 @@ func newKeycloakAdminClientFromEnv() *keycloakAdminClient {
 		user = "admin"
 	}
 	pass := os.Getenv("KEYCLOAK_ADMIN_PASSWORD")
-	if baseURL == "" || pass == "" {
+	clientID := strings.TrimSpace(os.Getenv("KEYCLOAK_ADMIN_CLIENT_ID"))
+	clientSecret := os.Getenv("KEYCLOAK_ADMIN_CLIENT_SECRET")
+	if (clientID == "") != (clientSecret == "") {
+		return nil
+	}
+	if baseURL == "" || (pass == "" && (clientID == "" || clientSecret == "")) {
 		return nil
 	}
 	return &keycloakAdminClient{
-		baseURL:  baseURL,
-		realm:    realm,
-		username: user,
-		password: pass,
-		client:   &http.Client{Timeout: 10 * time.Second},
+		baseURL:      baseURL,
+		realm:        realm,
+		username:     user,
+		password:     pass,
+		clientID:     clientID,
+		clientSecret: clientSecret,
+		client:       &http.Client{Timeout: 10 * time.Second},
 	}
 }
 
@@ -106,10 +115,15 @@ func (k *keycloakAdminClient) getToken(ctx context.Context, forceRefresh bool) (
 		"username":   {k.username},
 		"password":   {k.password},
 	}
+	tokenRealm := "master"
+	if k.clientID != "" && k.clientSecret != "" {
+		tokenRealm = k.realm
+		form = url.Values{"grant_type": {"client_credentials"}, "client_id": {k.clientID}, "client_secret": {k.clientSecret}}
+	}
 	req, err := http.NewRequestWithContext(
 		ctx,
 		http.MethodPost,
-		k.baseURL+"/realms/master/protocol/openid-connect/token",
+		k.baseURL+"/realms/"+url.PathEscape(tokenRealm)+"/protocol/openid-connect/token",
 		strings.NewReader(form.Encode()),
 	)
 	if err != nil {

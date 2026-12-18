@@ -1442,6 +1442,9 @@ func (w *workflow) adminAssociateOrgStaffHandler(rw http.ResponseWriter, r *http
 		http.Error(rw, "invalid identitySubject", http.StatusBadRequest)
 		return
 	}
+	if !w.protectDemoStaff(rw, r, sub) {
+		return
+	}
 	var staffRole string
 	var prevAgency *string
 	err = w.db.QueryRow(r.Context(), `SELECT staff_role, agency_id::text FROM government_operator_profiles WHERE identity_subject = $1`, sub).Scan(&staffRole, &prevAgency)
